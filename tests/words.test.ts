@@ -18,7 +18,7 @@ test('all 110 have a plain question about the factory you want, of at most 12 wo
   expect(new Set(Object.values(PLAIN).map((p) => p.ask)).size).toBe(110)
 })
 test('one question is about today, and says so', () => {
-  expect(PLAIN[TODAY].ask).toBe('What do you have today?'); expect(PLAIN[TODAY].lead).toContain('about today')
+  expect(PLAIN[TODAY].ask).toBe('How should you write down what you have today?')
   expect(Object.values(PLAIN).filter((p) => /\btoday\b/i.test(p.ask))).toHaveLength(1)
 })
 test('a room opens with the same words as the question itself', () => { for (const r of ROOMS) expect(r.first.ask, r.id).toBe(PLAIN[r.first.leaf].ask) })

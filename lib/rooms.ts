@@ -14,13 +14,13 @@ export const ROOMS: RoomDef[] = [
     topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What should every request say?' } },
   { id: 'plan', n: 3, name: 'Plan', question: 'What exactly, and what proves it?',
     about: 'An agent that gets a vague ticket does not stop to ask. It guesses. This room closes the gaps, says what will count as proof, and puts the decisions in front of a person before any code exists.',
-    topics: ['spec', 'planning'], first: { leaf: 'spec.validation-first', ask: 'How will you know the result works?' } },
+    topics: ['spec', 'planning'], first: { leaf: 'spec.validation-first', ask: 'What should count as proof that the result works?' } },
   { id: 'build', n: 4, name: 'Build', question: 'Who should write it, and how?',
     about: 'Agents write the change here. You decide who hands out the work, how many agents run and on which models, and when an agent that keeps failing must stop.',
     topics: ['orchestration_model', 'topology', 'impl_loop'], first: { leaf: 'impl_loop.build-verify-fix-loop', ask: 'What should happen when an agent’s code fails its checks?' } },
   { id: 'verify', n: 5, name: 'Verify', question: 'Does it really work?',
     about: 'An agent that grades its own work gives itself good grades. This room runs checks the builder cannot argue with: tests, a real click-through, accessibility and how it looks.',
-    topics: ['verification', 'product_verify'], first: { leaf: 'verification.verify-entrypoint', ask: 'How should an agent check its own work?' } },
+    topics: ['verification', 'product_verify'], first: { leaf: 'verification.verify-entrypoint', ask: 'How should an agent run all the checks of a project?' } },
   { id: 'review', n: 6, name: 'Review', question: 'Would a fresh reader agree?',
     about: 'Passing checks does not make a change right. Here someone who did not write it reads it: how many reviewers, what each one looks for, and what happens to what they find.',
     topics: ['review'], first: { leaf: 'review.lens-library', ask: 'Who should review the code, and what should they look for?' } },
@@ -30,9 +30,9 @@ export const ROOMS: RoomDef[] = [
   { id: 'learn', n: 8, name: 'Learn', question: 'What did this run teach us?',
     about: 'Every correction you make is a fault in the factory. This room records each run, turns corrections into fixes, and sends what it learned back to the start of the line.',
     topics: ['run_records', 'learning', 'metrics', 'evals', 'product_learn'], first: { leaf: 'learning.intervention-as-bug', ask: 'What should happen each time you have to step in?' } },
-  { id: 'groundwork', n: 9, name: 'Setup', question: 'What must be ready before agents start?',
+  { id: 'groundwork', n: 9, name: 'Setup', question: 'What should every other room be able to count on?',
     about: 'Every other room depends on this one. It settles what agents know about your code, where they run, what they must never touch, when they need a person, and the numbers you start from.',
-    topics: ['context', 'environment', 'security', 'human_roles', 'baseline'], first: { leaf: 'context.map-file', ask: 'What should every agent read first?' } },
+    topics: ['context', 'environment', 'security', 'human_roles', 'baseline'], first: { leaf: 'context.map-file', ask: 'What should the file that every agent reads first look like?' } },
 ]
 
 export const TOPIC_NAMES: Record<string, string> = {

@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useRef, useState } from 'react'
 import { detailsOf, leafLevel, leavesOf, parentOf, partByLeaf, path, type Level } from '@/lib/levels'
-import type { Plain } from '@/lib/plain'
+import { isNow, STARTER, type Plain } from '@/lib/starter'
 import { ROOMS } from '@/lib/rooms'
 import { shortName } from '@/lib/short'
 import { clearAnswer, setAnswer, useSaved, useTemplate } from '@/lib/store'
@@ -57,14 +57,14 @@ export default function Card({ d, short, plain, std, back, small, parent }: { d:
   const decided = isDecided(a), todo = path(seen), here = todo.indexOf(parentOf(d.id) ?? d.id), mini = small.filter((x) => detailsOf(d.id, seen).includes(x.id))
   const next = [...todo.slice(parent ? here : here + 1), ...todo.slice(0, here)].find((id) => leafLevel(id) <= level && !isDecided(answers[id])), to = next && ROOMS.find((r) => r.id === partByLeaf.get(next)!.room)!
   const go = next && to ? { href: `/${to.id}/${next.split('.')[1]}/`, text: to.id === room.id ? 'Next question' : `Next: ${to.name}` } : { href: '/output/', text: 'Get your template' }
-  const hint = decided ? undefined : d.options.find((o) => o.suggested)?.name // only until there is an answer
+  const hint = decided ? undefined : STARTER[d.id] // only until there is an answer
   const close = (e: React.MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget) e.currentTarget.close() }
 
   return <Panel className="card"><div className="scrolls">
     <p className="trail"><Link href={`/${room.id}/`}>← {room.name}</Link>{parent ? <Link href={parent.href}>Detail of: {parent.name}</Link> : <span>{part.name}</span>}{!parent && sibs.length > 1 && <span className="steps" role="group" aria-label={`Questions about ${part.name}`}>{sibs.map((id, i) => <Link key={id} href={`/${room.id}/${id.split('.')[1]}/`} aria-current={id === d.id ? 'page' : undefined} data-done={isDecided(answers[id]) || undefined} aria-label={`Question ${i + 1}`}>{i + 1}</Link>)}</span>}</p>
     <h1>{ask} <button className="help" onClick={() => help.current?.showModal()} aria-label="What is this, and why does it matter?">?</button></h1>
     <ul className="options">{d.options.map((o) => { const on = a.picks.includes(o.name), pl = plain?.options[o.name], more = open === o.name, who = o.example && <><Ref url={o.example.url}>{o.example.who}</Ref>: <Inline>{o.example.what}</Inline></>; return <li key={o.name} data-on={on || undefined}>
-      <div className="opt"><button className="pick" aria-pressed={on} onClick={() => pick(o.name)}><span className="tick" aria-hidden="true">{on ? '✓' : ''}</span><span className="name">{shortName(d.id, o.name)}</span>{o.suggested && <span className={o.name === hint ? 'tag start' : 'tag'}>{o.name === hint ? 'Nothing yet? Start here' : 'Suggested'}</span>}</button>
+      <div className="opt"><button className="pick" aria-pressed={on} onClick={() => pick(o.name)}><span className="tick" aria-hidden="true">{on ? '✓' : ''}</span><span className="name">{shortName(d.id, o.name)}</span>{isNow(a.today, o.name) ? <span className="tag">You do this today</span> : o.name === hint ? <span className="tag start">Nothing yet? Start here</span> : o.suggested && <span className="tag">Suggested</span>}</button>
         <button className="moreb" aria-expanded={more} onClick={() => setOpen(more ? null : o.name)} aria-label={more ? 'All options' : `More about: ${shortName(d.id, o.name)}`}>{more ? 'All options' : 'More'}</button></div>
       {more && <div className="detail">{pl?.sample ? <div className="eg"><b>In practice</b><Sample text={pl.sample} /></div> : who && <p className="eg"><b>In practice</b> {who}</p>}
         <p><Inline>{pl?.what ?? o.what}</Inline></p><p><b>Good when</b> <Inline>{pl?.fits ?? o.fits}</Inline></p>
@@ -89,7 +89,7 @@ export default function Card({ d, short, plain, std, back, small, parent }: { d:
     </div></dialog>
     <dialog ref={own2} onClick={close} aria-label="Your team’s standard"><div><button className="x" onClick={() => own2.current?.close()} aria-label="Close">×</button><h2>Your team’s standard</h2>
       <p className="small">{std.name}</p>
-      <label htmlFor="today">What you do today <span className="small">(optional)</span></label><p className="small" id="today-help">The start page can fill this in for you.</p>
+      <label htmlFor="today">What you do today <span className="small">(optional)</span></label><p className="small" id="today-help"><Link href="/start/">Let your agent fill this in</Link></p>
       <textarea id="today" aria-describedby="today-help" rows={2} value={a.today ?? ''} onChange={(e) => setAnswer(d.id, { today: e.target.value })} />
       <label htmlFor="std">How you want this done from now on.</label><p className="small" id="std-help">Leave it empty and your agent drafts it for your yes.</p>
       <textarea id="std" aria-describedby="std-help" rows={a.standard ? 11 : 3} value={a.standard ?? ''} onChange={(e) => setAnswer(d.id, { standard: e.target.value })} />
