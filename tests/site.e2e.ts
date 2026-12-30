@@ -70,6 +70,13 @@ test('every station has a sign and a text; every machine in every room has its o
         if (level === partLevel(p)) { await page.mouse.move(at![0], at![1]); await expect(page.locator('.tip b')).toHaveText(p.name); const t = (await page.locator('.tip').boundingBox())!; expect(t.x).toBeGreaterThanOrEqual(0); expect(t.y).toBeGreaterThanOrEqual(0) } } }
     await page.getByRole('group', { name: 'Level' }).getByRole('button', { name: 'Beginner' }).click() }
 })
+test('the stations stand in the order of the work, from left to right, and a line joins them', async ({ page }) => {
+  test.skip(!wide(page)); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1); await page.goto('/'); await settled(page)
+  const line = ROOMS.filter((r) => r.id !== 'groundwork'), at: number[] = []
+  for (const r of line) { const b = (await page.locator(`.sign[href="/${r.id}/"]`).boundingBox())!; at.push(b.x + b.width / 2) }
+  expect(at).toEqual([...at].sort((a, b) => a - b)); expect(line.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  const d = (await page.locator('.route path').getAttribute('d'))!; expect(d.match(/C/g)).toHaveLength(7)
+})
 test('a station opens its room, a machine opens its question, Back returns', async ({ page }) => {
   test.skip(!wide(page)); await start(page, 1); await page.goto('/'); await settled(page)
   await page.locator('.sign[href="/plan/"]').click(); await expect(page).toHaveURL(/\/plan\/$/); await page.waitForTimeout(1100)

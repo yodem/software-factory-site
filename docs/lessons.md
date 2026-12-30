@@ -51,3 +51,13 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - I rendered six rooms before I looked at one finished film. Rule: finish and watch one piece before the rest is rendered.
 - The Product room film (Beginner) was approved: "looking good - keep going in this direction".
 - Machine outlines ran over the people in front of them, and two reviewers faced away from each other. Rule: look at each finished room as a visitor sees it, with outlines and panel, not only at the film.
+
+## First readers (2026-12-30)
+- The factory impressed more and explained less: "I don't really get the order without the buttons below". Learn stood before Ship and nothing joined the buildings. Rule: things that come in an order stand in that order, with numbers and a line; a picture is checked by asking a stranger what comes next.
+- "Foundation" and then "Groundwork" both confused people. Rule: a name nobody has to be taught, here Setup.
+- The start step of the old artifact (run a prompt, paste the summary) was lost in the rebuild. Rule: before a rebuild, list what the old one could do and tick each item off.
+- An option with no source of its own was labelled "Thin evidence". Rule: a missing value is never shown as a bad value.
+- Questions in the present tense read as "how do you work today". Rule: a question about the wanted state says should or will; what is true today has its own field.
+- The part they liked most, "What happens here", was folded at the bottom. Rule: the text that explains a place is open and comes first.
+- Small laptop windows were never tested, and the card scrolled there. The test now starts at 1100x600.
+- Long renders waited hours for one busy machine. Rule: when a queue stands still, look why at once, and move the work instead of waiting.
