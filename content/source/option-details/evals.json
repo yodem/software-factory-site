@@ -1,0 +1,193 @@
+{
+ "evals.golden-cases": {
+  "Spot checks by hand": {
+   "do_it": [
+    "Write down five tasks you care about.",
+    "After each change, run them and look at the output.",
+    "Keep the tasks in a file so they are the same each time.",
+    "Note pass or fail in a line per run.",
+    "Promote the ones that bite into real cases."
+   ],
+   "pitfalls": [
+    "Not repeatable, and biased to the most recent tasks.",
+    "You see what you expect to see."
+   ],
+   "example": {
+    "who": "METR randomized trial (adjacent)",
+    "what": "Developers believed AI made them 20% faster while it measured 19% slower. That is about speed, not eval design, but it argues against trusting a quick look.",
+    "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+   }
+  },
+  "Golden cases with code graders first": {
+   "do_it": [
+    "Pick one skill and write cases: an input and a checkable expected outcome.",
+    "Grade with code first (structural validators, exit codes) and use a model judge only where code cannot.",
+    "Calibrate any judge on a set of your own labels before trusting it.",
+    "Lock the scorer so the agent under test cannot edit it.",
+    "Add a case for every incident and a negative case for every positive one.",
+    "Build cases from past bugs: restore the repo, give the signal without the fix, name forbidden side effects, run each case more than once (Golds)."
+   ],
+   "pitfalls": [
+    "Letting the model edit the scorer.",
+    "Using an LLM judge before it is calibrated.",
+    "A suite stuck at 100% gives no improvement signal; add hard cases."
+   ],
+   "example": {
+    "who": "Anthropic and Uber (published practice)",
+    "what": "Both describe starting from graded cases on real tasks, with code graders where possible and a calibrated judge where not. Uber runs such evals over about a million skill invocations a month. A small kit for one skill is the same shape at team scale.",
+    "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+   }
+  },
+  "Incident-replay reviewer eval": {
+   "do_it": [
+    "Collect past PRs where a bug slipped through and recreate each repo state.",
+    "Write an answer key per bug: file, line, what is wrong.",
+    "Add controls: merged PRs that stayed stable, so false positives show.",
+    "Run the reviewer on each and score detection and false alarms.",
+    "Rerun after every reviewer prompt or model change."
+   ],
+   "pitfalls": [
+    "Proposed, not built, in the sources; expect setup effort.",
+    "Recreating repo state per incident is slow."
+   ],
+   "example": {
+    "who": "Spotify (adjacent)",
+    "what": "Their failure-mode ordering ranks no PR below a failing PR below a passing-but-wrong PR, the worst. The incident-replay eval targets that last class. The post does not describe a replay suite.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   }
+  }
+ },
+ "evals.model-upgrade-rerun": {
+  "Swap and hope": {
+   "do_it": [
+    "Change the model setting.",
+    "Use it on the next real task.",
+    "Watch for odd behaviour for a week.",
+    "Keep the old model name at hand to switch back.",
+    "Do this only on projects you can throw away."
+   ],
+   "pitfalls": [
+    "Silent regressions found weeks later.",
+    "No record of which config produced which result."
+   ],
+   "example": null
+  },
+  "Re-tune then sanity check": {
+   "do_it": [
+    "Read the vendor's migration notes for the new model.",
+    "Adjust prompts and remove instructions the notes say over-correct.",
+    "Run a handful of representative tasks.",
+    "Compare with your memory of the old output.",
+    "Write the date and the result in a changelog line."
+   ],
+   "pitfalls": [
+    "Only catches obvious breaks.",
+    "Without a fixed task set the comparison is from memory."
+   ],
+   "example": null
+  },
+  "Triggered golden-case rerun": {
+   "do_it": [
+    "Add a hook or CI job that starts the eval run whenever the model setting changes.",
+    "Store results in a log with a config hash so runs are comparable.",
+    "Switch a skill to the new model in the router only on a pass.",
+    "Move one skill at a time, not all at once.",
+    "Have a periodic audit flag rules that over-correct for the old model."
+   ],
+   "pitfalls": [
+    "Trusting public benchmarks instead of your own cases.",
+    "Not recording the config that produced a score.",
+    "Costs tokens each run, so cap the case count."
+   ],
+   "example": {
+    "who": "Anthropic (published practice)",
+    "what": "The migration guide and evals course say to re-tune the prompt for the new model and rerun the same cases across models before choosing. An automatic trigger on a settings change is the step most teams still have to build.",
+    "url": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"
+   }
+  }
+ },
+ "evals.scaffold-rollback": {
+  "Never remove": {
+   "do_it": [
+    "List the scaffolding you keep out of habit.",
+    "Record the reason each item exists.",
+    "Review the list once a quarter.",
+    "Remove nothing, but stop adding items without a reason.",
+    "Plan a trial the first time cost or latency hurts."
+   ],
+   "pitfalls": [
+    "Cost and complexity grow.",
+    "Old rules can hurt newer models."
+   ],
+   "example": null
+  },
+  "Remove on gut feeling": {
+   "do_it": [
+    "Only for pure scratch items.",
+    "Move to a trash folder instead of deleting.",
+    "Note the date and the reason.",
+    "Watch the next three runs.",
+    "Restore it if anything looks worse."
+   ],
+   "pitfalls": [
+    "Silent loss of a needed guard.",
+    "No evidence for the next person."
+   ],
+   "example": null
+  },
+  "A/B on golden cases with a restore note": {
+   "do_it": [
+    "Pick the scaffold item and confirm the cases cover what it protects.",
+    "Run the cases with and without it and compare scores and cost.",
+    "If equal, move it to a retired-items list with date, reason and the restore command.",
+    "Give any kept item a review date.",
+    "Rerun the cases once after the next model change."
+   ],
+   "pitfalls": [
+    "Cases that do not cover the item show nothing.",
+    "Extra runs cost tokens.",
+    "Retiring with no restore note leaves no path back."
+   ],
+   "example": {
+    "who": "Cursor (adjacent)",
+    "what": "Cursor removed the integrator role from its swarm harness after measuring, and reports that many Bugbot changes regressed. That is trials, not golden cases, and it does not describe restore notes; the restore note is the part your team adds.",
+    "url": "https://cursor.com/blog/self-driving-codebases"
+   }
+  }
+ },
+ "evals.model-matrix-and-skill-lifecycle": {
+  "Single-model spot checks": {
+   "do_it": [
+    "Try the skill once.",
+    "Leave owner and status blank."
+   ],
+   "pitfalls": [
+    "No signal when a model changes."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "Advises testing a skill on every model it will run on.",
+    "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices"
+   }
+  },
+  "Model matrix, trials and a registry lifecycle": {
+   "do_it": [
+    "Add status (draft, active, deprecated, retired) and sunset to the registry.",
+    "Add owner, status and version as string metadata in each skill's frontmatter and lint that it matches.",
+    "Fail lint on an eval-tier entry with no owner or status, a deprecated one with no sunset, or an active one not reviewed in 90 days.",
+    "Add model and trials flags to the runner; record both in each ledger row.",
+    "Print a pass-rate table per model; run live only after a stale check goes red and the owner says go."
+   ],
+   "pitfalls": [
+    "Spending tokens on every change.",
+    "Unassigned owners on eval-tier skills.",
+    "Treating the lifecycle states as sourced practice."
+   ],
+   "example": {
+    "who": "Uber",
+    "what": "Evals over about a million skill invocations a month, with lint checks and trace feedback to authors across thousands of skills.",
+    "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+   }
+  }
+ }
+}

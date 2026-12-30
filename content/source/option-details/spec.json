@@ -1,0 +1,368 @@
+{
+ "spec.clarifying-questions": {
+  "Three ranked answers plus free text (recommended)": {
+   "do_it": [
+    "Have the brainstorm stage read the repo and the docs first, then ask questions the code cannot answer.",
+    "Give each question three candidate answers, most probable first, plus a free-text box.",
+    "Treat a note with no choice as feedback, not consent.",
+    "Force the ask in code for outward actions (tickets, deploys, messages).",
+    "Save answers as decisions in the spec file."
+   ],
+   "pitfalls": [
+    "Unparseable replies treated as a yes.",
+    "Questions answerable by reading the code."
+   ],
+   "example": {
+    "who": "Anthropic Claude Code",
+    "what": "Its best-practices guide suggests letting Claude interview you with structured questions before writing the spec, so ambiguity is resolved up front.",
+    "url": "https://code.claude.com/docs/en/best-practices"
+   },
+   "sources": [
+    {
+     "title": "Claude Code best practices (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "How to write a good spec for AI agents (Addy Osmani)",
+     "url_or_ref": "https://addyosmani.com/blog/good-spec/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Open questionnaire": {
+   "do_it": [
+    "List open questions by area (outcome, boundaries, constraints, risks).",
+    "Send them to the decider to answer in writing.",
+    "Reserve this for rare, high-stakes specs.",
+    "Convert the answers into decisions in the spec file."
+   ],
+   "pitfalls": [
+    "Long forms get skimmed or abandoned.",
+    "No default, so the decider has to invent each answer."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "BMAD method for AI development (Augment guide)",
+     "url_or_ref": "https://www.augmentcode.com/guides/bmad-method-ai-development",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Few sharp questions, defaults recorded": {
+   "do_it": [
+    "Ask at most a few questions, only where the answer changes outcome, architecture or authority.",
+    "Keep planning while waiting.",
+    "Record safe defaults for the rest as assumptions in the spec.",
+    "Mark essential unknowns as build or release blockers.",
+    "Combine with a must-ask rule for outward actions."
+   ],
+   "pitfalls": [
+    "Assumptions never reviewed.",
+    "A default hiding a risky choice."
+   ],
+   "example": {
+    "who": "GitHub Spec Kit",
+    "what": "Its clarify step asks a limited set of targeted questions and writes the answers into the spec so they are not asked again.",
+    "url": "https://github.com/github/spec-kit"
+   },
+   "sources": [
+    {
+     "title": "github/spec-kit (spec, plan, tasks, clarify and analyze commands)",
+     "url_or_ref": "https://github.com/github/spec-kit",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Spec-driven development with AI: a new open source toolkit (GitHub blog)",
+     "url_or_ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Auto-answer prototype": {
+   "do_it": [
+    "Let the agent assume every answer and build the prototype.",
+    "Tag the branch throwaway and forbid merge.",
+    "Review the prototype to find which assumptions matter.",
+    "Turn those into real questions in a normal spec run."
+   ],
+   "pitfalls": [
+    "The prototype gets merged.",
+    "Time spent polishing a throwaway."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Prototypes Before PRFAQs (Clare Liguori, Amazon)",
+     "url_or_ref": "https://thekernel.news/articles/prototypes-before-prfaqs/",
+     "type": "company-eng-blog"
+    }
+   ]
+  }
+ },
+ "spec.validation-first": {
+  "Validation table in the spec (recommended)": {
+   "do_it": [
+    "Add a table to every spec: criterion, observable evidence, verifier, pass threshold, failure response.",
+    "Name the verifier as something runnable (a script on a fixture), not a description.",
+    "Make the plan lint fail when a plan has no validation line.",
+    "Require the table for any change beyond a one-line fix.",
+    "Check the PR against the table at review."
+   ],
+   "pitfalls": [
+    "Criteria that cannot be observed.",
+    "Prose 'done when' lines nobody runs."
+   ],
+   "example": {
+    "who": "Anthropic (evals guide)",
+    "what": "Defines the task and its grader before running the agent, so the pass condition exists before the work.",
+    "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+   },
+   "sources": [
+    {
+     "title": "Demystifying evals for AI agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Building a Software Factory (Joe Paravisini)",
+     "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Unit tests as gate": {
+   "do_it": [
+    "Have the agent write tests alongside the change.",
+    "Run them in a check and block the merge on failure.",
+    "Review test diffs separately.",
+    "Use this only for scaffolding or utility code."
+   ],
+   "pitfalls": [
+    "The agent writes tests that match its own code.",
+    "Tests altered to pass."
+   ],
+   "example": {
+    "who": "Spotify Honk (adjacent)",
+    "what": "Spotify ranks failure modes: no PR is better than a failing PR, which is better than a passing-but-wrong PR. Adjacent: it warns that a green check is not proof of correctness, which is the limit of tests as the gate.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   },
+   "sources": [
+    {
+     "title": "Claude Code best practices (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Feedback loops for background coding agents, part 3 (Spotify)",
+     "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Holdout scenarios outside the repo": {
+   "do_it": [
+    "Write scenarios in a location the builder cannot read.",
+    "Run them in a separate step after the build.",
+    "Loop until they pass and stay passing.",
+    "Rotate scenarios so they stay unseen.",
+    "Keep this to high-stakes work."
+   ],
+   "pitfalls": [
+    "Cost and effort of maintaining scenarios.",
+    "Scenarios leaking into the repo."
+   ],
+   "example": {
+    "who": "StrongDM",
+    "what": "StrongDM's factory runs with no human-written or human-reviewed code, using scenarios stored outside the repo as a holdout set, and an LLM judges satisfaction. The claim is the vendor's own.",
+    "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+   },
+   "sources": [
+    {
+     "title": "StrongDM software factory principles",
+     "url_or_ref": "https://factory.strongdm.ai/principles",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "How StrongDM's AI team build serious software without even looking at the code (Simon Willison)",
+     "url_or_ref": "https://simonwillison.net/2026/Feb/7/software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Evaluation contract": {
+   "do_it": [
+    "Have the generator and evaluator agree testable criteria before any code is written.",
+    "Store the contract with the spec.",
+    "Let a separate evaluator, tuned against your own judgment, grade the work.",
+    "Re-check whether the contract is still needed after a model upgrade."
+   ],
+   "pitfalls": [
+    "Evaluator not tuned and trusted too early.",
+    "Overhead on small builds."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Anthropic AI-native SDLC playbook",
+     "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Effective harnesses for long-running agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  }
+ },
+ "spec.ticket-spec-file": {
+  "docs/plans/<ticket>.md in the repo (recommended)": {
+   "do_it": [
+    "Standardize docs/plans/<ticket>.md as the path for every ticket.",
+    "Write the file at plan approval: decisions, validation table, lanes with file lists, ruled-out options.",
+    "Pass each executor only the path, not the prose.",
+    "Commit it on the branch and link it from the PR.",
+    "Edit the file when a decision changes so every lane re-reads the update."
+   ],
+   "pitfalls": [
+    "Spec and code diverge if nobody edits the file.",
+    "Sensitive detail committed to a public repo."
+   ],
+   "example": {
+    "who": "GitHub Spec Kit",
+    "what": "Spec Kit keeps specs and plans as files in the repository, which agents read before coding. It is a toolkit for the same repo-resident approach.",
+    "url": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/"
+   },
+   "sources": [
+    {
+     "title": "Spec-driven development with AI: a new open source toolkit (GitHub blog)",
+     "url_or_ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Specs (Kiro docs)",
+     "url_or_ref": "https://kiro.dev/docs/specs/",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  ".runs/<ticket>/spec.md outside the repo": {
+   "do_it": [
+    "Create .runs/<ticket>/spec.md in a directory outside the repo.",
+    "Pass the absolute path to each executor.",
+    "Back it up, since git no longer holds it.",
+    "Copy the final decisions into the PR description for the record."
+   ],
+   "pitfalls": [
+    "Reviewers cannot see the spec.",
+    "Records vanish with the machine."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Software Factories (Vercel docs, snippet)",
+     "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Prompt summary": {
+   "do_it": [
+    "Do not adopt this as a factory input.",
+    "If you must, paste a three-line summary and point to the ticket.",
+    "Move to a file the moment more than one executor is involved."
+   ],
+   "pitfalls": [
+    "Each executor gets a slightly different summary.",
+    "Nothing to review or hash."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Don't Build Multi-Agents (Cognition)",
+     "url_or_ref": "https://cognition.com/blog/dont-build-multi-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Canonical plan.json with a generated view": {
+   "do_it": [
+    "Create one plan.json per project under planning/.",
+    "Generate the HTML view from it and treat the HTML as disposable.",
+    "Update the existing plan instead of starting another.",
+    "Link tickets and research from the plan's records.",
+    "Add a schema check in CI or pre-commit."
+   ],
+   "pitfalls": [
+    "Over-structure for small projects.",
+    "Editing the HTML instead of the JSON."
+   ],
+   "example": {
+    "who": "Anthropic long-running harness",
+    "what": "The harness keeps a structured JSON feature list the agent may only mark as passing, which stops it rewriting its own requirements.",
+    "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+   },
+   "sources": [
+    {
+     "title": "Effective harnesses for long-running agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  }
+ },
+ "spec.feature-registry": {
+  "No registry, progress lives in plans": {
+   "do_it": [
+    "Keep goal criteria in each plan.",
+    "Read the plan at the start of each session.",
+    "Accept that nothing outlives the plan."
+   ],
+   "pitfalls": [
+    "One-shotting and false victory, the two failures the harness post names."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "The harness post names one-shotting and premature victory as the failure modes a feature list is meant to stop.",
+    "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+   }
+  },
+  "Feature registry with derived pass state": {
+   "do_it": [
+    "Create features.json with id (never reused), title, status, criteria (EARS description, check, test), passes, evidence, owner.",
+    "Add an entry at plan approval and freeze its definition.",
+    "Let only the verifier write evidence; derive passes from the latest check runs.",
+    "Add a verify script that re-runs every passing feature and fails CI naming it.",
+    "Add a floor guard that fails a diff that deletes a feature, edits frozen fields or flips passing without evidence, and guard the guard.",
+    "Move retired entries to features.archive.json."
+   ],
+   "pitfalls": [
+    "Criteria with no runnable check are opinions.",
+    "An agent routed around a guard within minutes in one write-up; loosening the guard needs a written section and a human.",
+    "Tests that name no criterion cannot be traced; fail CI when a criterion id appears in no test."
+   ],
+   "example": {
+    "who": "redtropig/harness-anchor",
+    "what": "A default-fail evidence contract: no passing without logs and a commit, parent-only writes, an archive file and a regression warning hook.",
+    "url": "https://github.com/redtropig/harness-anchor"
+   }
+  },
+  "Spec per change, deltas only": {
+   "do_it": [
+    "Keep a specs folder as current truth.",
+    "Write each change as a delta with Given/When/Then scenarios.",
+    "Reference the spec from features.json entries rather than replacing them."
+   ],
+   "pitfalls": [
+    "Specs without a pass ledger say what should be true, not whether it is."
+   ],
+   "example": {
+    "who": "OpenSpec",
+    "what": "Keeps current truth in specs and proposed deltas per change; one repository keys a feature list to its requirement tags.",
+    "url": "https://github.com/Fission-AI/OpenSpec"
+   }
+  }
+ }
+}

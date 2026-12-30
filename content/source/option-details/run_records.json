@@ -1,0 +1,277 @@
+{
+ "run_records.run-folder": {
+  "Per-ticket folder plus journal": {
+   "do_it": [
+    "Have a script create .runs/<ticket>/ after plan approval, not the agent.",
+    "Fix the file set: prompt.md (goal as typed), plan.md (approved plan with checked steps), decisions.md, failures.md and outcome.md.",
+    "Append one journal.jsonl line per stage from the script, keyed by the ticket.",
+    "At close, write outcome.md with the merge commit, cost and minutes.",
+    "Make the next run for the same area read decisions.md first."
+   ],
+   "pitfalls": [
+    "Letting the agent write its own record; it records intent, not what happened.",
+    "Collecting everything and reading none of it."
+   ],
+   "example": {
+    "who": "Gas Town (adjacent)",
+    "what": "A multi-agent framework survey describes persistent named roles and git- and Dolt-backed work items that survive crashes. This is the same idea as a per-ticket record that outlives a session, at a larger scale.",
+    "url": "https://gastown.dev/docs/research/w-gc-004-agent-framework-survey"
+   }
+  },
+  "Global ledgers only": {
+   "do_it": [
+    "Keep the existing JSONL ledgers (pipeline runs, tokens, model use, handoffs).",
+    "Add the ticket key to each ledger line.",
+    "Use them for totals and trends, not for explaining one run."
+   ],
+   "pitfalls": [
+    "You cannot reconstruct why one run behaved as it did."
+   ],
+   "example": null
+  },
+  "Transcripts only": {
+   "do_it": [
+    "Keep raw sessions in the Archives record.",
+    "Search them with grep when something breaks.",
+    "Move to a run folder as soon as you repeat a search."
+   ],
+   "pitfalls": [
+    "Transcripts are large and unstructured; the answer is hard to find."
+   ],
+   "example": null
+  },
+  "Full traces before autonomy": {
+   "do_it": [
+    "Choose a trace format with spans per agent, tool call and sub-agent.",
+    "Instrument the executor runs and the review step first.",
+    "Store traces outside repos.",
+    "Read them only for runs you cannot explain."
+   ],
+   "pitfalls": [
+    "Reading the reasoning trace when the runtime never ran.",
+    "Heavy setup for a single-agent workflow."
+   ],
+   "example": {
+    "who": "Spotify",
+    "what": "Reports a background coding agent with 1,500+ merged PRs, an LLM judge on the diff and MLflow traces for runs. Company-scale vendor report.",
+    "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+   }
+  }
+ },
+ "run_records.journal": {
+  "JSONL journal per run, keyed by ticket": {
+   "do_it": [
+    "Define the line shape: ts, ticket, stage, actor, model, event, tokens, cost, verdict, human_feedback, config hash.",
+    "Add the ticket key to your hook and event-log entries.",
+    "Append from hooks and from executor completions, not from the agent's own summary.",
+    "Write 'n/a' instead of 'pass' when a check does not apply.",
+    "Have the weekly review filter by human_feedback."
+   ],
+   "pitfalls": [
+    "Lines without a ticket key.",
+    "Marking a non-applicable check as pass.",
+    "Invented quotes in feedback lines."
+   ],
+   "example": null
+  },
+  "Global event log": {
+   "do_it": [
+    "Keep one log of all events.",
+    "Add ticket and stage fields so you can filter.",
+    "Use it for aggregate trends only."
+   ],
+   "pitfalls": [
+    "You cannot replay a single run."
+   ],
+   "example": null
+  },
+  "Structured history in the plan file": {
+   "do_it": [
+    "Add a history list to the plan file.",
+    "Each entry has date, actor, original quote, affected IDs, previous and new values.",
+    "Write entries from a script when the plan changes.",
+    "Keep it append-only."
+   ],
+   "pitfalls": [
+    "Orchestrator events and executor cost go missing from a plan-centred history."
+   ],
+   "example": {
+    "who": "Joe Paravisini",
+    "what": "Plans are reviewed as RFC pull requests with a validation contract, so history lives with the plan.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Manual notes": {
+   "do_it": [
+    "Write notes right after a run.",
+    "Copy the ticket key and the decision into them.",
+    "Do not rely on them alone."
+   ],
+   "pitfalls": [
+    "Notes are written from memory and are incomplete."
+   ],
+   "example": null
+  }
+ },
+ "run_records.branch-commit-policy": {
+  "Keep records external, say so in CLAUDE.md": {
+   "do_it": [
+    "Add one line to each repo's agent instructions file: 'Run records: external, in the central store, by ticket; never commit prompts or journals.'",
+    "Make the executor write to the external folder.",
+    "Link from the PR to the outcome through the ticket, not by path.",
+    "Add a pre-commit check that rejects any file under .runs/ or paths in your home directory."
+   ],
+   "pitfalls": [
+    "Records with private details committed to a remote."
+   ],
+   "example": null
+  },
+  "Commit on branch, strip on merge": {
+   "do_it": [
+    "Use only for public tooling repos where decisions help reviewers.",
+    "Commit .runs/<ticket>/ on the branch.",
+    "At merge, copy journal.jsonl to the central store, then remove the folder in the merge commit.",
+    "Add a check rejecting paths under your home directory."
+   ],
+   "pitfalls": [
+    "Stripping the folder without copying the journal.",
+    "Committing details that should stay private."
+   ],
+   "example": null
+  },
+  "Commit and keep forever": {
+   "do_it": [
+    "Decide first that the repo holds no private content.",
+    "Add a records folder and a naming rule.",
+    "Set a size limit and archive old records."
+   ],
+   "pitfalls": [
+    "Repo history grows and leaks private details."
+   ],
+   "example": null
+  },
+  "No policy": {
+   "do_it": [
+    "Write the policy now: pick one of the options above.",
+    "Put it in each repo's agent instructions file as one line.",
+    "Tell the executor to read the line before writing any record."
+   ],
+   "pitfalls": [
+    "Each agent guesses, so records land in random places."
+   ],
+   "example": null
+  }
+ },
+ "run_records.prompt-experiment-log": {
+  "Trial entry required on every skill edit": {
+   "do_it": [
+    "Extend a CI check or hook so a change to a skill or prompt file without a trial entry fails or prompts for one.",
+    "Fix the entry shape: goal, expected gain, status, keep_if and the model.",
+    "Log the config hash with the entry in the trials file.",
+    "Change one thing per trial.",
+    "Keep the losing wording in the case suite as a regression guard."
+   ],
+   "pitfalls": [
+    "Changing two things and claiming one caused the gain.",
+    "Not logging the model."
+   ],
+   "example": null
+  },
+  "Golden-case evals with a calibrated judge": {
+   "do_it": [
+    "Pick the core skills the team relies on.",
+    "Write about 10 golden cases per skill: normal, edge and failing ones.",
+    "Use code graders first and add a judge calibrated on your own labels.",
+    "Run old and new variants on the same cases and log both in the eval ledger.",
+    "Exit 1 on regression."
+   ],
+   "pitfalls": [
+    "Results with no case count or no baseline.",
+    "Formal evals for every tiny skill."
+   ],
+   "example": {
+    "who": "Emmanuel Goossaert (adjacent)",
+    "what": "Reports trusting only mechanical checks run outside the LLM session, such as lint, mutation and property tests, and finding that agents claim reviews they never did. This supports code graders first but is not about prompt evals.",
+    "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+   }
+  },
+  "experiments.md by hand": {
+   "do_it": [
+    "Create experiments.md with a table: date, change, expected gain, result, status.",
+    "Add one row per experiment.",
+    "Review it monthly."
+   ],
+   "pitfalls": [
+    "Rows missing for edits you forgot to log."
+   ],
+   "example": null
+  },
+  "No log": {
+   "do_it": [
+    "Skip the log only for throwaway prompts.",
+    "If a behaviour regresses, start the log from that point.",
+    "Record the model and prompt version at that moment so the next change can be compared."
+   ],
+   "pitfalls": [
+    "After a model update you cannot tell which edit caused a change."
+   ],
+   "example": null
+  }
+ },
+ "run_records.session-archive-mining": {
+  "Weekly review section: repeated corrections": {
+   "do_it": [
+    "Tag human feedback lines in the journal with the event type human_feedback.",
+    "Add a weekly review section that reads the last four weeks of archived sessions and those lines and clusters repeated corrections.",
+    "For each cluster show the count and links to the runs, and propose a one-line rule.",
+    "Answer apply, trial (with a keep_if) or reject; do not let an agent edit the rule alone.",
+    "Recount after the trial and mark the rule kept or dropped."
+   ],
+   "pitfalls": [
+    "Agents rewriting rules without your approval.",
+    "Treating a cluster count as proof the rule is good."
+   ],
+   "example": {
+    "who": "Joe Paravisini (adjacent)",
+    "what": "His factory ends with a compound stage after ship, and makes factory self-changes never autonomous. That matches proposing rules from run history and requiring a human yes, though his is a design write-up.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Background-agent proposals to shared knowledge pages": {
+   "do_it": [
+    "Choose a set of shared knowledge pages with a named owner.",
+    "Let a background agent read sessions and propose edits as suggestions.",
+    "Owner approves or rejects each suggestion.",
+    "Track the acceptance rate."
+   ],
+   "pitfalls": [
+    "One agent rewriting another role's document.",
+    "Proposals nobody reviews."
+   ],
+   "example": null
+  },
+  "Periodic review agent plus asking the human": {
+   "do_it": [
+    "Schedule an agent to read recent traces weekly.",
+    "Have it ask you which corrections you keep repeating.",
+    "Write the answers to a rule or backlog item.",
+    "Keep the questions short."
+   ],
+   "pitfalls": [
+    "Findings stay in context and are lost at compaction."
+   ],
+   "example": null
+  },
+  "Manual transcript review": {
+   "do_it": [
+    "Pick a few recent sessions each month.",
+    "Read them for repeated corrections.",
+    "Write what you find as a guidance-file line or backlog item."
+   ],
+   "pitfalls": [
+    "Only looking at incidents; drift has none."
+   ],
+   "example": null
+  }
+ }
+}

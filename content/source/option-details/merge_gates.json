@@ -1,0 +1,201 @@
+{
+ "merge_gates.agent-written-pr": {
+  "Template plus script check": {
+   "do_it": [
+    "Write one PR body template with five headings: summary, decisions, how tested, QA checklist, plan-conformance line.",
+    "Write a PR-body check script that fails on an empty heading and on a checklist item with no evidence link (screenshot, log, command output).",
+    "Add the conformance check: compare the diff's file list with the files named in the approved plan and print any extra file.",
+    "Run the check before a PR leaves draft, and copy the template into each repo's PR template file.",
+    "Have a second agent or a fixed script, not the coding agent, generate the QA checklist from the plan's success checks."
+   ],
+   "pitfalls": [
+    "The coding agent writes its own checklist and tests its own assumptions.",
+    "Evidence links that exist but point nowhere; check the link target, not only its presence."
+   ],
+   "example": {
+    "who": "Anant Jain (adjacent)",
+    "what": "Described a factory where the human sits in the outer control loop and each change arrives with attached proof such as screenshots, passing through CI, an inline bot, an adversarial review and then a human. This is the same floor as a template plus script check, though it is not a template-and-lint setup.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   }
+  },
+  "Behaviour before/after explainer": {
+   "do_it": [
+    "Write a before/after explainer skill with fixed questions and an evidence label per claim.",
+    "Run it on the branch before the PR opens; it answers the eight fixed questions (before, after, cause, who observes, deploy needs, failure modes, evidence, unknowns).",
+    "Keep the evidence label on every claim: direct, corroborated, inferred or unknown.",
+    "Paste the business view into the PR body and keep the technical view and rollback class as the attachment.",
+    "Use it only for changes that touch deployment, data or many files; skip it for one-file edits."
+   ],
+   "pitfalls": [
+    "Long reports that reviewers skim; cap it to the claims a merge decision needs.",
+    "Labelling a guess as 'corroborated' to look thorough."
+   ],
+   "example": {
+    "who": "James Duffy",
+    "what": "Team PR template with authorship, harness and prompt sections, filled by agents.",
+    "url": "https://duffy.xyz/2026/rewriting-our-pull-request-process-for-ai-written-code/"
+   }
+  },
+  "Preview-environment proof PR": {
+   "do_it": [
+    "Confirm the repo can deploy a per-PR preview; if not, add that first.",
+    "Change the ship step so the PR opens only when implementation is done and proof exists, because opening it starts the preview.",
+    "Seed the preview with fixed test data and a test login so a cheap agent can run the checklist.",
+    "Have the QA agent drive a browser through each checklist item and post screenshots on the PR and the ticket.",
+    "Fail the check when a checklist item has no screenshot or log."
+   ],
+   "pitfalls": [
+    "Treating CI green as proof; the preview run is the proof.",
+    "Seed data that drifts from production shape, so the checklist passes on fake data."
+   ],
+   "example": {
+    "who": "Ramp (adjacent)",
+    "what": "Built a background coding agent that runs in a full-stack sandbox and verifies UI changes visually in a browser; about half of Ramp's merged PRs came from it. It is vendor-reported and a much larger setup than a basic preview deploy.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "Free-form description": {
+   "do_it": [
+    "Accept it only for a throwaway branch you will delete.",
+    "Put one line at the top of the PR: 'experiment, not for merge'.",
+    "Delete the branch after the experiment; do not promote it to a merge without the template."
+   ],
+   "pitfalls": [
+    "A free-form body is how an agent that wrote the code also writes the proof."
+   ],
+   "example": null
+  }
+ },
+ "merge_gates.doc-freshness-gate": {
+  "Warn in the PR body check": {
+   "do_it": [
+    "Write a path map file: code path pattern to the docs it invalidates (for a skills repo, skills/<name>/ maps to its README and the stage list in the instructions file).",
+    "Add a function to your PR-body check that reads the map from the base branch, checks the diff and lists mapped docs not touched.",
+    "Print the list as a warning in the PR body and allow a 'no doc impact: reason' line to clear it.",
+    "Log every warning to the run journal so you can count false positives.",
+    "Review the false-positive count after two weeks and fix the map before any enforcement."
+   ],
+   "pitfalls": [
+    "Reading the map from the PR branch, so the PR can edit the check that judges it.",
+    "Agents adding a meaningless doc line just to clear the warning."
+   ],
+   "example": null
+  },
+  "Hard block on stale docs": {
+   "do_it": [
+    "Run the warn mode first until the path map is accurate and false positives are rare.",
+    "Turn the warning into a failing required check for repos where docs are the product (plugins, skills).",
+    "Require either a doc edit in the diff or a 'no doc impact: reason' line reviewed by a second agent.",
+    "Have the failure message name the exact doc to update, so the executor fixes it in one step.",
+    "Keep an escape label for emergencies and log each use."
+   ],
+   "pitfalls": [
+    "Enforcing on day one with an inaccurate map; agents then bypass or pad docs.",
+    "No evidence this exact hard block works; sources describe detect-then-PR."
+   ],
+   "example": {
+    "who": "OpenAI (adjacent)",
+    "what": "Enforced architecture rules with custom lints whose error messages tell the agent how to fix the problem. That is the same style as a failing doc check with a named fix, though OpenAI used it for code structure, not docs.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Post-merge doc PR plus weekly gardening": {
+   "do_it": [
+    "After merge, have an agent read the diff and ask which docs it invalidates; open a small doc PR instead of blocking the original.",
+    "Add a weekly scheduled job that checks links and file references in README and agent-instruction files and opens a one-line fix PR.",
+    "Cap the doc PR to docs only; the base check gates it like any other PR.",
+    "Count open doc PRs older than 14 days in your weekly report.",
+    "Name an owner for each repo's docs so PRs are not orphaned."
+   ],
+   "pitfalls": [
+    "Doc PRs pile up unreviewed and the docs stay stale.",
+    "An agent rewriting a doc beyond what the diff changed."
+   ],
+   "example": {
+    "who": "OpenAI",
+    "what": "Ran a doc-gardening agent over a docs/ system of record, kept AGENTS.md to about 100 lines as a table of contents, and had agents open cleanup PRs, some auto-merged. The article is the source; the scale is OpenAI's, not a small team's.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Docs reviewed by hand": {
+   "do_it": [
+    "Add one line to the PR checklist: 'docs touched or not needed?'.",
+    "Check it yourself at merge time.",
+    "Revisit when you notice a stale doc caused a wrong agent action."
+   ],
+   "pitfalls": [
+    "The reviewer forgets, and agents then trust stale docs."
+   ],
+   "example": null
+  }
+ },
+ "merge_gates.unattended-merge-graduation": {
+  "Per-class graduation with a classes file": {
+   "do_it": [
+    "Create a classes file with rows: class name, path patterns, clean runs required, status (gated or unattended), expiry date.",
+    "Start with one class: doc-only changes under docs/ in one repo, status gated, 10 clean runs required.",
+    "Count clean runs from the run journal, never from agent self-reports; a clean run means checks green, router floor Low, no revert in 14 days.",
+    "Let a trial script flip the class to unattended with an expiry of about four weeks, and record the approver as class:<name> in the merge record.",
+    "Add an andon cord: any revert or incident flips the class back to gated the same day with a trial-log entry.",
+    "Write down for each class the owner, the evidence required and who reverts if the change fails after merge (Golds)."
+   ],
+   "pitfalls": [
+    "Graduating the whole factory instead of one class.",
+    "A risk router that can lower its own floor so a clever PR argues past it.",
+    "No expiry date, so a temporary rule hardens."
+   ],
+   "example": {
+    "who": "Joe Paravisini",
+    "what": "Described a factory with three human touchpoints, a fresh-context validator that checks tests were not altered, and graduated autonomy per class of work that is revoked by an andon cord. It is one author's design write-up.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Always human go-ahead": {
+   "do_it": [
+    "Keep the standing rule: every merge needs a named human's one-line go-ahead in plain text.",
+    "Make the PR body carry the evidence the reviewer needs to say yes in under a minute.",
+    "Log each go-ahead in the journal so a later graduation has clean-run counts.",
+    "Revisit once the journal has enough runs for one low-risk class."
+   ],
+   "pitfalls": [
+    "The go-ahead becomes a rubber stamp when PRs are big or unproven; keep PRs small."
+   ],
+   "example": {
+    "who": "Stripe",
+    "what": "Reports 1,300+ PRs per week with no human-written code, where every merged PR is still reviewed by a human before merge. Vendor-reported figures.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+   }
+  },
+  "Global auto-merge when checks pass": {
+   "do_it": [
+    "Do not enable it on the repo setting alone; first build holdout scenarios stored outside the repo that the coding agent cannot read.",
+    "Add a fresh-context validator that checks tests were not weakened.",
+    "Merge only when CI, agent review and holdout scenarios all pass.",
+    "Sample merged PRs weekly and have a person read them.",
+    "Keep a one-command way to turn auto-merge off."
+   ],
+   "pitfalls": [
+    "Passing-but-wrong PRs merge silently.",
+    "Vendor claims of unread merges come with no artifact to check."
+   ],
+   "example": {
+    "who": "StrongDM",
+    "what": "Run a factory with no human-written or human-reviewed code, using scenarios kept outside the repo as a holdout set and a Digital Twin Universe that clones services such as Okta, Jira and Slack. Reported at 1,000 dollars or more of tokens per engineer per day, so it is not a small-team pattern.",
+    "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+   }
+  },
+  "Shadow mode for AI reviewers first": {
+   "do_it": [
+    "Run the new reviewer or new class in shadow: it comments but the human decision still decides.",
+    "Record the reviewer's verdict next to the human's for each PR in the journal.",
+    "Compute agreement after about 20 PRs and list the cases where it approved something a human rejected.",
+    "Graduate only when disagreement is low, then keep sampling a few automated approvals per week."
+   ],
+   "pitfalls": [
+    "Judging the reviewer by agreement alone; it may share the humans' blind spots.",
+    "Never leaving shadow because nobody counts."
+   ],
+   "example": null
+  }
+ }
+}

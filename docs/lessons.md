@@ -1,0 +1,38 @@
+# What went wrong, and what changes
+
+Read this before each design round. After each round, add what missed and the rule that would have caught it.
+
+## Round 1: four stylised models
+| What missed | Why | Rule from now on |
+|---|---|---|
+| Looked like toys, not a factory | I began from a written description and never asked for a photo | Begin from Yotam's pictures. No pictures: ask for one before modelling |
+| Too much text | I moved the old content over, then styled it | Decide the picture first; text only where the picture cannot say it |
+| Groundwork hidden | I treated "foundation" as something underneath | Every station is visible at first sight |
+
+## Round 2: train and factory floor
+| What missed | Why | Rule from now on |
+|---|---|---|
+| A literal train | "Like a train" meant "one after another". I built the comparison, not the point | Write the point of a comparison in one line and draw that |
+| No people | The first conversation says "people working" and "someone at a board". I never checked the render against it | Go through his own words line by line before showing |
+| Only parts on a floor | I drew objects; he asked for a place where work happens | Each station shows a person doing the step |
+| 41 machines finished and tested before he saw the idea | I polished before the composition was agreed | Sketches first: same scene, several views. No site work before the pick |
+| I called it done because tests passed | Tests cannot see that it is the wrong picture | Put each render beside his photos and compare before sending |
+
+## Check for every render (all must be yes)
+1. Beside his three photos, does it look like the same kind of place: towers of different heights, dense pipes, open sky, worn metal?
+2. Can I see people at first glance, and is each one doing something?
+3. Do the stations read one after another, left to right, with no train?
+4. Are all nine visible, Groundwork included?
+5. Would he say "a real factory" within five seconds, with the labels hidden?
+Never: rail wagons, toy shapes, objects without a place, an empty yard.
+
+## Rounds
+
+### Round 3: an outdoor plant, four views
+- Dropped before showing: a road view (half the picture empty), painted roofs (toys), a rusty tank shaped like a rocket, boxy haze around the smoke.
+- Yotam on dusk and skyline: "its a good direction".
+- Skyline first had an empty yard and a row of garages; now the bays step in and out, and crews work in the yard.
+- I parked a truck in front of two stations twice. Rule: nothing stands between the viewer and a station.
+- Yotam on the rooms: "We can start with these", with three levels, fewer nitpicking decisions, visible standards.
+- A render job failed at the start and I reported it as running. Rule: every long job makes one test frame first, and I look at it before I say it runs.
+- The card covered the last machine at Advanced. Rule: check each room with the card open, at the highest level.

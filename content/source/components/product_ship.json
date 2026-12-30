@@ -1,0 +1,615 @@
+{
+  "leaves": [
+    {
+      "id": "product_ship.product-analytics",
+      "component": "product_ship",
+      "name": "Product analytics",
+      "summary": "Decide which events a feature emits, write them down with the feature, and read the results.",
+      "prerequisites": [],
+      "depends_on": [
+        "product.prototype-and-brief",
+        "deploy.release-pipeline"
+      ],
+      "deep_dive": null,
+      "phase": "Review, merge and ship",
+      "explanation": "**Product analytics** is the record of what users do with a feature: events (a button press, a finished sign-up) with names and properties. A **tracking plan** is the list of events and what they mean; Amplitude, Mixpanel and Segment all treat it as the schema contract, so agent-written instrumentation stays consistent.\n\nPostHog reports that AI now creates 58.7% of insights in its own product (vendor data, Sep 2026). Spotify argues for learning goals before win goals. The counter-case is blunt: at small scale, premature metrics are false precision, since a handful of visits cannot support a percentage.",
+      "diagram": {
+        "title": "From feature to measured result",
+        "nodes": [
+          {
+            "id": "f",
+            "label": "Feature spec",
+            "kind": "artifact"
+          },
+          {
+            "id": "t",
+            "label": "Tracking plan: events named in the spec",
+            "kind": "artifact"
+          },
+          {
+            "id": "i",
+            "label": "Agent adds events",
+            "kind": "step"
+          },
+          {
+            "id": "v",
+            "label": "Check events fire",
+            "kind": "gate"
+          },
+          {
+            "id": "a",
+            "label": "Analytics tool",
+            "kind": "store"
+          },
+          {
+            "id": "r",
+            "label": "Read results (learn)",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "f",
+            "t"
+          ],
+          [
+            "t",
+            "i"
+          ],
+          [
+            "i",
+            "v"
+          ],
+          [
+            "v",
+            "a",
+            "fires"
+          ],
+          [
+            "v",
+            "i",
+            "missing"
+          ],
+          [
+            "a",
+            "r"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Tracking plan written with the feature, events named in the spec",
+          "what": "The spec lists the events the feature must emit, with names and properties. The agent adds them; a check confirms they fire. Amplitude, Mixpanel and Segment document tracking plans as schema contracts.",
+          "pros": [
+            "Consistent event names",
+            "Measurement planned, not retrofitted"
+          ],
+          "cons": [
+            "Takes spec time",
+            "Extra code per feature"
+          ],
+          "fits_when": "Public features with enough visits to read.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Create a tracking plan (Amplitude docs; snippet only)",
+              "url_or_ref": "https://amplitude.com/docs/data/create-tracking-plan",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Protocols Tracking Plan (Segment/Twilio docs; snippet only)",
+              "url_or_ref": "https://www.twilio.com/docs/segment/protocols/tracking-plan/create",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "No independent evidence yet that agent-written tracking plans are accurate.",
+              "source": "https://posthog.com/blog/how-ai-changes-posthog"
+            }
+          ],
+          "used_by": "Amplitude, Segment (documentation); PostHog users with agent-created events.",
+          "fails_when": "The plan is written but no check confirms the events fire."
+        },
+        {
+          "name": "Agent-readable analytics (PostHog-style)",
+          "what": "Use an analytics tool whose data and actions an agent can reach through its own interface. PostHog reports AI creates 58.7% of insights and its rule is that agents must do everything users can.",
+          "pros": [
+            "Agent can answer 'did it work'",
+            "Less manual reporting"
+          ],
+          "cons": [
+            "Vendor figures",
+            "Needs an account and data"
+          ],
+          "fits_when": "A product with traffic and an analytics subscription.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "How AI changes the way PostHog is used (PostHog, Nov 2026; vendor data)",
+              "url_or_ref": "https://posthog.com/blog/how-ai-changes-posthog",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The golden rules of agent-first product engineering (PostHog)",
+              "url_or_ref": "https://posthog.com/newsletter/agent-first-product-engineering",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Vendor-reported usage shares show use, not that the insights are right.",
+              "source": "https://posthog.com/blog/how-ai-changes-posthog"
+            }
+          ],
+          "used_by": "PostHog (own usage, vendor data).",
+          "fails_when": "Events are wrong and the agent reports confident numbers."
+        },
+        {
+          "name": "Learning goals before outcome goals",
+          "what": "Start by measuring whether users understand and use the feature; set outcome targets later. Spotify's experiment framework reports a learning rate of about 64%, far above its win rate; Intercom's metrics post (snippet-level) takes a stepwise approach for its AI agent.",
+          "pros": [
+            "Fits small scale",
+            "Reduces false precision"
+          ],
+          "cons": [
+            "Slower to a target",
+            "Less clear success"
+          ],
+          "fits_when": "A new feature with few users.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Beyond Winning: Spotify's Experiments with Learning Framework",
+              "url_or_ref": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Navigating AI metrics (Intercom; snippet only)",
+              "url_or_ref": "https://www.intercom.com/blog/navigating-ai-metrics",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Spotify (Confidence), Intercom (Fin metrics, snippet-level).",
+          "fails_when": "Learning goals never turn into outcome goals."
+        },
+        {
+          "name": "No analytics until there are users",
+          "what": "Skip instrumentation for features with only a few visits; premature metrics are false precision. Use direct feedback instead.",
+          "pros": [
+            "No privacy exposure",
+            "No overhead"
+          ],
+          "cons": [
+            "No data when you do need it",
+            "Retrofitting costs more"
+          ],
+          "fits_when": "Private tools and apps that handle sensitive data (data safety first).",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "The site gains visitors and no history exists.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** For public products, write three to five named events into the feature spec and add a test that they fire. For apps that handle private data, record nothing outside the device; use local counters only. Start with learning questions, not outcome targets.",
+      "why": "Naming events in the spec makes measurement part of the build instead of a retrofit, and tracking-plan docs from Amplitude, Mixpanel and Segment agree on the schema idea. Spotify's learning framework supports starting with learning goals. At one builder's scale, false precision is real, so keep to a few events and set outcome targets later.",
+      "who_does_it": [
+        {
+          "who": "PostHog",
+          "what": "AI creates 58.7% of insights (vendor data).",
+          "url": "https://posthog.com/blog/how-ai-changes-posthog"
+        },
+        {
+          "who": "Spotify",
+          "what": "Experiments with Learning: learning rate near 64%.",
+          "url": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+        },
+        {
+          "who": "Segment (Twilio)",
+          "what": "Tracking plans block events that break the schema.",
+          "url": "https://www.twilio.com/docs/segment/protocols/tracking-plan/create"
+        },
+        {
+          "who": "Intercom",
+          "what": "Metrics approach for its AI agent (snippet-level).",
+          "url": "https://www.intercom.com/blog/navigating-ai-metrics"
+        }
+      ],
+      "combines": [
+        [
+          "Tracking plan written with the feature, events named in the spec",
+          "Learning goals before outcome goals",
+          "The plan's first events answer the learning question."
+        ]
+      ],
+      "conflicts": [
+        [
+          "No analytics until there are users",
+          "Tracking plan written with the feature, events named in the spec",
+          "Either events are specified or they are not."
+        ]
+      ],
+      "current_state": "Most teams start with page-view analytics added late and no list of events per feature, so nobody can say whether a shipped feature was used or whether the events fire.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Features with a tracking plan",
+          "what_it_tells": "Whether measurement is planned",
+          "how_measured": "Public features with an Events section, divided by public features",
+          "baseline": "Not measured",
+          "target": "All public features"
+        },
+        {
+          "name": "Planned events that fire",
+          "what_it_tells": "Whether the plan is real",
+          "how_measured": "Events that arrive in the tool, divided by events in the plan",
+          "baseline": "Not measured",
+          "target": "All of them"
+        }
+      ],
+      "example": "A new 'continue where you left off' button on a study app gets two events in its spec: resume_clicked and resume_succeeded. A test confirms both fire. After two weeks, the learning question is 'did students find it': 31 of 120 visits clicked. Outcome targets are set only after a month.",
+      "pitfalls": [
+        "Dozens of events nobody reads.",
+        "Setting outcome targets on a handful of visits.",
+        "Sending finance data to a third-party tool.",
+        "A plan with no test that events fire."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Three to five named events in the feature spec and a test that they fire; local counters only for private data."
+        },
+        {
+          "scope": "Small team",
+          "note": "An Events section in every public feature's spec, an event-naming standard and a monthly read-out."
+        },
+        {
+          "scope": "Org",
+          "note": "A tracking-plan registry, a data contract per event and an analytics review before launch."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Create a tracking plan (Amplitude docs; snippet only)",
+          "ref": "https://amplitude.com/docs/data/create-tracking-plan"
+        },
+        {
+          "title": "Protocols Tracking Plan (Segment/Twilio docs; snippet only)",
+          "ref": "https://www.twilio.com/docs/segment/protocols/tracking-plan/create"
+        },
+        {
+          "title": "How AI changes the way PostHog is used (PostHog, Nov 2026; vendor data)",
+          "ref": "https://posthog.com/blog/how-ai-changes-posthog"
+        },
+        {
+          "title": "The golden rules of agent-first product engineering (PostHog)",
+          "ref": "https://posthog.com/newsletter/agent-first-product-engineering"
+        },
+        {
+          "title": "Beyond Winning: Spotify's Experiments with Learning Framework",
+          "ref": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+        },
+        {
+          "title": "Navigating AI metrics (Intercom; snippet only)",
+          "ref": "https://www.intercom.com/blog/navigating-ai-metrics"
+        }
+      ]
+    },
+    {
+      "id": "product_ship.experiments-and-flags",
+      "component": "product_ship",
+      "name": "Experiments and flags",
+      "summary": "Ship every agent-written change behind a flag with a kill switch, and run experiments only when there is traffic to read.",
+      "prerequisites": [],
+      "depends_on": [
+        "deploy.rollback-path",
+        "product_ship.product-analytics"
+      ],
+      "deep_dive": null,
+      "phase": "Review, merge and ship",
+      "explanation": "A **feature flag** turns a change on for some users or none; a **kill switch** turns it off at once. An **experiment** measures what the change did. LaunchDarkly's own AI software factory ran a flagged change that started a guarded release and rolled back automatically before most users saw it. Statsig separates the two ideas: flags control rollout, experiments measure impact.\n\nFour answers appear: **flag every change with a kill switch**, **guarded rollout with auto-rollback**, **A/B experiments** (Spotify, Kohavi), or **no flags and revert**. Error analysis should come before A/B tests, as Lenny's Newsletter notes. Most flag claims here are vendor sources.",
+      "diagram": {
+        "title": "Flag, ramp, measure, roll back",
+        "nodes": [
+          {
+            "id": "c",
+            "label": "Agent-written change",
+            "kind": "artifact"
+          },
+          {
+            "id": "f",
+            "label": "Behind a flag, off",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Ramp: small share first",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Guardrail metric OK?",
+            "kind": "gate"
+          },
+          {
+            "id": "k",
+            "label": "Kill switch / auto-rollback",
+            "kind": "step"
+          },
+          {
+            "id": "a",
+            "label": "Everyone",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "c",
+            "f"
+          ],
+          [
+            "f",
+            "r"
+          ],
+          [
+            "r",
+            "g"
+          ],
+          [
+            "g",
+            "a",
+            "yes"
+          ],
+          [
+            "g",
+            "k",
+            "no"
+          ],
+          [
+            "k",
+            "f"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Every agent change behind a flag with a kill switch",
+          "what": "Each user-visible agent-written change ships behind a flag that can be turned off without a deploy. LaunchDarkly's factory and Statsig describe this; Uber reports agents adding and later removing flags.",
+          "pros": [
+            "Fast, safe undo",
+            "Decouples deploy from release"
+          ],
+          "cons": [
+            "Flags pile up as debt",
+            "Needs cleanup"
+          ],
+          "fits_when": "Public pages and anything touching user data.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Stories from the Factory Floor: our AI software factory saved me from an incident (LaunchDarkly)",
+              "url_or_ref": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The distinction between experiments and feature flags (Statsig; snippet only)",
+              "url_or_ref": "https://www.statsig.com/blog/distinction-between-experiments-and-feature-flags",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Flag sources here are largely vendors with a commercial interest.",
+              "source": "https://launchdarkly.com/blog/the-frontier-loves-feature-flags/"
+            }
+          ],
+          "used_by": "LaunchDarkly (own factory), Statsig, Uber (agent adds flags, a Sunday job removes dead ones, secondary).",
+          "fails_when": "Flags are never removed."
+        },
+        {
+          "name": "Guarded rollout with metric guardrails and auto-rollback",
+          "what": "The flag ramps in steps and rolls back by itself if a guardrail metric worsens. LaunchDarkly describes guarded releases; the Anthropic and OpenAI claims in its post are second-hand.",
+          "pros": [
+            "Undo without a person",
+            "Catches regressions early"
+          ],
+          "cons": [
+            "Needs metrics and traffic",
+            "Vendor tooling"
+          ],
+          "fits_when": "A product with enough traffic to measure.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "How LaunchDarkly guards releases (snippet only)",
+              "url_or_ref": "https://launchdarkly.com/blog/how-launchdarkly-guards-releases-to-build-trust-and-mitigate-risk/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The frontier loves feature flags (LaunchDarkly; vendor, claims about Anthropic and OpenAI second-hand)",
+              "url_or_ref": "https://launchdarkly.com/blog/the-frontier-loves-feature-flags/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Statistical guardrails need traffic a small product does not have.",
+              "source": "https://experimentguide.com/wp-content/uploads/TrustworthyOnlineControlledExperiments_PracticalGuideToABTesting_Chapter1.pdf"
+            }
+          ],
+          "used_by": "LaunchDarkly (vendor).",
+          "fails_when": "Guardrails are noisy at small scale and the rollback fires for nothing."
+        },
+        {
+          "name": "A/B experiments, after error analysis",
+          "what": "Run a controlled experiment to measure a change. Spotify reports a learning rate near 64%; Kohavi's book says trustworthiness is the hard part. Lenny's Newsletter says evals start with error analysis.",
+          "pros": [
+            "Measures impact",
+            "Teaches what works"
+          ],
+          "cons": [
+            "Needs traffic",
+            "Slow",
+            "Easy to misread"
+          ],
+          "fits_when": "Products with thousands of visits.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Beyond Winning: Spotify's Experiments with Learning Framework",
+              "url_or_ref": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Trustworthy Online Controlled Experiments, ch.1 (Kohavi, Tang, Xu)",
+              "url_or_ref": "https://experimentguide.com/wp-content/uploads/TrustworthyOnlineControlledExperiments_PracticalGuideToABTesting_Chapter1.pdf",
+              "type": "book"
+            },
+            {
+              "title": "Lenny's Newsletter, p.87: evals start with error analysis",
+              "url_or_ref": "Lenny's Newsletter, p.87",
+              "type": "book"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Small sites rarely have the traffic for a valid test.",
+              "source": "https://experimentguide.com/wp-content/uploads/TrustworthyOnlineControlledExperiments_PracticalGuideToABTesting_Chapter1.pdf"
+            }
+          ],
+          "used_by": "Spotify (Confidence), Google, LinkedIn, Microsoft (via Kohavi).",
+          "fails_when": "The sample is too small and noise decides the result."
+        },
+        {
+          "name": "No flags: revert on failure",
+          "what": "Ship directly and revert the commit if something breaks.",
+          "pros": [
+            "Simple"
+          ],
+          "cons": [
+            "Slower undo",
+            "Whole release rolls back"
+          ],
+          "fits_when": "Private tools.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "A change touches public pages.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Put each user-visible agent change behind a simple flag with an owner and expiry, and keep a kill switch. Skip A/B tests until a product has real traffic, and do error analysis first when you do. Flag evidence here is mostly vendor.",
+      "why": "A flag with a kill switch gives fast undo for agent-written changes, which LaunchDarkly's own factory used to roll back a bad release. The sources that argue for experiments (Spotify, Kohavi) assume traffic a small product lacks, so A/B tests wait. All flag claims are vendor sources except Spotify and Kohavi, so keep the setup simple.",
+      "who_does_it": [
+        {
+          "who": "LaunchDarkly",
+          "what": "Own AI factory auto-rolled back a flagged change.",
+          "url": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/"
+        },
+        {
+          "who": "Statsig",
+          "what": "MCP server lets an agent create gates and experiments (vendor).",
+          "url": "https://www.statsig.com/blog/statsig-mcp-server-guide"
+        },
+        {
+          "who": "Spotify",
+          "what": "Experiments with Learning framework.",
+          "url": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+        },
+        {
+          "who": "Uber",
+          "what": "Agent variants and a Sunday job that removes dead flags (secondary).",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        }
+      ],
+      "combines": [
+        [
+          "Every agent change behind a flag with a kill switch",
+          "Guarded rollout with metric guardrails and auto-rollback",
+          "The kill switch is the manual form of the rollback."
+        ]
+      ],
+      "conflicts": [
+        [
+          "No flags: revert on failure",
+          "Every agent change behind a flag with a kill switch",
+          "Flags or revert, not both for one change."
+        ]
+      ],
+      "current_state": "Most teams start with deploys that turn every change on for everyone and undo it by reverting. Flags, where they exist, are set by hand and never removed.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Agent changes behind a flag",
+          "what_it_tells": "Whether undo is fast",
+          "how_measured": "User-visible agent changes with a flag, divided by all of them",
+          "baseline": "Not measured",
+          "target": "All public changes"
+        },
+        {
+          "name": "Open flags past expiry",
+          "what_it_tells": "Flag debt",
+          "how_measured": "Flags older than their expiry date",
+          "baseline": "Not measured",
+          "target": "Zero"
+        }
+      ],
+      "example": "A new homepage section on a study app ships behind the flag home_resume with an owner and a 30-day expiry. Errors rise on the page in the first hour, so the kill switch turns it off without a deploy. A cleanup ticket removes the flag a month after the section is stable.",
+      "pitfalls": [
+        "Flags with no expiry.",
+        "Running an A/B test on a handful of visits.",
+        "Treating vendor flag claims as independent evidence.",
+        "Skipping error analysis before an experiment."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A simple flag with an owner and expiry for each user-visible agent change, and a kill switch."
+        },
+        {
+          "scope": "Small team",
+          "note": "Flags in a shared service, expiry dates checked weekly; A/B tests only once there is traffic to read."
+        },
+        {
+          "scope": "Org",
+          "note": "A flag and experiment platform with guarded rollouts, guardrail metrics and an experiment review."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Stories from the Factory Floor: our AI software factory saved me from an incident (LaunchDarkly)",
+          "ref": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/"
+        },
+        {
+          "title": "How LaunchDarkly guards releases (snippet only)",
+          "ref": "https://launchdarkly.com/blog/how-launchdarkly-guards-releases-to-build-trust-and-mitigate-risk/"
+        },
+        {
+          "title": "The frontier loves feature flags (LaunchDarkly; vendor, claims about Anthropic and OpenAI second-hand)",
+          "ref": "https://launchdarkly.com/blog/the-frontier-loves-feature-flags/"
+        },
+        {
+          "title": "The distinction between experiments and feature flags (Statsig; snippet only)",
+          "ref": "https://www.statsig.com/blog/distinction-between-experiments-and-feature-flags"
+        },
+        {
+          "title": "Statsig MCP server guide (vendor; snippet only)",
+          "ref": "https://www.statsig.com/blog/statsig-mcp-server-guide"
+        },
+        {
+          "title": "Beyond Winning: Spotify's Experiments with Learning Framework",
+          "ref": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+        },
+        {
+          "title": "Trustworthy Online Controlled Experiments, ch.1 (Kohavi, Tang, Xu)",
+          "ref": "https://experimentguide.com/wp-content/uploads/TrustworthyOnlineControlledExperiments_PracticalGuideToABTesting_Chapter1.pdf"
+        },
+        {
+          "title": "Lenny's Newsletter, p.87: evals start with error analysis",
+          "ref": "Lenny's Newsletter, p.87"
+        }
+      ]
+    }
+  ]
+}

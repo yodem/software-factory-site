@@ -1,0 +1,84 @@
+"""Workers with recorded movement. worker(...) puts one in the scene; pose(t) moves all of them to t (0..1 of the loop).
+A walker covers `walk` metres per loop along its heading (0 = towards -Y, the camera); everyone else plays a piece of a clip there and back."""
+import bpy, math, pathlib
+from mathutils import Vector, Quaternion
+A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0
+_av, _clip, ALL = {}, {}, []
+def reset(): _av.clear(); _clip.clear(); ALL.clear()
+def _import(path):
+    old = set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=str(path)); return [o for o in bpy.data.objects if o not in old]
+def clip(name):
+    if name in _clip: return _clip[name]
+    new = _import(A / 'clips' / f'{name}.fbx'); arm = next(o for o in new if o.type == 'ARMATURE'); act = arm.animation_data.action
+    cur = {}
+    for l in act.layers:
+        for s in l.strips:
+            for cb in s.channelbags:
+                if cb.slot != arm.animation_data.action_slot: continue
+                for f in cb.fcurves: cur.setdefault(f.data_path, {})[f.array_index] = f
+    rest = {b.name: ((b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local).to_quaternion() for b in arm.data.bones}
+    act.use_fake_user = True
+    for o in new: bpy.data.objects.remove(o, do_unlink=True)
+    _clip[name] = (cur, act.frame_range[0], act.frame_range[1], rest); return _clip[name]
+def _look(me, d):
+    for m in me.materials:
+        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        for n in list(nt.nodes):
+            if n.type != 'TEX_IMAGE' or not n.image: continue
+            f = d / (pathlib.Path(n.image.filepath).stem + '.png')
+            if 'specular' in f.name or not f.exists(): nt.nodes.remove(n); continue
+            data = 'normal' in f.name; n.image = bpy.data.images.load(str(f), check_existing=True)
+            if data: n.image.colorspace_settings.name = 'Non-Color'
+        b.inputs['Roughness'].default_value = .5 if 'head' in m.name or 'helmet' in m.name else .8; b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = .35
+def _prop(kind):
+    import kit
+    n = len(kit.OUT); o = kit.box((.075, .014, .15), (0, 0, 0), kit.P.black) if kind == 'phone' else kit.box((.21, .008, .29), (0, 0, 0), kit.P.paper, bevel=0); del kit.OUT[n:]; o.rotation_mode = 'QUATERNION'; return (kind, o)
+def _hold(w):
+    kind, o = w['prop']; arm = w['arm']; at = lambda n: arm.matrix_world @ arm.pose.bones[n].tail
+    names = [b.name for b in arm.pose.bones]; R = [n for n in names if n.endswith('R Hand')][0]; L = [n for n in names if n.endswith('L Hand')][0]; H = [n for n in names if n.endswith('Head')][0]
+    head = at(H)
+    if kind == 'phone': hand = max((at(R), at(L)), key=lambda p: p.z); o.location = hand.lerp(head, .18); o.rotation_quaternion = (head - hand).to_track_quat('X', 'Z')
+    else: mid = (at(R) + at(L)) / 2 + Vector((0, 0, .06)); o.location = mid; o.rotation_quaternion = (head - mid).to_track_quat('-Y', 'Z')
+def worker(av, clp, loc, heading=0, start=0, walk=0, phase=0, size=1, unit=None, prop=None):
+    if av not in _av:
+        new = _import(A / 'people' / av / f'{av}.fbx'); arm = next(o for o in new if o.type == 'ARMATURE'); ms = [o for o in new if o.type == 'MESH']
+        arm.animation_data_clear()
+        for m in ms: _look(m.data, A / 'people' / av)
+        for o in new:
+            if o is not arm and o not in ms: bpy.data.objects.remove(o, do_unlink=True)
+        _av[av] = (arm, ms)
+    else:
+        a0, m0 = _av[av]; arm = a0.copy(); bpy.context.scene.collection.objects.link(arm); ms = []
+        for m in m0:
+            c = m.copy(); c.parent = arm; c.matrix_parent_inverse = m.matrix_parent_inverse.copy(); bpy.context.scene.collection.objects.link(c); ms.append(c)
+            for k in c.modifiers:
+                if k.type == 'ARMATURE': k.object = arm
+    e = bpy.data.objects.new('worker', None); bpy.context.scene.collection.objects.link(e); arm.parent = e; arm.matrix_parent_inverse.identity()
+    e.location = loc; e.rotation_euler = (0, 0, heading); e.scale = (size,) * 3
+    clip(clp); w = dict(e=e, arm=arm, clip=clp, loc=Vector(loc), head=heading, start=start, walk=walk, phase=phase, meshes=ms, unit=unit, prop=prop and _prop(prop)); ALL.append(w); return w
+def pose(t):
+    for w in ALL:
+        cur, f0, f1, rest = _clip[w['clip']]; n = f1 - f0
+        if w['walk']:
+            steps = round(LOOP * FPS / n); f = f0 + ((t + w['phase']) * steps % 1) * n
+            d = Vector((math.sin(w['head']), -math.cos(w['head']), 0)); w['e'].location = w['loc'] + d * w['walk'] * t
+        else:
+            span = min(n * .98, LOOP * FPS * .5); f = f0 + w['start'] * (n - span) + span * (1 - math.cos(2 * math.pi * (t + w['phase']))) / 2
+        for path, axes in cur.items():
+            if path.startswith('pose'):
+                bn = path.split('"')[1]; pb = w['arm'].pose.bones.get(bn)
+                if not pb: continue
+                tgt, at = pb, path.rsplit('.', 1)[1]
+                if at == 'rotation_quaternion': pb.rotation_mode = 'QUATERNION'
+                if at != 'rotation_quaternion': continue
+                q = Quaternion([axes[i].evaluate(f) for i in range(4)]); b = pb.bone; own = ((b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local).to_quaternion()
+                pb.rotation_quaternion = own.inverted() @ rest[bn] @ q; continue
+            else:
+                tgt, at = w['arm'], path
+                if at == 'scale': continue
+            v = getattr(tgt, at)
+            for i, fc in axes.items(): v[i] = fc.evaluate(f)
+        w['arm'].scale = (.01,) * 3
+    bpy.context.view_layer.update()
+    for w in ALL:
+        if w['prop']: _hold(w)

@@ -1,0 +1,827 @@
+{
+ "leaves": [
+  {
+   "id": "deploy.release-pipeline",
+   "component": "deploy",
+   "name": "Release pipeline",
+   "summary": "Merged work ships through one scripted pipeline with staged rollout.",
+   "prerequisites": [
+    "merge_gates.agent-written-pr"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Review, merge and ship",
+   "explanation": "A release pipeline is the one scripted path from \"merged\" to \"live\". The basic idea is simple: nobody types deploy commands from memory. One script (or one CI workflow) builds, tests, publishes and rolls out, the same way every time.\n\nStart with what gets shipped. The thing you test must be the thing you deploy: a built artifact with a tag, not \"whatever is on the branch now\". Pin the tag named in the build log, because a branch tip can change after CI looked at it. Then decide the trigger. There are three common approaches: merge equals deploy with automatic rollback; feature flags with progressive rollout; or a human-gated release tied to the reviewed commit. The usual recommendation is merge-equals-deploy with auto-rollback where a health check exists, and the human gate where policy demands it.\n\nNext come the checks on every diff: migrations, environment variables, secrets, config, flags and the order of services. Never assume a new config key is active in production; inspect the defaults. Keep migrations apart from a plain rolling update, since old and new versions run together.\n\nFinally, write down the pre-approved authority: the exact outward actions a long run may take. Everything else stays gated. All sources agree deploy is the least mature station; one calls it \"more painful, less established\". Keep scripts small and deletable, since scaffolding goes obsolete within months.",
+   "diagram": {
+    "title": "Merged work to live",
+    "nodes": [
+     {
+      "id": "m",
+      "label": "Merged commit",
+      "kind": "artifact"
+     },
+     {
+      "id": "b",
+      "label": "Build and test; tag artifact",
+      "kind": "step"
+     },
+     {
+      "id": "art",
+      "label": "Pinned artifact tag",
+      "kind": "store"
+     },
+     {
+      "id": "pre",
+      "label": "Deploy checklist: migrations, env, config",
+      "kind": "gate"
+     },
+     {
+      "id": "stage",
+      "label": "Staged rollout",
+      "kind": "step"
+     },
+     {
+      "id": "h",
+      "label": "Health check",
+      "kind": "gate"
+     },
+     {
+      "id": "live",
+      "label": "Live",
+      "kind": "actor"
+     },
+     {
+      "id": "rb",
+      "label": "Rollback path",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "m",
+      "b"
+     ],
+     [
+      "b",
+      "art",
+      "publishes"
+     ],
+     [
+      "art",
+      "pre"
+     ],
+     [
+      "pre",
+      "stage",
+      "approved"
+     ],
+     [
+      "stage",
+      "h"
+     ],
+     [
+      "h",
+      "live",
+      "healthy"
+     ],
+     [
+      "h",
+      "rb",
+      "unhealthy"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "One release script per repo, human-triggered",
+     "what": "A documented script (and CI workflow) that builds, tests, tags and publishes; you run it after the merge go-ahead.",
+     "pros": [
+      "Fits many small repos",
+      "Pins the artifact",
+      "Human stays the release decision"
+     ],
+     "cons": [
+      "Not automatic",
+      "One script per repo to maintain"
+     ],
+     "fits_when": "Small estates of repos whose release shapes differ (libraries, sites, services).",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Google SRE book ch.8: Release Engineering",
+       "url_or_ref": "https://sre.google/sre-book/release-engineering/",
+       "type": "book"
+      }
+     ]
+    },
+    {
+     "name": "Merge equals deploy with auto-rollback",
+     "what": "Platform auto-deploys on merge and reverts on a failed health check.",
+     "pros": [
+      "Fastest",
+      "No release step to forget"
+     ],
+     "cons": [
+      "Needs a health signal and tested rollback",
+      "Unsafe for services with no health check"
+     ],
+     "fits_when": "Services with a health endpoint and a tested rollback.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Vercel docs: software factories",
+       "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "A Model of the AI-Native SDLC (Develocity, Oct 2026)",
+       "url_or_ref": "https://develocity.ai/ai-native-sdlc/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "In vendor telemetry, AI-accelerated teams saw incidents per PR and review time rise sharply while deploys per week fell, so faster merge-to-prod needs matching checks.",
+       "source": "https://www.faros.ai/research/ai-acceleration-whiplash"
+      }
+     ]
+    },
+    {
+     "name": "Feature flags plus progressive rollout",
+     "what": "Ship dark, expose gradually, remediate by flipping the flag.",
+     "pros": [
+      "Fastest remediation",
+      "Limits blast radius"
+     ],
+     "cons": [
+      "Flag tooling and cleanup",
+      "Overkill for static sites"
+     ],
+     "fits_when": "Services with real users and risky changes.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Stories from the Factory Floor: our AI software factory caught an incident (LaunchDarkly)",
+       "url_or_ref": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How Ramp built a full-context background coding agent on Modal",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Flags that are never removed become code debt; Uber built Piranha to delete stale flag code automatically.",
+       "source": "https://www.uber.com/us/en/blog/piranha/"
+      }
+     ]
+    },
+    {
+     "name": "Auto-release on every push",
+     "what": "Workflow bumps, tags and publishes on each push to main.",
+     "pros": [
+      "No manual step"
+     ],
+     "cons": [
+      "Without build and tests it caused a version desync in an audited repo"
+     ],
+     "fits_when": "Only with build, typecheck and tests as required gating steps.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code GitHub Actions (event and scheduled runs)",
+       "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "How Claude Code is built (Pragmatic Engineer)",
+       "url_or_ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built",
+       "type": "personal-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Throughput gains without verification capacity showed up as more incidents in Faros telemetry.",
+       "source": "https://www.faros.ai/research/ai-acceleration-whiplash"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Proposal: document one human-triggered release script (or workflow) per repo in its agent instructions file (build command, test gate, artifact or tag, pre-approved outward actions), with CI as a required check and one canonical version source. Reason: a script a person can read and rehearse is the cheapest release gate for a team without a release platform, and merge-equals-deploy is only safe once rollback has been tested (next leaf).",
+   "example": "A small web service has a single `release.sh`. On merge to main, CI builds image `app:4f2c9d1`, runs the test suite, deploys the image to staging, and runs 12 acceptance checks. If they pass, the script deploys the same tag to production at 10 percent of instances, waits five minutes on the health check (error rate under 2 percent, latency under budget), then continues to 100 percent. The script reads the tag from the build log, not from 'latest', and takes a lock so two merges cannot release at once. A new feature ships behind a flag set to off; the flag is turned on for staff first.",
+   "pitfalls": [
+    "Deploying a branch tip instead of a pinned, tested artifact.",
+    "Auto-release without build and tests; version files drift apart.",
+    "Assuming a new config key is on in production.",
+    "Long runs with unwritten authority; list the allowed outward actions.",
+    "Over-building a pipeline for a repo that ships once a month."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Use the host's auto-deploy from main plus one smoke test and one-click rollback."
+    },
+    {
+     "scope": "Small team",
+     "note": "One release script, staging with acceptance tests, a flag service, and a written list of what agents may do in a release."
+    },
+    {
+     "scope": "Org",
+     "note": "Progressive delivery with a controller, per-service approval policy, release locks, and agents using operator-level credentials separate from coding agents."
+    }
+   ],
+   "current_state": "Most teams start with a mix: one service has a CI workflow that builds and deploys, others are shipped by hand from a laptop or a dashboard button, and nobody has written down what an agent may do in a release. Staged rollout is rare.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Merge to production time",
+     "what_it_tells": "How long done work waits to ship",
+     "how_measured": "Median minutes from merge to live",
+     "baseline": "Varies widely",
+     "target": "Under one hour for low-risk services"
+    },
+    {
+     "name": "Change failure rate",
+     "what_it_tells": "How often releases cause harm",
+     "how_measured": "Releases needing rollback or hotfix divided by releases",
+     "baseline": "Unknown",
+     "target": "Under 15%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Cloud Native DevOps with Kubernetes, p.266-275 (rolling, blue/green, canary, tested artifact)",
+     "ref": "Cloud Native DevOps with Kubernetes, p.274"
+    },
+    {
+     "title": "Best practices for Claude Code",
+     "ref": "https://code.claude.com/docs/en/best-practices"
+    }
+   ],
+   "why": "A team without a common release path needs releases that are boring and repeatable before they are fast. Google's release engineering practice treats scripted, self-service releases as the base, and Vercel and Develocity argue for merge-driven delivery only with strong checks and health signals. Faros telemetry shows output rising while incidents rise too. So start with a human-triggered script per repo, and move a repo to merge-equals-deploy only after it has a health check and a tested rollback.",
+   "who_does_it": [
+    {
+     "who": "Google SRE",
+     "what": "Release engineering built on scripted, hermetic, self-service releases across the company's services.",
+     "url": "https://sre.google/sre-book/release-engineering/"
+    },
+    {
+     "who": "Vercel",
+     "what": "Documents the software-factory flow where merges produce preview and production deployments with checks and persisted run state.",
+     "url": "https://vercel.com/docs/agent-resources/software-factory"
+    },
+    {
+     "who": "LaunchDarkly",
+     "what": "Internal AI software factory ships behind flags with guarded releases.",
+     "url": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/"
+    },
+    {
+     "who": "Anthropic Claude Code team",
+     "what": "Ships on the order of five releases per engineer per day with heavy automation.",
+     "url": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+    }
+   ],
+   "combines": [
+    [
+     "One release script per repo, human-triggered",
+     "Feature flags plus progressive rollout",
+     "The script ships the build; the flag controls who sees it."
+    ],
+    [
+     "Merge equals deploy with auto-rollback",
+     "Feature flags plus progressive rollout",
+     "Merge ships dark behind a flag, the ramp is separate."
+    ]
+   ],
+   "conflicts": [
+    [
+     "One release script per repo, human-triggered",
+     "Auto-release on every push",
+     "One has a human trigger, the other has none."
+    ],
+    [
+     "One release script per repo, human-triggered",
+     "Merge equals deploy with auto-rollback",
+     "Either a human triggers the release or the merge does."
+    ]
+   ]
+  },
+  {
+   "id": "deploy.rollback-path",
+   "component": "deploy",
+   "name": "Rollback path",
+   "summary": "Every release has a tested one-command rollback.",
+   "prerequisites": [
+    "deploy.release-pipeline"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Review, merge and ship",
+   "explanation": "A rollback is how you undo a release when it goes wrong. The aim is **one command** that puts the last known-good version back. Having git revert available is not the same thing: it only changes the source, and you still have to rebuild, redeploy and hope.\n\nStart with the target. The rollback target is a **previously tested artifact tag** taken from the build log, not a branch tip. The pipeline should print it at the end of every release, so you never need to look it up during an incident.\n\nThen classify each release: rollback is safe, conditionally safe, unsafe after a data change, or unknown, and the plan says what condition controls this. A migration that drops a column is not reversible by redeploying old code. Check that old code reads new data, that new schema works with old binaries, and that migrations are non-destructive.\n\nFast options exist. Blue/green keeps the old stack alive so switching back is one change, at double the capacity. A feature flag can be switched off in seconds. GitOps tools can revert by changing a pin.\n\nFinally, **test it once**. No source describes a rollback drill, so this is a gap you fill yourself. The closest evidence is a release run with 16 failure drills. Let agents propose a rollback, but a human decides for infrastructure actions.",
+   "diagram": {
+    "title": "One-command rollback",
+    "nodes": [
+     {
+      "id": "sig",
+      "label": "Bad signal (health, watch loop)",
+      "kind": "actor"
+     },
+     {
+      "id": "dec",
+      "label": "Human decides",
+      "kind": "gate"
+     },
+     {
+      "id": "cls",
+      "label": "Rollback class: safe, conditional, unsafe",
+      "kind": "artifact"
+     },
+     {
+      "id": "tag",
+      "label": "Last good tag from build log",
+      "kind": "store"
+     },
+     {
+      "id": "cmd",
+      "label": "rollback.sh",
+      "kind": "step"
+     },
+     {
+      "id": "ver",
+      "label": "Verify health and metrics",
+      "kind": "gate"
+     },
+     {
+      "id": "rec",
+      "label": "Run record",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "sig",
+      "dec"
+     ],
+     [
+      "cls",
+      "dec",
+      "informs"
+     ],
+     [
+      "dec",
+      "cmd",
+      "approved"
+     ],
+     [
+      "tag",
+      "cmd",
+      "target"
+     ],
+     [
+      "cmd",
+      "ver"
+     ],
+     [
+      "ver",
+      "rec",
+      "logs"
+     ],
+     [
+      "ver",
+      "dec",
+      "still bad"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "rollback.sh with a pinned tag, tested once",
+     "what": "A script that redeploys the previous tagged artifact; rehearsed on a staging or throwaway copy.",
+     "pros": [
+      "Simple and deletable",
+      "Works for any repo shape",
+      "Rehearsal proves it"
+     ],
+     "cons": [
+      "Does not undo data changes",
+      "Manual trigger"
+     ],
+     "fits_when": "Small repos and teams without a release platform.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Ensuring rollback safety during deployments (Amazon Builders' Library)",
+       "url_or_ref": "https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Google SRE book ch.8: Release Engineering",
+       "url_or_ref": "https://sre.google/sre-book/release-engineering/",
+       "type": "book"
+      }
+     ]
+    },
+    {
+     "name": "Feature flag off",
+     "what": "Ship risky changes behind a flag and roll back by turning it off.",
+     "pros": [
+      "Seconds, no deploy"
+     ],
+     "cons": [
+      "Flag service and cleanup",
+      "Not for static content"
+     ],
+     "fits_when": "Services with flaggable behaviour.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Stories from the Factory Floor: our AI software factory caught an incident (LaunchDarkly)",
+       "url_or_ref": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How Ramp built a full-context background coding agent on Modal",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Flag debt accumulates; stale flags need automated cleanup.",
+       "source": "https://www.uber.com/us/en/blog/piranha/"
+      }
+     ]
+    },
+    {
+     "name": "Blue/green switch",
+     "what": "Keep the old stack running; switch the selector back.",
+     "pros": [
+      "Instant"
+     ],
+     "cons": [
+      "Double capacity cost"
+     ],
+     "fits_when": "Servers where capacity is cheap.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "BlueGreenDeployment (Martin Fowler)",
+       "url_or_ref": "https://martinfowler.com/bliki/BlueGreenDeployment.html",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Cloud Native DevOps with Kubernetes (Arundel and Domingus), deployment strategies, p.268-269",
+       "url_or_ref": "Cloud Native DevOps with Kubernetes, ch. Continuous Deployment (book, O'Reilly)",
+       "type": "book"
+      }
+     ]
+    },
+    {
+     "name": "GitOps pin revert with auto-remediation",
+     "what": "Controller reverts to a known-good pin and retries or rolls back by config.",
+     "pros": [
+      "Declarative; automatic"
+     ],
+     "cons": [
+      "Needs a cluster and controller",
+      "Pause automation during incidents"
+     ],
+     "fits_when": "Kubernetes deployments only.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Flux HelmRelease: failure remediation and rollback",
+       "url_or_ref": "https://fluxcd.io/flux/components/helm/helmreleases/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Flagger progressive delivery (Flux ecosystem)",
+       "url_or_ref": "https://flagger.app",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Git revert only",
+     "what": "Revert the commit and redeploy.",
+     "pros": [
+      "Nothing to set up"
+     ],
+     "cons": [
+      "Slow, untested, rebuilds under pressure"
+     ],
+     "fits_when": "Today's state; not a plan.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: add a Rollback section to each repo's agent instructions and a rollback script that takes the previous tag the release script prints; rehearse it once on a staging or throwaway copy before trusting any automation. Reason: Amazon's rollback-safety practice and Google's release guidance both say a rollback you have not exercised is a guess, and a tested script is the cheapest form of the guarantee.",
+   "example": "A service keeps its last three good tags in a `releases.json`. The command `./rollback.sh` reads the previous good tag, redeploys it, waits for the health check, and prints the error rate against the pre-release baseline. Each Monday a drill rolls staging forward and back and fails the job if recovery takes longer than five minutes. A release note for a migration says: 'Rollback: conditionally safe. The new column is nullable and old code ignores it, so rollback is safe until the backfill job runs; after that, restore from the snapshot.' Auto-rollback triggers when error rate stays above 5 percent for 3 minutes.",
+   "pitfalls": [
+    "Rolling back to a branch tip or an untested build.",
+    "Treating a data migration as reversible without inspecting the down migration.",
+    "Never rehearsing; the first run happens during an incident.",
+    "Letting image or release automation re-push the bad version; suspend it.",
+    "Agents applying infrastructure changes with no human decision."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A documented one-line command to redeploy the previous tag; test it once a month."
+    },
+    {
+     "scope": "Small team",
+     "note": "Script plus a weekly staging drill and a rollback-safety line in every release note."
+    },
+    {
+     "scope": "Org",
+     "note": "Automated rollback on declared health signals, GitOps pause switch, drill results reported on a dashboard, and a human decision for infrastructure actions."
+    }
+   ],
+   "current_state": "Most teams start with git revert plus a rebuild: the previous version can be restored, but nobody has timed it, and rollback is not a documented one-command step.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Time to rollback",
+     "what_it_tells": "How fast you can undo a bad release",
+     "how_measured": "Minutes from decision to restored baseline, measured in drills",
+     "baseline": "Unknown; often hours",
+     "target": "Under 10 minutes"
+    },
+    {
+     "name": "Rollback drills passed",
+     "what_it_tells": "Whether the path really works",
+     "how_measured": "Drills run per quarter and share passing",
+     "baseline": "None",
+     "target": "Monthly, 100% passing"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Cloud Native DevOps with Kubernetes, p.268-269 (blue/green, canary)",
+     "ref": "Cloud Native DevOps with Kubernetes, p.268"
+    },
+    {
+     "title": "FluxCD Official Documentation: remediation and rollback config",
+     "ref": "FluxCD Official Documentation, p.62 and p.39"
+    },
+    {
+     "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure: flag revert verified within three minutes",
+     "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p.32"
+    },
+    {
+     "title": "Code Review for AI Agents (migration reversibility)",
+     "ref": "Code Review for AI Agents, p.19"
+    }
+   ],
+   "why": "Rollback is the precondition for every faster release option in the previous leaf. Amazon's Builders' Library makes the case that rollback safety must be designed and exercised, and Google's SRE material treats the ability to revert a release as the basic safety net. For a small team the cheapest proof is a script plus one rehearsal. Flags, blue/green or GitOps auto-remediation pay off only where those platforms already exist.",
+   "who_does_it": [
+    {
+     "who": "Amazon",
+     "what": "Practice of ensuring rollback safety (reversible changes, tested rollbacks) before deploying across a very large fleet.",
+     "url": "https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/"
+    },
+    {
+     "who": "Ramp",
+     "what": "Background coding agent works with LaunchDarkly flags as a tool for switching changes off.",
+     "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+    },
+    {
+     "who": "LaunchDarkly",
+     "what": "Guarded release auto-rolled back a flagged change before most users saw it.",
+     "url": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/"
+    },
+    {
+     "who": "Flux project",
+     "what": "HelmRelease remediation can roll back a failed upgrade automatically in GitOps clusters.",
+     "url": "https://fluxcd.io/flux/components/helm/helmreleases/"
+    }
+   ],
+   "combines": [
+    [
+     "rollback.sh with a pinned tag, tested once",
+     "Feature flag off",
+     "Script for the build, flag for the behavior."
+    ],
+    [
+     "GitOps pin revert with auto-remediation",
+     "Blue/green switch",
+     "Flux or Flagger can drive a blue/green or canary pattern."
+    ]
+   ],
+   "conflicts": [
+    [
+     "rollback.sh with a pinned tag, tested once",
+     "Git revert only",
+     "Pick one primary path: a tested script, or a plain revert with no rehearsal."
+    ]
+   ]
+  },
+  {
+   "id": "deploy.release-gates-flags-telemetry",
+   "component": "deploy",
+   "name": "Release gates, flags and telemetry",
+   "summary": "A repo names its release gate, health URL, kill switch and rollback command in one file, and rollback is rehearsed before it is needed.",
+   "prerequisites": [
+    "deploy.rollback-path"
+   ],
+   "depends_on": [
+    "deploy.release-pipeline"
+   ],
+   "deep_dive": null,
+   "explanation": "A **release gate** is a check that must pass before code reaches users. A **feature flag** ships code switched off so it can be turned on later or killed. **Rollback** returns production to the previous good version, and **post-deploy telemetry** watches health and errors after release. A deploy is never just a merge.\n\nKeep one small per-repo declaration: the health URL, the rollback command or null, the flag or env var that is the kill switch, and how many minutes to watch. The post-merge watch reads it instead of hard-coded targets and fails when a deployed repo has no entry, which makes it a gate. A release gate is verify passing plus the health URL answering 200 before the go-ahead question; on a watch alert print the exact rollback command and never run it.\n\nRehearse rollback without deploying: a dry run prints the command it would run. Know the platform's limits: some plans roll back only one deployment, and after a rollback new pushes may stop replacing production until you promote again. Default-off runtime flags are the cheap canary when staged rollout is not on your plan.",
+   "diagram": {
+    "title": "Gate, ship, watch",
+    "nodes": [
+     {
+      "id": "v",
+      "label": "Verify passes",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "release.json: health, flag, rollback",
+      "kind": "store"
+     },
+     {
+      "id": "g",
+      "label": "Health URL answers 200",
+      "kind": "gate"
+     },
+     {
+      "id": "d",
+      "label": "Human go-ahead, deploy",
+      "kind": "actor"
+     },
+     {
+      "id": "w",
+      "label": "Watch window",
+      "kind": "step"
+     },
+     {
+      "id": "b",
+      "label": "Print rollback command",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "v",
+      "g"
+     ],
+     [
+      "r",
+      "g"
+     ],
+     [
+      "g",
+      "d"
+     ],
+     [
+      "d",
+      "w"
+     ],
+     [
+      "w",
+      "b",
+      "on alert"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Merge means deploy",
+     "what": "Deploy on merge with no declared gate or rollback.",
+     "pros": [
+      "Simple"
+     ],
+     "cons": [
+      "No tested way back",
+      "Watch has no idea what it watches"
+     ],
+     "fits_when": "Throwaway projects.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Release engineering (Google SRE book)",
+       "url_or_ref": "https://sre.google/sre-book/release-engineering/",
+       "type": "book"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Per-repo release file, rehearsed rollback and default-off flags",
+     "what": "A release declaration read by the watch, a dry-run and status for rollback, a release gate before the go-ahead and a flag convention with a named kill switch.",
+     "pros": [
+      "A known way back",
+      "The watch knows its repo",
+      "No vendor needed at small scale"
+     ],
+     "cons": [
+      "One more file per repo",
+      "Hobby-plan rollback limits"
+     ],
+     "fits_when": "Any repo that deploys, with a human still gating the release.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Vercel Instant Rollback",
+       "url_or_ref": "https://vercel.com/docs/instant-rollback",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Vercel CLI rollback (status, timeout)",
+       "url_or_ref": "https://vercel.com/docs/cli/rollback",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Vercel Rolling Releases",
+       "url_or_ref": "https://vercel.com/docs/rolling-releases",
+       "type": "vendor-docs"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Environment variables are not restored by a rollback; the old build is reused.",
+       "source": "https://vercel.com/docs/instant-rollback"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Keep merge and deploy gated by a human and add four small things: a per-repo release file, a rehearsed rollback (dry run and status), a release gate before the go-ahead and a default-off flag convention with a named kill switch. Why: the platform docs show rollback has limits you only learn by rehearsing (one-deployment history on some plans, a promote step to resume), and a staged rollout is not available everywhere, so a flag is the cheaper canary.",
+   "example": "A web repo gets a release file: health URL, rollback script, kill-switch env var NEW_EXPORT, a ten-minute watch. A change merges. Verify passes and the health URL answers 200, so the agent asks for the go-ahead; the owner approves. The deploy ships with the new behaviour off. Twelve minutes later the watch reports ATTENTION on the error count and prints the exact rollback command; the owner flips the flag off instead. Earlier the rollback dry run had printed the command, so no one met it for the first time during the incident.",
+   "pitfalls": [
+    "A rollback never rehearsed.",
+    "A watch with hard-coded targets.",
+    "Forgetting the promote step after a rollback.",
+    "Flags with no named kill switch."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A release file, a health check and a default-off flag."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Release gate in the close step and a dry-run rollback in the repo."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "Staged rollouts, per-service owners, incident to ticket to factory."
+    }
+   ],
+   "current_state": "Capture what exists: for each deployable repo, find the rollback command and the last time anyone ran it. Check whether the post-merge watch knows the repo's health URL.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Repos with a release file",
+     "what_it_tells": "Gate coverage.",
+     "how_measured": "Deployed repos with an entry divided by deployed repos.",
+     "baseline": "Not measured",
+     "target": "100%"
+    },
+    {
+     "name": "Rollback rehearsals",
+     "what_it_tells": "Whether the way back works.",
+     "how_measured": "Dry runs and one live run per repo.",
+     "baseline": "0",
+     "target": "1 per repo, repeated after platform changes"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Vercel Instant Rollback",
+     "ref": "https://vercel.com/docs/instant-rollback"
+    },
+    {
+     "title": "Vercel CLI rollback",
+     "ref": "https://vercel.com/docs/cli/rollback"
+    }
+   ],
+   "why": "Deploy is the least mature station in most factory write-ups, yet it is where a mistake reaches users. Naming the gate, health signal, kill switch and rollback in one file lets the watch and the close step use the same facts. Platform limits such as one-step rollback history and the promote step after a rollback are easy to miss and only a rehearsal finds them, while flags give a small team the canary that staged rollouts give larger ones.",
+   "who_does_it": [
+    {
+     "who": "Vercel",
+     "what": "Instant Rollback repoints production domains to an earlier deployment; Rolling Releases shift a fraction of traffic.",
+     "url": "https://vercel.com/docs/instant-rollback"
+    },
+    {
+     "who": "Google SRE",
+     "what": "Release engineering built on scripted, hermetic, self-service releases.",
+     "url": "https://sre.google/sre-book/release-engineering/"
+    }
+   ],
+   "combines": [],
+   "phase": "Review, merge and ship"
+  }
+ ]
+}

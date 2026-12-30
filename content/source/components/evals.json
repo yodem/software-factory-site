@@ -1,0 +1,945 @@
+{
+  "leaves": [
+    {
+      "id": "evals.golden-cases",
+      "component": "evals",
+      "name": "Golden-case evals",
+      "summary": "A set of past tickets with known good outcomes is replayed to score the factory.",
+      "prerequisites": [
+        "run_records.run-folder"
+      ],
+      "depends_on": [],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "A **golden case** is a past task with a known good outcome. You replay a set of them against the factory and score the result. It is the factory's test suite: it tells you whether a change to a prompt, skill or model made things better or worse.\n\nStart early and small: 10 to 20 cases, each taken from a real failure or bug, rather than waiting for a perfect set. Never delete a case; retire it with `active: false`. A good case is one where two experts would agree on the verdict. Build balanced sets: include cases where a behaviour should happen and where it must not, or you optimise one-sidedly. Add normal, edge, adversarial and fault-injection cases in proportion to risk.\n\nGrade in this order: exact match, structural validators, behavioural checks on the artifact, and an LLM judge only after calibration (score 10 or more cases yourself; more than two disagreements means the rubric is wrong). A check that cannot fail is not a check, so test that breaking the input makes the grader fail.\n\nSeparate **capability** evals (low pass rate, for climbing) from **regression** evals (near 100%). The model may tune knobs but must never edit the scorer.",
+      "diagram": {
+        "title": "Replay and score",
+        "nodes": [
+          {
+            "id": "t",
+            "label": "Past ticket, known outcome",
+            "kind": "artifact"
+          },
+          {
+            "id": "c",
+            "label": "Case file",
+            "kind": "store"
+          },
+          {
+            "id": "r",
+            "label": "Run the factory",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Graders: code first, judge last",
+            "kind": "gate"
+          },
+          {
+            "id": "l",
+            "label": "Results log",
+            "kind": "store"
+          },
+          {
+            "id": "y",
+            "label": "Your team reads failures",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "t",
+            "c",
+            "convert"
+          ],
+          [
+            "c",
+            "r"
+          ],
+          [
+            "r",
+            "g"
+          ],
+          [
+            "g",
+            "l"
+          ],
+          [
+            "l",
+            "y"
+          ],
+          [
+            "y",
+            "c",
+            "add case"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Spot checks by hand",
+          "what": "Try a few tasks after a change.",
+          "pros": [
+            "No setup"
+          ],
+          "cons": [
+            "Not repeatable",
+            "Biased to recent tasks"
+          ],
+          "fits_when": "Throwaway tools.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "METR randomized trial: early-2025 AI and experienced open-source developers",
+              "url_or_ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
+              "type": "paper"
+            }
+          ],
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "Without evals teams get stuck in reactive loops, catching issues only in production.",
+              "source": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+            }
+          ]
+        },
+        {
+          "name": "Golden cases with code graders first",
+          "what": "Build an eval runner with code graders, a calibrated model judge only where code cannot grade, and a results log; extend it to more skills; every incident adds a case; the scorer is locked.",
+          "pros": [
+            "Repeatable",
+            "Cheap to run",
+            "Catches regressions"
+          ],
+          "cons": [
+            "Upkeep",
+            "Saturates at 100% with no improvement signal"
+          ],
+          "fits_when": "You have, or are ready to build, a small kit for one skill or workflow.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Demystifying evals for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How Uber Evals 1 Million Agent Skill Invocations a Month (snippet)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "StrongDM software factory principles",
+              "url_or_ref": "https://factory.strongdm.ai/principles",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Incident-replay reviewer eval",
+          "what": "Replay incident PRs against the reviewer to measure detection; answer key per bug, merged-and-stable controls.",
+          "pros": [
+            "Measures what matters for review"
+          ],
+          "cons": [
+            "Proposed, not built",
+            "Needs repo recreation"
+          ],
+          "fits_when": "After the base kit covers more skills.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "How we learned to trust our AI code reviewer at DoorDash (DashBench)",
+              "url_or_ref": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+              "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+              "type": "paper"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Start with a kit for your most-used skill or workflow: 10 to 20 cases taken from real failures, graded by code first and by a calibrated judge last. Then widen it to every skill that matters, and add one case for every intervention that reveals a miss. Once the base kit covers several skills, add an incident-replay eval for your code reviewer. Why: Anthropic's eval guidance and Uber's skill evals both start from graded cases, and hand spot checks misled in METR's trial.",
+      "example": "Your team has a skill that turns a vague idea into a ticket with exactly three sections. It once produced a fourth section, \"Implementation\". You add a golden case: input is a vague idea, expected is a body with exactly three headings. The grader is a structural validator, no LLM needed. A second case checks that a request for a full spec is declined with a pointer to the design doc. Both pass now. After the next model change the results log shows the first one failing, which is how the regression is found within one run.",
+      "pitfalls": [
+        "Letting the model edit the scorer.",
+        "LLM judge used before calibration.",
+        "Only positive cases, so the factory learns to over-trigger.",
+        "A suite stuck at 100% for months with no new hard cases."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A folder of 10 cases and a script that replays them; run it before and after any prompt change."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Case files in the repo, a CI job, weekly report; each person adds a case per failure."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Dedicated eval owner or team; product teams contribute cases; reports by category and trend."
+        }
+      ],
+      "current_state": "Capture what exists: list the last ten times the factory got something wrong and whether a test would have caught it. Those are your first cases. Check whether any test suite already scores agent behaviour rather than product code.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Cases in the suite",
+          "what_it_tells": "Coverage of known failures.",
+          "how_measured": "Count of active cases, split capability and regression.",
+          "baseline": "0",
+          "target": "20 cases in the first month"
+        },
+        {
+          "name": "Regression pass rate",
+          "what_it_tells": "Whether the factory still works.",
+          "how_measured": "Regression cases passing divided by all, each run.",
+          "baseline": "Not measured",
+          "target": "Near 100%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic: Demystifying evals for AI agents",
+          "ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+        },
+        {
+          "title": "Anthropic: Guidance on tasks, trials, graders and transcripts for agent evals.",
+          "ref": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+        }
+      ],
+      "why": "Anthropic says evals make behaviour changes visible before users see them and that value compounds, and Uber evaluates agent skills at about a million invocations a month. METR's trial found developers misjudged their own speed, which is why hand spot checks mislead. Start with code graders on real failures, add a judge last, and add one case per miss. Golds scores more than whether a patch exists: did it reproduce the problem, solve the right problem, pass the checks, change unrelated behaviour, need human help, and would the team merge it at what cost and latency.",
+      "who_does_it": [
+        {
+          "who": "Anthropic",
+          "what": "Guidance on tasks, trials, graders and transcripts for agent evals.",
+          "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+        },
+        {
+          "who": "Uber",
+          "what": "Evals over about 1 million agent skill invocations a month.",
+          "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+        },
+        {
+          "who": "DoorDash",
+          "what": "DashBench replays historical PRs as a fixed eval set.",
+          "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+        },
+        {
+          "who": "Spotify",
+          "what": "LLM judge over diffs, with outcomes tracked across thousands of sessions.",
+          "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Builds evals from historical work: restore the repo state, give the original signal without the solution, define success and forbidden side effects, run each task more than once.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        }
+      ],
+      "combines": [
+        [
+          "Golden cases with code graders first",
+          "Incident-replay reviewer eval",
+          "Golden cases for skills; replay for the reviewer."
+        ]
+      ]
+    },
+    {
+      "id": "evals.model-upgrade-rerun",
+      "component": "evals",
+      "name": "Model upgrade re-run",
+      "summary": "On each model release, prompts are re-tuned and the golden cases re-run.",
+      "prerequisites": [
+        "evals.golden-cases",
+        "topology.model-router"
+      ],
+      "depends_on": [
+        "run_records.prompt-experiment-log"
+      ],
+      "deep_dive": null,
+      "phase": "Learn and compound",
+      "explanation": "When a new model is released, three things can happen: nothing, an improvement, or a silent change in behaviour. The main risk is the silent change, for example a model that stops invoking a plugin or starts asking for approval it never needed. A **model-upgrade re-run** is the routine that finds out which.\n\nThe steps are simple. First, re-tune prompts to the vendor's guidance for the new model. Second, run at least a sanity check. Third, switch a skill's model only after an eval session shows it holds. Teams with evals can adopt a new model within days; teams without them spend weeks testing by hand.\n\nThere are three approaches. \"Swap and hope\" is fastest and riskiest. \"Re-tune and sanity check\" is cheap and common. A **golden-case suite with locked graders** is best: the model can tune the knobs but not the scorer.\n\nKeep a log of each experiment (config hash, score, what changed). A weekly eval report should say what regressed, the weakest category, trend per config, saturation and whether fixes held. Evidence for how much re-tuning pays off is one practitioner's experience plus vendor eval guidance; nothing external measured it.",
+      "diagram": {
+        "title": "Release to decision",
+        "nodes": [
+          {
+            "id": "m",
+            "label": "New model release",
+            "kind": "actor"
+          },
+          {
+            "id": "p",
+            "label": "Re-tune prompts",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Run golden cases",
+            "kind": "step"
+          },
+          {
+            "id": "l",
+            "label": "Experiment log",
+            "kind": "store"
+          },
+          {
+            "id": "g",
+            "label": "Better than baseline?",
+            "kind": "gate"
+          },
+          {
+            "id": "s",
+            "label": "Switch model in router",
+            "kind": "step"
+          },
+          {
+            "id": "k",
+            "label": "Keep old model",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "m",
+            "p"
+          ],
+          [
+            "p",
+            "r"
+          ],
+          [
+            "r",
+            "l"
+          ],
+          [
+            "r",
+            "g"
+          ],
+          [
+            "g",
+            "s",
+            "yes"
+          ],
+          [
+            "g",
+            "k",
+            "no"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Swap and hope",
+          "what": "Change the model name and see.",
+          "pros": [
+            "Instant"
+          ],
+          "cons": [
+            "Silent regressions found late"
+          ],
+          "fits_when": "Throwaway projects.",
+          "recommended": false,
+          "sources": [],
+          "thin_evidence": true
+        },
+        {
+          "name": "Re-tune then sanity check",
+          "what": "Follow the vendor guide, try a few tasks.",
+          "pros": [
+            "Cheap",
+            "Quick"
+          ],
+          "cons": [
+            "Only catches obvious breaks"
+          ],
+          "fits_when": "No eval suite.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Claude Opus 5.5 migration guide (snippet)",
+              "url_or_ref": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Iterate the prompt before you upgrade the model (Claude Academy, Introduction to evals)",
+              "url_or_ref": "https://academy.claude.com/courses/introduction-to-evals/iterate-the-prompt-before-you-upgrade-the-model",
+              "type": "vendor-docs"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Triggered golden-case rerun",
+          "what": "The eval run starts whenever the model setting changes or a release is announced; results are compared per config hash; the router switches a model only on a pass; a periodic audit also flags rules that over-correct for the old model.",
+          "pros": [
+            "Systematic",
+            "Fits an existing results log",
+            "Changes made on evidence"
+          ],
+          "cons": [
+            "Needs the trigger built",
+            "Costs tokens per run"
+          ],
+          "fits_when": "You have an eval kit with golden cases.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Demystifying evals for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Agent swarms and the new model economics (Cursor)",
+              "url_or_ref": "https://cursor.com/blog/agent-swarm-model-economics",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Iterate the prompt before you upgrade the model (Claude Academy, Introduction to evals)",
+              "url_or_ref": "https://academy.claude.com/courses/introduction-to-evals/iterate-the-prompt-before-you-upgrade-the-model",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Trigger your eval run automatically when the configured model changes, log it in an experiment log, and let the router switch a skill's model only after a pass. If your kit is only run by hand before and after a change, treat the automatic trigger as the next step. Why: a new model can break a tuned prompt, and Anthropic's own course reruns the same cases on every model before deciding.",
+      "example": "A vendor ships a new mid-tier model. Your team changes the model in the shared config. A CI job sees the change and starts the eval run. Ten minutes later the results log shows the ticket and planning skills at baseline, but the code-review skill lost two cases: the new model now merges duplicate findings. The router keeps the old model for review and uses the new one for build. The team re-tunes the review prompt per the vendor guide, re-runs, and the cases pass, so the router switches. The decision and the numbers are written to the experiment log.",
+      "pitfalls": [
+        "Trusting benchmarks instead of your own cases.",
+        "Switching all skills at once.",
+        "Not recording the config that produced a score.",
+        "Leaving old over-correcting rules in place after an upgrade."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A checklist of the five tasks that matter most; re-run them on every new model."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Suite runs on both models in CI; one person owns the upgrade routine and the experiment log."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Staged rollout by team, shadow runs on live tickets, and an agreed upgrade window."
+        }
+      ],
+      "current_state": "Capture what exists: note which model each stage uses today, who decides to change it, and what check happens before a switch. Write down the last model change and how you found out whether it helped.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Days from release to adoption",
+          "what_it_tells": "How fast you can safely upgrade.",
+          "how_measured": "Calendar days between model release and the router default change.",
+          "baseline": "Weeks, by hand",
+          "target": "Under 5 days"
+        },
+        {
+          "name": "Regressions found before switching",
+          "what_it_tells": "Whether the routine catches problems early.",
+          "how_measured": "Cases that failed on the new model before retuning, per release.",
+          "baseline": "Not tracked",
+          "target": "Tracked on every release"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic: Demystifying evals for AI agents",
+          "ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+        },
+        {
+          "title": "Anthropic: Migration guide and course: iterate the prompt, rerun the same cases on every model.",
+          "ref": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"
+        }
+      ],
+      "why": "Anthropic's evals course rewrites the prompt and then reruns the same 50 cases on all three models before choosing, and Cursor compares the same held-out suite across model mixes. Triggering your golden cases on a model change gives that comparison for free. Re-tuning by vendor guide alone leaves you without numbers; swap and hope is only for throwaway work.",
+      "who_does_it": [
+        {
+          "who": "Anthropic",
+          "what": "Migration guide and course: iterate the prompt, rerun the same cases on every model.",
+          "url": "https://platform.claude.com/docs/en/models/opus-5-5/migration-guide"
+        },
+        {
+          "who": "Cursor",
+          "what": "Same held-out SQL suite run across several model mixes.",
+          "url": "https://cursor.com/blog/agent-swarm-model-economics"
+        },
+        {
+          "who": "Uber",
+          "what": "Skill evals at about 1 million invocations a month.",
+          "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+        }
+      ],
+      "combines": [
+        [
+          "Re-tune then sanity check",
+          "Triggered golden-case rerun",
+          "Re-tune the prompt, then let the rerun decide."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Swap and hope",
+          "Triggered golden-case rerun",
+          "Either a model change triggers the cases or it does not."
+        ]
+      ],
+      "compares": [
+        "https://academy.claude.com/courses/introduction-to-evals/iterate-the-prompt-before-you-upgrade-the-model"
+      ]
+    },
+    {
+      "id": "evals.scaffold-rollback",
+      "component": "evals",
+      "name": "Scaffold rollback",
+      "summary": "Scaffolding a new model no longer needs is removed, with a path back.",
+      "prerequisites": [
+        "evals.model-upgrade-rerun"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Learn and compound",
+      "explanation": "**Scaffolding** is everything you built because the model could not do something yet: extra checks, long prompts, forced steps, helper agents. New models often make some of it unnecessary, and unneeded scaffolding costs tokens, slows runs and sometimes hurts. This leaf is the habit of removing it safely, with a way back.\n\nStart with a rule: prefer small scripts and config you can delete over big platforms, and note an exit plan for each vendor tool. Give every reusable guard an expiry or review date, so it is revisited when its assumptions change. Verification steps and rules only grow unless you tidy them on a routine.\n\nTo know whether scaffolding is dead, run the golden cases twice on one identical case file: once with it, once without. If the score does not drop, remove it. This is an inference from the eval rules, not a documented practice. Planning tools take the same view: complexity must show measured improvement over a simpler baseline, or it goes.\n\nThe \"path back\" matters: record when and why something was retired and how to restore it, so a removal that turns out wrong is one command to reverse.",
+      "diagram": {
+        "title": "Retire with a way back",
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Scaffold item",
+            "kind": "artifact"
+          },
+          {
+            "id": "a",
+            "label": "Run cases with it",
+            "kind": "step"
+          },
+          {
+            "id": "b",
+            "label": "Run cases without it",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Score drops?",
+            "kind": "gate"
+          },
+          {
+            "id": "k",
+            "label": "Keep, new review date",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Retire, record restore note",
+            "kind": "store"
+          }
+        ],
+        "edges": [
+          [
+            "s",
+            "a"
+          ],
+          [
+            "s",
+            "b"
+          ],
+          [
+            "a",
+            "g"
+          ],
+          [
+            "b",
+            "g"
+          ],
+          [
+            "g",
+            "k",
+            "yes"
+          ],
+          [
+            "g",
+            "r",
+            "no"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Never remove",
+          "what": "Keep everything, it works.",
+          "pros": [
+            "No risk of removal"
+          ],
+          "cons": [
+            "Cost and complexity grow",
+            "Old rules hurt new models"
+          ],
+          "fits_when": "Small, stable setups.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "The Software Factory playbook: guardrails before autonomy (snippet)",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/guardrails-before-autonomy/",
+              "type": "personal-blog"
+            }
+          ],
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "Instruction bloat is an anti-pattern; context files raised cost over 20%.",
+              "source": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat"
+            }
+          ]
+        },
+        {
+          "name": "Remove on gut feeling",
+          "what": "Delete when it feels old.",
+          "pros": [
+            "Fast"
+          ],
+          "cons": [
+            "Silent loss of a needed guard"
+          ],
+          "fits_when": "Never.",
+          "recommended": false,
+          "sources": [],
+          "thin_evidence": true
+        },
+        {
+          "name": "A/B on golden cases with a restore note",
+          "what": "Run the cases with and without the item; if equal, move it to a retired list with date, reason and the restore command.",
+          "pros": [
+            "Evidence based",
+            "Reversible",
+            "Cuts cost"
+          ],
+          "cons": [
+            "Needs cases that cover the item",
+            "Extra runs"
+          ],
+          "fits_when": "You have golden cases and a retired-items list.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Towards self-driving codebases (Cursor)",
+              "url_or_ref": "https://cursor.com/blog/self-driving-codebases",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Building a better Bugbot (Cursor)",
+              "url_or_ref": "https://cursor.com/blog/building-bugbot",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The Harness Evolution Principle: why mature harnesses look like pruning (Dotzlaw, snippet)",
+              "url_or_ref": "https://dotzlaw.com/insights/claude-code-05-harness-evolution/",
+              "type": "personal-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Test the item with and without it on the golden cases; if there is no drop, retire it and record date, reason and a restore note in a retired-items list. Give each new guard a review date. The A/B step is a proposal for most teams; the retired list can be a simple file in the repo. Why: scaffolding encodes assumptions about a weaker model; Cursor removed a scaffold role after measuring, and its Bugbot experiments show many changes regress.",
+      "example": "A year ago a skill forced a second planning pass because the model skipped edge cases. With a newer model, your team runs the planning cases twice: with the forced pass and without. Scores are the same, and the run is 20% cheaper without it. The step moves to the retired list with the date, \"model now covers edge cases in planning\", and a one-line restore note: re-enable the flag `second_plan_pass`. Two months later a case fails, and the note lets you restore it in a minute.",
+      "pitfalls": [
+        "Scaffolding with no review date.",
+        "Retiring without a restore note.",
+        "Cases that do not cover the item, so A/B shows nothing.",
+        "Adopting a vendor platform with no exit plan."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A short list of helpers with a date; delete one each time you change models."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A scaffolding register in the factory README, reviewed at each upgrade."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Quarterly ablation by the factory owner, with flags, rollback and a cost report."
+        }
+      ],
+      "current_state": "Capture what exists: list every extra prompt, helper agent, retry loop and rule you added for an older model. Next to each, write why it exists and when it was last tested. Anything with no answer is a candidate.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Scaffolding pieces with a review date",
+          "what_it_tells": "Whether you can tell what is still needed.",
+          "how_measured": "Pieces with purpose, owner and review date divided by all pieces.",
+          "baseline": "Count the list",
+          "target": "100%"
+        },
+        {
+          "name": "Cost per ticket after removals",
+          "what_it_tells": "Whether pruning saves money without losing quality.",
+          "how_measured": "Median cost per ticket before and after a removal, with golden-case score.",
+          "baseline": "Measure per change",
+          "target": "Lower cost, same score"
+        }
+      ],
+      "sources": [
+        {
+          "title": "OpenAI: Harness engineering",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "Cursor: Removed the integrator role from its swarm harness; 40 Bugbot experiments, many of which regressed.",
+          "ref": "https://cursor.com/blog/self-driving-codebases"
+        }
+      ],
+      "why": "Cursor removed its integrator role after measuring and reports that many Bugbot changes regressed metrics, so removing or adding scaffolding needs a measured A/B. Two practitioner posts argue mature harnesses prune as models improve. Never removing anything piles up instruction bloat that Thoughtworks calls an anti-pattern. Test with and without on golden cases and keep a restore note.",
+      "who_does_it": [
+        {
+          "who": "Cursor",
+          "what": "Removed the integrator role from its swarm harness; 40 Bugbot experiments, many of which regressed.",
+          "url": "https://cursor.com/blog/self-driving-codebases"
+        },
+        {
+          "who": "Anthropic Labs",
+          "what": "Iterated generator and evaluator harness pieces against results.",
+          "url": "https://www.anthropic.com/research/harness-design-long-running-apps"
+        },
+        {
+          "who": "Thoughtworks Radar",
+          "what": "Names instruction bloat as an anti-pattern.",
+          "url": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat"
+        }
+      ],
+      "conflicts": [
+        [
+          "Never remove",
+          "A/B on golden cases with a restore note",
+          "Either items get retired on evidence or never."
+        ]
+      ]
+    },
+    {
+      "id": "evals.model-matrix-and-skill-lifecycle",
+      "component": "evals",
+      "name": "Eval loop and skill lifecycle",
+      "summary": "Each skill has a named owner and a state, and the same cases run per model with several trials, so a model or harness change shows before it ships.",
+      "prerequisites": [
+        "evals.golden-cases"
+      ],
+      "depends_on": [
+        "evals.model-upgrade-rerun"
+      ],
+      "deep_dive": "feedback",
+      "explanation": "An eval is a test for an AI system: a task, a grader and a pass rate. When a model or prompt changes you rerun the same tasks and compare. Evaluating an agent means evaluating **harness and model together**, with several trials per task because outputs vary.\n\nTwo gaps remain after a basic golden-case suite. First, running the same cases per model: a skill should be tested on every model it runs on, a small model for \"enough guidance?\" and a large one for \"over-explaining?\". Add model and trials flags to the runner, record both in each result row, and print a pass-rate table per model. The live run spends tokens, so run it only when a stale check turns red after a roster change.\n\nSecond, a **skill lifecycle**: every skill gets an owner and a state (draft, active, deprecated, retired) with a sunset date for deprecated ones. Store it in a component registry and mirror it in the skill's optional metadata, which the Agent Skills spec allows as string keys. A lint fails when an eval-tier entry has no owner or status, or an active entry has not been reviewed within a set period. The state set is a design choice, not a sourced practice.",
+      "diagram": {
+        "title": "Model matrix and lifecycle",
+        "nodes": [
+          {
+            "id": "c",
+            "label": "Golden cases, locked graders",
+            "kind": "store"
+          },
+          {
+            "id": "m",
+            "label": "Runner: model and trials",
+            "kind": "step"
+          },
+          {
+            "id": "t",
+            "label": "Pass-rate table per model",
+            "kind": "artifact"
+          },
+          {
+            "id": "r",
+            "label": "Registry: owner, status, review date",
+            "kind": "store"
+          },
+          {
+            "id": "l",
+            "label": "Lifecycle lint",
+            "kind": "gate"
+          },
+          {
+            "id": "o",
+            "label": "Owner reads regressions",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "c",
+            "m"
+          ],
+          [
+            "m",
+            "t"
+          ],
+          [
+            "t",
+            "o"
+          ],
+          [
+            "r",
+            "l"
+          ],
+          [
+            "l",
+            "o"
+          ],
+          [
+            "o",
+            "r",
+            "review or sunset"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Single-model spot checks",
+          "what": "Check a skill on the model you use and keep no owner or state.",
+          "pros": [
+            "No setup"
+          ],
+          "cons": [
+            "A skill nobody maintains is never noticed",
+            "A model swap breaks skills silently"
+          ],
+          "fits_when": "Throwaway skills.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Skill authoring best practices (Anthropic)",
+              "url_or_ref": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
+              "type": "vendor-docs"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Model matrix, trials and a registry lifecycle",
+          "what": "Run the same cases per model with several trials, store owner, status, sunset and last review in a registry, and lint it.",
+          "pros": [
+            "A regression shows before shipping",
+            "Orphan skills get noticed",
+            "Stays inside the skill spec"
+          ],
+          "cons": [
+            "Token cost for live runs",
+            "A registry to keep current"
+          ],
+          "fits_when": "Teams with more than a handful of skills and more than one model in use.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Demystifying evals for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Agent Skills specification (metadata)",
+              "url_or_ref": "https://agentskills.io/specification",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "How Uber evals agent skill invocations",
+              "url_or_ref": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "The skills spec has no lifecycle field; draft, active, deprecated and retired are a design choice, not a sourced practice.",
+              "source": "https://agentskills.io/specification"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Reuse your component registry rather than building a new system: add a lifecycle state and sunset, mirror owner and status in skill metadata, lint both, then add model and trials flags so the same cases run per model. Run the live matrix only when a stale check goes red. Why: Anthropic's evals guidance treats harness and model as one system tested over several trials, the skills docs say to test per model, and the Agent Skills spec allows string metadata so owner and status do not break portability.",
+      "example": "A team has thirty skills and two models. A lint run flags four eval-tier skills with no owner and one deprecated skill with no sunset date. After a model roster change the stale check turns red, and the owner approves a live run: the model matrix shows a drafting skill passes 10 of 10 on the large model but 6 of 10 on the small one over three trials each. The skill gets more guidance and the case stays in the suite. An unassigned skill is marked retired after nobody claims it.",
+      "pitfalls": [
+        "Letting the agent edit the scorer.",
+        "Running the live matrix on every change.",
+        "A single trial per case.",
+        "Owner fields that read unassigned on eval-tier skills."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A registry file with owner and status and one case set run on each model."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Lifecycle lint in CI, model and trials flags, a table in the weekly review."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "An eval owner, lifecycle review per team, trend reports by model."
+        }
+      ],
+      "current_state": "Capture what exists: count skills with a named owner and a state, and which ones have eval cases. Check whether any case has been run on more than one model.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Eval-tier skills with owner and status",
+          "what_it_tells": "Ownership coverage.",
+          "how_measured": "Lint over the registry.",
+          "baseline": "Not measured",
+          "target": "100%"
+        },
+        {
+          "name": "Pass rate per model",
+          "what_it_tells": "Whether a model swap is safe.",
+          "how_measured": "Matrix table over trials.",
+          "baseline": "Not measured",
+          "target": "Within a set margin of the current model"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic: Demystifying evals for AI agents",
+          "ref": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+        },
+        {
+          "title": "Agent Skills specification",
+          "ref": "https://agentskills.io/specification"
+        },
+        {
+          "title": "Skill authoring best practices",
+          "ref": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices"
+        },
+        {
+          "title": "Overcut webinar: measuring software factory impact (Yotpo, Dec 2026)",
+          "ref": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "why": "Anthropic's evals guidance says the unit under test is harness plus model, with several trials per task because results vary, and its skill guidance says to test on each model a skill will run on. A model swap can then be judged from a table instead of a hunch. Uber's scale shows that lint and feedback to authors matter once skills multiply, and the Agent Skills spec lets owner and status live in metadata. The lifecycle states themselves are a design choice.",
+      "who_does_it": [
+        {
+          "who": "Anthropic",
+          "what": "Guidance on tasks, trials, graders and transcripts for agent evals.",
+          "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+        },
+        {
+          "who": "Uber",
+          "what": "Evals and lint over a very large skill marketplace with feedback to authors.",
+          "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+        },
+        {
+          "who": "Agent Skills spec",
+          "what": "Optional string metadata for owner, status and version.",
+          "url": "https://agentskills.io/specification"
+        },
+        {
+          "who": "Yotpo and Overcut",
+          "what": "Deterministic tests on the PR labels that route agents plus a large eval set on generated fixes, run before any model swap; Overcut scores weighted questions with an LLM judge on a sampled share of live runs and compares versions.",
+          "url": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "combines": [],
+      "phase": "Learn and compound"
+    }
+  ]
+}

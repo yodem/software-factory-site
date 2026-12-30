@@ -1,0 +1,112 @@
+{
+  "product_learn.in-product-feedback": {
+    "Feedback form streaming into the queue": {
+      "do_it": [
+        "Add a footer form with three emoji.",
+        "Post to one channel, read it weekly."
+      ],
+      "pitfalls": [
+        "No owner for the channel."
+      ],
+      "example": {
+        "who": "Vercel",
+        "what": "An emoji feedback form streams into Slack (Lenny's Podcast transcript).",
+        "url": "Lenny's Podcast: Vercel episode"
+      }
+    },
+    "Thumbs up or down on AI output": {
+      "do_it": [
+        "Log the input with the rating."
+      ],
+      "pitfalls": [
+        "Averaging a handful of ratings."
+      ],
+      "example": {
+        "who": "Intercom",
+        "what": "Evaluates its AI agent before, during and after go-live.",
+        "url": "https://www.intercom.com/blog/announcing-evals-and-releases"
+      }
+    },
+    "Usage signals and dogfooding (exposure hours, D7 retention, fresh sign-up)": {
+      "do_it": [
+        "Once a month, create a fresh account and finish onboarding."
+      ],
+      "pitfalls": [
+        "Dogfooding with your own saved data."
+      ],
+      "example": {
+        "who": "OpenAI",
+        "what": "Look at D7 retention and try a fresh sign-up (Lenny's Podcast).",
+        "url": "Lenny's Podcast: OpenAI episode"
+      }
+    },
+    "Ask users directly": {
+      "do_it": [
+        "Keep a list of three users to ask each quarter."
+      ],
+      "pitfalls": [
+        "Asking only friends."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "Direct asks work at tiny scale.",
+        "url": "https://docs.replit.com/build/enable-feedback"
+      }
+    }
+  },
+  "product_learn.error-telemetry": {
+    "Sentry-style error telemetry into the triage loop": {
+      "do_it": [
+        "Add the SDK to each public app.",
+        "Create tickets from new error groups weekly."
+      ],
+      "pitfalls": [
+        "Alerting on every error."
+      ],
+      "example": {
+        "who": "Sentry",
+        "what": "Seer Autofix finds a root cause and generates a code fix from an issue.",
+        "url": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+      }
+    },
+    "Agent proposes fixes from bug reports and telemetry": {
+      "do_it": [
+        "Require a regression test in the fix PR."
+      ],
+      "pitfalls": [
+        "Merging fixes for symptoms."
+      ],
+      "example": {
+        "who": "Uber",
+        "what": "Debug Assist leads to a Minion hotfix PR (secondary summary).",
+        "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+      }
+    },
+    "OpenTelemetry traces for product and agent runs": {
+      "do_it": [
+        "Start with errors only."
+      ],
+      "pitfalls": [
+        "Collecting traces without a question."
+      ],
+      "example": {
+        "who": "Arize",
+        "what": "Closing the loop between coding-agent telemetry and self-improving software.",
+        "url": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/"
+      }
+    },
+    "Logs only, read when something breaks": {
+      "do_it": [
+        "Keep for private tools."
+      ],
+      "pitfalls": [
+        "Using it for public apps."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "The baseline the other options replace.",
+        "url": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+      }
+    }
+  }
+}

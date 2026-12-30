@@ -1,0 +1,582 @@
+{
+  "leaves": [
+    {
+      "id": "product_learn.in-product-feedback",
+      "component": "product_learn",
+      "name": "In-product feedback",
+      "summary": "Collect feedback inside the product and route it into the factory's work queue.",
+      "prerequisites": [],
+      "depends_on": [
+        "product_ship.product-analytics",
+        "learning.factory-backlog"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "**In-product feedback** is what users tell you without leaving the product: an emoji form, a thumbs up or down, a short comment. The aim is a stream into the same queue as other work. Vercel streams an emoji form into Slack; Replit offers a feedback widget for apps built with its tool.\n\nUsage signals are another form: OpenAI's guidance, from the Lenny's Podcast transcript, points to exposure hours, D7 retention (do people return on day seven) and trying a fresh sign-up yourself. Four answers: a **feedback form**, **thumbs on AI output**, **usage signals and dogfooding**, or **ask users directly**.",
+      "diagram": {
+        "title": "Feedback into the queue",
+        "nodes": [
+          {
+            "id": "u",
+            "label": "User in the product",
+            "kind": "actor"
+          },
+          {
+            "id": "w",
+            "label": "Emoji form / thumbs",
+            "kind": "step"
+          },
+          {
+            "id": "s",
+            "label": "Slack / queue",
+            "kind": "store"
+          },
+          {
+            "id": "t",
+            "label": "Triage",
+            "kind": "gate"
+          },
+          {
+            "id": "b",
+            "label": "Ticket (bet or fix)",
+            "kind": "artifact"
+          },
+          {
+            "id": "d",
+            "label": "Dogfood: fresh sign-up",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "u",
+            "w"
+          ],
+          [
+            "w",
+            "s"
+          ],
+          [
+            "s",
+            "t"
+          ],
+          [
+            "t",
+            "b"
+          ],
+          [
+            "d",
+            "s"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Feedback form streaming into the queue",
+          "what": "A one-click emoji form with an optional comment posts to Slack or the ticket queue. Vercel does this; Replit offers a feedback widget.",
+          "pros": [
+            "Cheap",
+            "Direct words from users"
+          ],
+          "cons": [
+            "Biased to the loud",
+            "Needs someone to read"
+          ],
+          "fits_when": "A public page with some visits.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+              "url_or_ref": "Lenny's Podcast: Vercel episode",
+              "type": "podcast"
+            },
+            {
+              "title": "Replit: Enable Feedback Widget (snippet only)",
+              "url_or_ref": "https://docs.replit.com/build/enable-feedback",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Voluntary feedback over-represents the very happy and the very annoyed.",
+              "source": "https://experimentguide.com/wp-content/uploads/TrustworthyOnlineControlledExperiments_PracticalGuideToABTesting_Chapter1.pdf"
+            }
+          ],
+          "used_by": "Vercel (emoji form streaming to Slack); Replit (feedback widget docs, snippet-level).",
+          "fails_when": "Nobody triages the stream."
+        },
+        {
+          "name": "Thumbs up or down on AI output",
+          "what": "Each AI answer gets thumbs up or down and the data feeds evals. Intercom evaluates its Fin agent before, during and after go-live.",
+          "pros": [
+            "Rich eval data",
+            "Little user effort"
+          ],
+          "cons": [
+            "Only for AI features",
+            "Sparse"
+          ],
+          "fits_when": "An AI feature with users.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Announcing Evals and Releases (Intercom Fin; snippet only)",
+              "url_or_ref": "https://www.intercom.com/blog/announcing-evals-and-releases",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Navigating AI metrics (Intercom; snippet only)",
+              "url_or_ref": "https://www.intercom.com/blog/navigating-ai-metrics",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Ratings say satisfaction, not what was wrong; error analysis still has to read the outputs.",
+              "source": "Lenny's Newsletter, p.87"
+            }
+          ],
+          "used_by": "Intercom (Fin, snippet-level).",
+          "fails_when": "Ratings are too few to trust."
+        },
+        {
+          "name": "Usage signals and dogfooding (exposure hours, D7 retention, fresh sign-up)",
+          "what": "Read exposure hours and D7 retention, and sign up as a new user yourself. OpenAI's guidance (Lenny's Podcast) names these; PostHog's agent telemetry shows usage patterns.",
+          "pros": [
+            "Honest signal",
+            "Free for a solo builder"
+          ],
+          "cons": [
+            "Needs analytics",
+            "Dogfooding bias"
+          ],
+          "fits_when": "Any product where you are also a user.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, OpenAI: D7 retention, see the image first",
+              "url_or_ref": "Lenny's Podcast: OpenAI episode",
+              "type": "podcast"
+            },
+            {
+              "title": "How AI agents behave: lessons from 63M MCP tool calls (PostHog; snippet only)",
+              "url_or_ref": "https://posthog.com/blog/how-ai-agents-behave",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "OpenAI (Lenny's Podcast); PostHog (telemetry on agent tool calls, snippet-level).",
+          "fails_when": "You only test as an expert who knows the product."
+        },
+        {
+          "name": "Ask users directly",
+          "what": "A message or short call with a few users.",
+          "pros": [
+            "Deep"
+          ],
+          "cons": [
+            "Does not scale",
+            "Few users exist"
+          ],
+          "fits_when": "A handful of known users.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "The user base grows.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Add an emoji or one-line feedback form to the public product that posts into the ticket queue, and once a month sign up as a fresh user. Read exposure hours and D7 retention once there are visits. Skip thumbs until an AI feature has users.",
+      "why": "A form into the queue costs little and puts user words next to other work; Vercel does it. Dogfooding a fresh sign-up is free for a solo builder and matches OpenAI's advice. Thumbs only help an AI feature with users, so they wait.",
+      "who_does_it": [
+        {
+          "who": "Vercel",
+          "what": "Emoji feedback form streaming into Slack.",
+          "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+        },
+        {
+          "who": "Replit",
+          "what": "Feedback widget for apps built with its tool.",
+          "url": "https://docs.replit.com/build/enable-feedback"
+        },
+        {
+          "who": "Intercom",
+          "what": "Evals and releases for its Fin agent.",
+          "url": "https://www.intercom.com/blog/announcing-evals-and-releases"
+        },
+        {
+          "who": "PostHog",
+          "what": "Telemetry on agent tool calls.",
+          "url": "https://posthog.com/blog/how-ai-agents-behave"
+        }
+      ],
+      "combines": [
+        [
+          "Feedback form streaming into the queue",
+          "Usage signals and dogfooding (exposure hours, D7 retention, fresh sign-up)",
+          "The form shows what users say; usage shows what they do."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Ask users directly",
+          "Feedback form streaming into the queue",
+          "A form replaces ad hoc asking."
+        ]
+      ],
+      "current_state": "Most teams start with feedback arriving by email, support chat and social media, read by whoever sees it, and never linked to the work queue.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Feedback items triaged within 7 days",
+          "what_it_tells": "Whether the channel is read",
+          "how_measured": "Items with a decision within 7 days, divided by items",
+          "baseline": "Not measured",
+          "target": "All of them"
+        },
+        {
+          "name": "Fresh sign-up runs per month",
+          "what_it_tells": "Whether dogfooding happens",
+          "how_measured": "Count of recorded fresh sign-ups per month",
+          "baseline": "Not measured",
+          "target": "At least one"
+        }
+      ],
+      "example": "The study app gets a footer emoji form. A tired-face reply with 'quiz timer too fast' lands in the queue and becomes a ticket. Once a month a team member creates a fresh account and finds the onboarding screen has no skip button; that goes in the queue too.",
+      "pitfalls": [
+        "No owner for the feedback channel.",
+        "Averaging a handful of ratings.",
+        "Dogfooding with your own saved data.",
+        "Collecting feedback from a private tool no one else uses."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A one-line feedback form that posts into the ticket queue; sign up as a new user once a month."
+        },
+        {
+          "scope": "Small team",
+          "note": "Feedback tagged by feature and triaged weekly; usage signals read alongside it."
+        },
+        {
+          "scope": "Org",
+          "note": "A feedback pipeline with ownership per product area, a service-level target for triage and quarterly themes."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+          "ref": "Lenny's Podcast: Vercel episode"
+        },
+        {
+          "title": "Replit: Enable Feedback Widget (snippet only)",
+          "ref": "https://docs.replit.com/build/enable-feedback"
+        },
+        {
+          "title": "Announcing Evals and Releases (Intercom Fin; snippet only)",
+          "ref": "https://www.intercom.com/blog/announcing-evals-and-releases"
+        },
+        {
+          "title": "Navigating AI metrics (Intercom; snippet only)",
+          "ref": "https://www.intercom.com/blog/navigating-ai-metrics"
+        },
+        {
+          "title": "Lenny's Podcast, OpenAI: D7 retention, see the image first",
+          "ref": "Lenny's Podcast: OpenAI episode"
+        },
+        {
+          "title": "How AI agents behave: lessons from 63M MCP tool calls (PostHog; snippet only)",
+          "ref": "https://posthog.com/blog/how-ai-agents-behave"
+        }
+      ]
+    },
+    {
+      "id": "product_learn.error-telemetry",
+      "component": "product_learn",
+      "name": "Error telemetry",
+      "summary": "Send runtime errors from every deployed product into the same triage loop that handles other work.",
+      "prerequisites": [],
+      "depends_on": [
+        "monitoring.post-merge-watch-loop",
+        "triage.scheduled-triage-loop"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "**Error telemetry** is the stream of crashes and exceptions a running product sends back. A service such as Sentry groups them and keeps the stack and context. Agents can then propose fixes from a bug report or an error group; Sentry's Seer Autofix finds a root cause and generates a code fix.\n\nThe sources show four routes: **Sentry-style telemetry into the triage loop**, an **agent that proposes fixes** from reports and telemetry (Anthropic and Uber describe this), **OpenTelemetry traces** for product and agent runs, or **logs only**. Billing for Seer moves to usage credits on 8 December 2026.",
+      "diagram": {
+        "title": "Errors into triage",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "Running product",
+            "kind": "actor"
+          },
+          {
+            "id": "e",
+            "label": "Error telemetry",
+            "kind": "store"
+          },
+          {
+            "id": "t",
+            "label": "Triage loop",
+            "kind": "step"
+          },
+          {
+            "id": "a",
+            "label": "Agent proposes fix",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Human reviews fix",
+            "kind": "gate"
+          },
+          {
+            "id": "m",
+            "label": "Merged fix",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "p",
+            "e"
+          ],
+          [
+            "e",
+            "t"
+          ],
+          [
+            "t",
+            "a"
+          ],
+          [
+            "a",
+            "g"
+          ],
+          [
+            "g",
+            "m",
+            "approved"
+          ],
+          [
+            "g",
+            "a",
+            "revise"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Sentry-style error telemetry into the triage loop",
+          "what": "Errors from each deployed app go to a service that groups them; a scheduled triage job turns new groups into tickets. Sentry offers a plugin that gives coding agents issue context.",
+          "pros": [
+            "Real failures reach the queue",
+            "Free tiers exist"
+          ],
+          "cons": [
+            "Another account",
+            "Alert noise"
+          ],
+          "fits_when": "Any deployed web app.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Seer Autofix (Sentry docs)",
+              "url_or_ref": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Sentry plugin for coding agents (snippet only)",
+              "url_or_ref": "https://sentry.io/cookbook/install-sentry-plugin-coding-agent/",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Seer billing changes to usage credits on 8 December 2026.",
+              "source": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+            }
+          ],
+          "used_by": "Sentry (Seer Autofix, agent plugin).",
+          "fails_when": "Alerts pile up with no triage."
+        },
+        {
+          "name": "Agent proposes fixes from bug reports and telemetry",
+          "what": "An agent reads a bug report or an error group and opens a fix PR for review. Anthropic's teams (Lenny's Podcast) and Uber's Debug Assist and Minion hotfix PRs describe the pattern.",
+          "pros": [
+            "Short path from error to fix",
+            "Humans only review"
+          ],
+          "cons": [
+            "Fixes can mask causes",
+            "Needs tests"
+          ],
+          "fits_when": "Repos with tests and a review step.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, Anthropic: agents proposing fixes from bug reports and telemetry",
+              "url_or_ref": "Lenny's Podcast: Anthropic episode",
+              "type": "podcast"
+            },
+            {
+              "title": "Uber's efficient software factory (Uber engineering)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Anthropic (Lenny's Podcast); Uber (Debug Assist, Minion hotfix, secondary).",
+          "fails_when": "The fix passes tests that never covered the bug."
+        },
+        {
+          "name": "OpenTelemetry traces for product and agent runs",
+          "what": "Emit traces and metrics from the product and from agent runs so agents can query them. Arize's post and the Claude Agent SDK docs describe it.",
+          "pros": [
+            "Rich context",
+            "Standard format"
+          ],
+          "cons": [
+            "Setup cost",
+            "Overkill for small apps"
+          ],
+          "fits_when": "A system with several services.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Closing the loop: coding agents, telemetry and the path to self-improving software (Arize)",
+              "url_or_ref": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Observability with OpenTelemetry (Claude Agent SDK docs; snippet only)",
+              "url_or_ref": "https://code.claude.com/docs/en/agent-sdk/observability",
+              "type": "vendor-docs"
+            }
+          ],
+          "used_by": "Arize (closing the loop); Anthropic (Claude Agent SDK observability, snippet-level).",
+          "fails_when": "Traces are collected but nobody reads them."
+        },
+        {
+          "name": "Logs only, read when something breaks",
+          "what": "No telemetry service; read server logs after a user reports a problem.",
+          "pros": [
+            "Nothing to set up"
+          ],
+          "cons": [
+            "Late",
+            "Misses silent failures"
+          ],
+          "fits_when": "Private tools.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "A public app fails quietly for days.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Add Sentry-style telemetry to each public app and let the weekly triage turn new error groups into tickets. Let an agent propose fixes only with a regression test, and review each fix. Skip OpenTelemetry until a system has several services.",
+      "why": "Errors are the one feedback that arrives without users writing anything, so they should reach the queue. Seer and the Uber pattern show an agent can propose a fix, and review is still needed. Traces are overkill at one builder's scale.",
+      "who_does_it": [
+        {
+          "who": "Sentry",
+          "what": "Seer Autofix; plugin for coding agents.",
+          "url": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+        },
+        {
+          "who": "Uber",
+          "what": "Debug Assist and Minion hotfix PRs (secondary).",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "who": "Arize",
+          "what": "Closing the loop with coding-agent telemetry.",
+          "url": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/"
+        },
+        {
+          "who": "Anthropic",
+          "what": "Claude Agent SDK observability and Lenny's Podcast accounts.",
+          "url": "https://code.claude.com/docs/en/agent-sdk/observability"
+        }
+      ],
+      "combines": [
+        [
+          "Sentry-style error telemetry into the triage loop",
+          "Agent proposes fixes from bug reports and telemetry",
+          "Telemetry supplies the reports the agent reads."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Logs only, read when something breaks",
+          "Sentry-style error telemetry into the triage loop",
+          "Either errors flow into the queue or they do not."
+        ]
+      ],
+      "current_state": "Most teams start with errors visible in logs or in a user's bug report, and no grouping or ticketing of new error types. Telemetry, where it exists, covers the main app only.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Public apps with error telemetry",
+          "what_it_tells": "Coverage",
+          "how_measured": "Public apps reporting errors, divided by public apps",
+          "baseline": "Not measured",
+          "target": "All public apps"
+        },
+        {
+          "name": "New error groups ticketed within 7 days",
+          "what_it_tells": "Whether triage works",
+          "how_measured": "Groups with a ticket within 7 days, divided by new groups",
+          "baseline": "Not measured",
+          "target": "All of them"
+        }
+      ],
+      "example": "A public app throws a null error on the quiz page. Telemetry groups it, the weekly triage opens a ticket, and an agent proposes a fix with a regression test. A developer reviews the PR, merges it, and the error group stops growing.",
+      "pitfalls": [
+        "Alerting on every error.",
+        "Merging a fix for a symptom.",
+        "Collecting traces nobody reads.",
+        "Forgetting Seer's change to usage credits."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Sentry-style error telemetry in each deployed app; new groups become tickets."
+        },
+        {
+          "scope": "Small team",
+          "note": "New error groups are ticketed by the weekly triage; an agent proposes a fix only with a regression test."
+        },
+        {
+          "scope": "Org",
+          "note": "Error budgets per service, traces across services and on-call routing; agents propose fixes behind review."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Seer Autofix (Sentry docs)",
+          "ref": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+        },
+        {
+          "title": "Sentry plugin for coding agents (snippet only)",
+          "ref": "https://sentry.io/cookbook/install-sentry-plugin-coding-agent/"
+        },
+        {
+          "title": "Lenny's Podcast, Anthropic: agents proposing fixes from bug reports and telemetry",
+          "ref": "Lenny's Podcast: Anthropic episode"
+        },
+        {
+          "title": "Uber's efficient software factory (Uber engineering)",
+          "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "title": "Closing the loop: coding agents, telemetry and the path to self-improving software (Arize)",
+          "ref": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/"
+        },
+        {
+          "title": "Observability with OpenTelemetry (Claude Agent SDK docs; snippet only)",
+          "ref": "https://code.claude.com/docs/en/agent-sdk/observability"
+        }
+      ]
+    }
+  ]
+}

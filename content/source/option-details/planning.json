@@ -1,0 +1,1179 @@
+{
+ "planning.decisions-first-artifact": {
+  "Plan mode (terminal markdown)": {
+   "do_it": [
+    "Start the session in plan mode so edits are blocked until you approve.",
+    "Ask the agent to open the plan with a short 'Decisions needed' list (each with two or three options and a pick) before any steps.",
+    "Read only that list first, answer in chat, then let it finish the steps.",
+    "Approve, and copy the approved plan into the ticket or spec file so it survives the session.",
+    "Switch to a plan page as soon as a goal holds more than one real choice."
+   ],
+   "pitfalls": [
+    "One approve button covers choices you never looked at.",
+    "The plan scrolls away with the terminal and leaves no record of who chose what."
+   ],
+   "example": {
+    "who": "Factory.ai",
+    "what": "Spec Mode is a read-only planning mode: the agent writes a plan and you approve it before any edit. It is a separate axis from the autonomy level, so you can combine a plan gate with a high autonomy setting.",
+    "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+   },
+   "sources": [
+    {
+     "title": "Specification mode and autonomy (Factory docs)",
+     "url_or_ref": "https://docs.factory.com/autonomy-and-safety/specification-mode",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact": {
+   "do_it": [
+    "Define a card with fixed fields: situation today, why it matters, two or three options with a marked recommendation, what you get, what happens if you skip it.",
+    "Make the first block of the plan page a 'What I need from you' box, then the Decisions tab, then steps, progress and history.",
+    "Have the agent read a sample of past plans and sessions once and propose a template that matches how your team decides, then edit it.",
+    "Wire answers back: quick picks and per-element comments flow to the agent, with a copy-answers button as fallback.",
+    "Add a mockup first for any UI decision so you pick between pictures, not paragraphs."
+   ],
+   "pitfalls": [
+    "Cards grow back into paragraphs and the page becomes a document again.",
+    "The page and the agent drift apart when answers are copied by hand."
+   ],
+   "example": {
+    "who": "Joe Paravisini (adjacent)",
+    "what": "His factory has a plan stage that produces an RFC pull request carrying a validation contract, with three human touchpoints in the whole flow. It is adjacent: the plan is a PR rather than a decisions page, but the same idea of a short, reviewable plan artifact before building.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   },
+   "sources": [
+    {
+     "title": "Building a Software Factory (Joe Paravisini)",
+     "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Canonical plan file with schema, validator and generated page": {
+   "do_it": [
+    "Define the plan schema: decisions, steps, scope, history.",
+    "Keep one canonical file as the only editable copy.",
+    "Render the page from the file; let the page export answers only.",
+    "Run the validator before approval.",
+    "Keep the schema small enough to review."
+   ],
+   "pitfalls": [
+    "The generated page is edited by hand and drifts from the file.",
+    "Validator warnings nobody reads."
+   ],
+   "example": {
+    "who": "GitHub Spec Kit",
+    "what": "Spec, plan and tasks are files with templates the agent fills, so the plan is a checkable artifact in the repo.",
+    "url": "https://github.com/github/spec-kit"
+   },
+   "sources": [
+    {
+     "title": "Spec-driven development with AI: a new open source toolkit (GitHub blog)",
+     "url_or_ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Specs (Kiro docs)",
+     "url_or_ref": "https://kiro.dev/docs/specs/",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Adversarial critique first": {
+   "do_it": [
+    "Pick a strong model from a different family than your planner.",
+    "Fan out three advocates (security, correctness, efficiency) that each attack the draft plan and return a score and one-line reason.",
+    "Set a score threshold and an iteration cap of two or three rounds.",
+    "Show the page to yourself only when the score passes, and attach the critique to it.",
+    "Keep the planner's reasoning out of what the advocate sees."
+   ],
+   "pitfalls": [
+    "Without a cap two models debate until the budget is gone.",
+    "It filters plans but is not a surface; you still need a page to decide on."
+   ],
+   "example": {
+    "who": "Anant Jain (adjacent)",
+    "what": "His review pipeline stacks CI, an inline bot, an adversarial review and only then a human, with retries capped and ambiguity escalated. It is adjacent: applied to code review rather than plans, but the same layering that keeps weak output away from the human.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   },
+   "sources": [
+    {
+     "title": "Anthropic AI-native SDLC playbook",
+     "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Building the software factory (Anant Jain)",
+     "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Concise architecture-diff plan": {
+   "do_it": [
+    "Write or refresh the architecture doc so each part has a named topic.",
+    "Require the plan to list only the topics that change, as a lettered or numbered list ('here I change, here I add a call').",
+    "Add one diagram or HTML impact map marking the touched parts.",
+    "Demand a justification for every extra state flow or database write.",
+    "At review, compare the final diff against that list and flag anything extra."
+   ],
+   "pitfalls": [
+    "With no current architecture doc the list is guesswork.",
+    "It says what changes but not why, so pair it with decision cards."
+   ],
+   "example": {
+    "who": "OpenAI (adjacent)",
+    "what": "OpenAI's harness team keeps a roughly 100-line AGENTS.md as a map into a docs/ system of record and enforces the layered architecture with custom lints. It is adjacent: it shows architecture docs acting as the agent's guide, not the plan-diff format itself.",
+    "url": "https://openai.com/index/harness-engineering/"
+   },
+   "sources": [
+    {
+     "title": "How to write a good spec for AI agents (Addy Osmani)",
+     "url_or_ref": "https://addyosmani.com/blog/good-spec/",
+     "type": "personal-blog"
+    },
+    {
+     "title": "Design Docs at Google (Malte Ubl)",
+     "url_or_ref": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.scored-advocates": {
+  "Plan mode self-review": {
+   "do_it": [
+    "After the plan is drafted, ask the same session to critique it against a short checklist.",
+    "Tell it to list the three most likely ways the plan fails.",
+    "Fix what it finds, then approve.",
+    "Keep this only for plans where a miss costs little."
+   ],
+   "pitfalls": [
+    "The same model shares its own blind spots, so the critique agrees with the plan.",
+    "It becomes a ritual that always says 'looks good'."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact, human is the reviewer": {
+   "do_it": [
+    "Publish the plan page and read the cards yourself.",
+    "Push back through comments on the exact card instead of rewriting the plan.",
+    "Let the agent revise and re-publish; read only changed cards.",
+    "Defer architecture refactors to the review stage ('make it work, refactor at review').",
+    "Move to advocates when you are reading more than one or two plans a day."
+   ],
+   "pitfalls": [
+    "Your attention is the bottleneck and the plan page can overload it.",
+    "Tired approval turns into rubber stamping."
+   ],
+   "example": {
+    "who": "Ivo Kund (adjacent)",
+    "what": "He separates a planning loop from an execution loop and keeps humans in charge of planning and outer-loop fixes. It is adjacent: it supports a human-owned planning step but does not describe a decisions page.",
+    "url": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/"
+   },
+   "sources": [
+    {
+     "title": "Loops, graphs and harnesses: quality out of a software factory (Ivo Kund)",
+     "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+     "type": "personal-blog"
+    },
+    {
+     "title": "The Five Levels: from spicy autocomplete to the software factory (Dan Shapiro)",
+     "url_or_ref": "https://www.danshapiro.com/blog/2026/01/the-five-levels-from-spicy-autocomplete-to-the-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Published review checklist as the rubric": {
+   "do_it": [
+    "Write the checklist: areas to attack, completion checks, a simpler-baseline question.",
+    "Add the rule that each outcome names how it will be checked.",
+    "Hand it to each advocate as its rubric.",
+    "Calibrate the threshold on five old plans whose outcome you know.",
+    "Cut areas that never produce findings."
+   ],
+   "pitfalls": [
+    "A matrix with many areas buries the finding that matters.",
+    "Rubric written for agent products over-asks for ordinary features."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "Its eval guidance builds graders from explicit rubrics and calibrates them against human judgement.",
+    "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+   },
+   "sources": [
+    {
+     "title": "Demystifying evals for AI agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "How we built our multi-agent research system (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/multi-agent-research-system",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Cross-family scored advocates": {
+   "do_it": [
+    "Reuse your code-review tooling, pointing it at the plan file instead of a diff.",
+    "Run three advocates (security, correctness, efficiency) on a model family other than the planner's.",
+    "Make each return pass or fail, a 0 to 10 score and a one-line reason.",
+    "Calibrate the threshold on five old plans whose outcome you know.",
+    "Cap at two or three rounds and wake yourself only above the threshold."
+   ],
+   "pitfalls": [
+    "The advocate sees the planner's reasoning and is talked round.",
+    "Same family as the planner gives no independent view.",
+    "Swapping reviewers between rounds produces reworded findings counted as new."
+   ],
+   "example": {
+    "who": "Anant Jain (adjacent)",
+    "what": "His pipeline puts an adversarial review layer ahead of the human and caps retries. It is adjacent: the target is code, not plans.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   },
+   "sources": [
+    {
+     "title": "Anthropic AI-native SDLC playbook",
+     "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "What I learned building an AI software factory (Emmanuel Goossaert)",
+     "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Advocates on an architecture-diff plan": {
+   "do_it": [
+    "Produce the concise diff plan against the architecture doc.",
+    "Give each advocate only that list plus the architecture doc, not the full plan.",
+    "Assign one question each: only listed topics touched; each new write or call justified.",
+    "Collect binary verdicts and a reason per item.",
+    "Block the plan if any advocate finds a touched topic that is not listed."
+   ],
+   "pitfalls": [
+    "Needs a current architecture doc; stale topics make the check meaningless.",
+    "Advocates that check everything check nothing; keep one question each."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Building the software factory (Anant Jain)",
+     "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.parallel-decomposition": {
+  "Plan mode steps": {
+   "do_it": [
+    "Ask for an ordered step list in plan mode.",
+    "Mark which steps are independent so you can see parallel potential.",
+    "Execute in one session, using a sub-agent only for searches.",
+    "Stop and split into lanes when the work no longer fits one context window."
+   ],
+   "pitfalls": [
+    "Assuming the model will decompose well without being told to.",
+    "A long single session loses context and drifts."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact with a Steps tab": {
+   "do_it": [
+    "List each lane in the Steps tab with executor, model, brief file, depends_on and two to five runnable checks.",
+    "Start one agent session per lane from the page with a launcher script.",
+    "Watch progress on a shared board.",
+    "Set a cap on concurrent lanes that need your judgment (two or three).",
+    "Add a plan lint rule that each lane is independent and under a file-count limit."
+   ],
+   "pitfalls": [
+    "Lanes that share a file conflict at merge time.",
+    "Fan-out with no cap gives many agents and little progress."
+   ],
+   "example": {
+    "who": "OpenAI (adjacent)",
+    "what": "OpenAI's harness team made the app bootable per git worktree so many agent runs can work in parallel, reporting about 1,500 pull requests from three to seven engineers. It is adjacent: it shows parallel lanes with isolated environments, not a plan-tab format.",
+    "url": "https://openai.com/index/harness-engineering/"
+   },
+   "sources": []
+  },
+  "Explicit dependency graph with validated ids": {
+   "do_it": [
+    "Give each step a sequence and a depends_on list.",
+    "Reject cycles and unknown ids in the lint.",
+    "Render the graph from depends_on and read it for hidden coupling.",
+    "Add your own size cap, since splitting guidance is thin.",
+    "Map each ready lane to an agent session yourself."
+   ],
+   "pitfalls": [
+    "Integrity is checked but not whether lanes touch the same files.",
+    "No size cap lets lanes grow too big to review."
+   ],
+   "example": {
+    "who": "Gas Town",
+    "what": "Tracks work as dependency-linked items that survive crashes, so ready work is computed from the graph.",
+    "url": "https://gastown.dev/docs/research/w-gc-004-agent-framework-survey"
+   },
+   "sources": [
+    {
+     "title": "Gas Town agent framework survey (work tracking with dependencies)",
+     "url_or_ref": "https://gastown.dev/docs/research/w-gc-004-agent-framework-survey",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Scaling agents (Cursor)",
+     "url_or_ref": "https://cursor.com/blog/scaling-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Critic checks the split": {
+   "do_it": [
+    "Pass the lane list to a reviewer on another model family.",
+    "Ask it to find overlapping write sets, hidden shared state and lanes that cannot be verified alone.",
+    "Ask it to flag any lane above your size cap.",
+    "Merge or re-cut lanes it flags and re-run once.",
+    "Skip it for small, single-service changes."
+   ],
+   "pitfalls": [
+    "Reviewing only titles misses file overlap; give it the file lists.",
+    "Extra round trips for work that fits one lane."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "How we built our multi-agent research system (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/multi-agent-research-system",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Lanes keyed to the architecture diff": {
+   "do_it": [
+    "Make each lane one touched topic from the A/B/C/D diff.",
+    "Give every lane its own PR.",
+    "Where a backend contract can be stubbed, split mock-first so the frontend is approved first.",
+    "Lint that lanes are independent and under N files.",
+    "Integrate through one agent, then review."
+   ],
+   "pitfalls": [
+    "Topics that cut across layers produce lanes that cannot ship alone.",
+    "Mock and real contract drift if the stub is not tested."
+   ],
+   "example": {
+    "who": "Factory.ai (adjacent)",
+    "what": "Mission Mode runs an orchestrator that hands work to workers and validates the result. It is adjacent: it shows central orchestration of lanes, though it does not key lanes to an architecture diff.",
+    "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+   },
+   "sources": [
+    {
+     "title": "Embracing the parallel coding agent lifestyle (Simon Willison)",
+     "url_or_ref": "https://simonwillison.net/2025/Oct/5/parallel-coding-agents/",
+     "type": "personal-blog"
+    },
+    {
+     "title": "Harness engineering (OpenAI)",
+     "url_or_ref": "https://openai.com/index/harness-engineering/",
+     "type": "company-eng-blog"
+    }
+   ]
+  }
+ },
+ "planning.recommendation-vs-decision": {
+  "Plan mode approve": {
+   "do_it": [
+    "Use for low-risk reversible work only.",
+    "Check the plan for access, data or spend items before pressing approve.",
+    "If any exists, route to a card instead.",
+    "Note in the ticket that the plan was approved in bulk."
+   ],
+   "pitfalls": [
+    "Nothing records which picks you read.",
+    "Agent picks silently become your decisions."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Specification mode and autonomy (Factory docs)",
+     "url_or_ref": "https://docs.factory.com/autonomy-and-safety/specification-mode",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact plus a written consent rule": {
+   "do_it": [
+    "Keep recommended and answer as separate fields on each card.",
+    "Have the plan validator treat a settled card without a choice, at and by as an error.",
+    "Write the consent rule in a short file: which cards may default (reversible, local) and which may not (access, data, spend).",
+    "Sync unanswered defaults into the plan as 'default kept'.",
+    "Review the list of kept defaults before build starts."
+   ],
+   "pitfalls": [
+    "A consent rule that exists only in your head.",
+    "Letting access, data or spend items fall back to defaults."
+   ],
+   "example": {
+    "who": "Joe Paravisini (adjacent)",
+    "what": "His factory uses graduated autonomy per class of work, revocable by an andon cord, with three human touchpoints. It is adjacent: it applies the same idea (which gates are automatic, which need a person) at the factory level, not per card.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   },
+   "sources": [
+    {
+     "title": "Building a Software Factory (Joe Paravisini)",
+     "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+     "type": "personal-blog"
+    },
+    {
+     "title": "Harness Engineering Part 4 (Varun Bhanot)",
+     "url_or_ref": "https://varunbhanot.substack.com/p/harness-engineering-part-4-how-the",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Decision-state model with a validator": {
+   "do_it": [
+    "Never copy the recommendation into the selected field without a decision.",
+    "Use question states open, settled, deferred, superseded.",
+    "Mark unanswered defaults as proposed or implicitly accepted so they stay visible.",
+    "Fail validation on settled without a selection or note.",
+    "Write down which defaults are allowed in a consent rule file."
+   ],
+   "pitfalls": [
+    "Bulk-approve scripts that copy the pick into selected defeat the model.",
+    "Warnings nobody reads."
+   ],
+   "example": {
+    "who": "ADR practice",
+    "what": "Each architecture decision record carries a status, so a proposed decision is visibly not yet accepted.",
+    "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+   },
+   "sources": [
+    {
+     "title": "Documenting Architecture Decisions (Michael Nygard)",
+     "url_or_ref": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions",
+     "type": "personal-blog"
+    },
+    {
+     "title": "Markdown Architectural Decision Records (MADR)",
+     "url_or_ref": "https://adr.github.io/madr/",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Third-party critique as a third voice": {
+   "do_it": [
+    "Run the cross-family advocates on the plan.",
+    "Attach each verdict to the card as advice labelled 'critique'.",
+    "Never let the critique write to the selected field.",
+    "Show agent pick, critic verdict and your pick side by side.",
+    "Use it only on high-stakes cards."
+   ],
+   "pitfalls": [
+    "A critique that always agrees adds noise.",
+    "If the critic can write the answer, you have lost the human decision."
+   ],
+   "example": {
+    "who": "Anant Jain (adjacent)",
+    "what": "His pipeline keeps an adversarial review layer before the human and escalates ambiguity to the human. It is adjacent: critique is advice and the human stays the final gate.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   },
+   "sources": [
+    {
+     "title": "What I learned building an AI software factory (Emmanuel Goossaert)",
+     "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Decisions only on diff items": {
+   "do_it": [
+    "Build the architecture-diff plan first.",
+    "Create a decision card only for items that change a topic.",
+    "List unchanged topics as 'not touched' with no card.",
+    "Count defaults kept; the smaller list should keep it low.",
+    "Escalate any unlisted topic found at review."
+   ],
+   "pitfalls": [
+    "Cards hidden by omission if the diff is incomplete.",
+    "Needs a trustworthy architecture doc."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Design Docs at Google (Malte Ubl)",
+     "url_or_ref": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.versioned-answers": {
+  "Plan mode chat answers": {
+   "do_it": [
+    "Answer in the conversation with the decision letter.",
+    "Ask the agent to restate the final answers in the plan file.",
+    "Save the plan file with the ticket.",
+    "Use only for one short session."
+   ],
+   "pitfalls": [
+    "The latest message wins even if it was a slip.",
+    "Nothing ties an answer to a plan version."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact with a live database": {
+   "do_it": [
+    "Write answers into the shared store as soon as they are tapped.",
+    "Run the apply step to read answers back and the sync step to write the plan's Decisions section.",
+    "Support letters, hybrids like A+C, and free notes.",
+    "Add a plan-version field to each stored answer and reject mismatches in apply.",
+    "Promote any custom answer to an option on the card."
+   ],
+   "pitfalls": [
+    "Without a plan-version check, an answer can land on a changed plan.",
+    "Notes that never become options stay invisible."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Humans and Agents in Software Engineering Loops (Martin Fowler site)",
+     "url_or_ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Versioned answer protocol (plan version, stable ids, custom option)": {
+   "do_it": [
+    "Stamp plan id and plan version into every answer and every copy-answers text.",
+    "Keep only edited items in the payload.",
+    "On apply, compare versions and refuse or reconcile.",
+    "Give options and steps stable ids; turn free text into a custom option with its own id.",
+    "Add previous_value and new_value to history events."
+   ],
+   "pitfalls": [
+    "Bumping the version for typos makes every draft stale.",
+    "Answers returned by copy and paste can still go stale."
+   ],
+   "example": {
+    "who": "HTTP APIs",
+    "what": "A client sends If-Match with the ETag it saw; the server answers 412 if the resource changed.",
+    "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag"
+   },
+   "sources": [
+    {
+     "title": "ETag header and conditional requests (MDN)",
+     "url_or_ref": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Effective harnesses for long-running agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Critique findings with ids": {
+   "do_it": [
+    "Give each advocate finding a stable id.",
+    "On the next round pass the prior ids to the reviewer.",
+    "Require each old id to be closed, carried or rejected with reason.",
+    "Count only findings with new ids as new.",
+    "Cap rounds."
+   ],
+   "pitfalls": [
+    "Rewording old findings makes round two look like new work.",
+    "Changing reviewers between rounds resets the ids."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "What I learned building an AI software factory (Emmanuel Goossaert)",
+     "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Stable ids on diff items": {
+   "do_it": [
+    "Give each diff item an id like D-3 at creation.",
+    "Never renumber; retire ids instead.",
+    "Key answers and checks to the id.",
+    "Reorder freely for display."
+   ],
+   "pitfalls": [
+    "Letters as ids: reordering silently re-points an answer.",
+    "Deleted ids reused for new items."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Kubernetes Enhancement Proposals README (KEP lifecycle and statuses)",
+     "url_or_ref": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md",
+     "type": "vendor-docs"
+    }
+   ]
+  }
+ },
+ "planning.scope-ledger": {
+  "Plan mode non-goals paragraph": {
+   "do_it": [
+    "End the plan with a Non-goals paragraph.",
+    "Keep it to three or four lines.",
+    "Check it again at review.",
+    "Use for throw-away work only."
+   ],
+   "pitfalls": [
+    "Prose gets ignored.",
+    "No reason, so items are re-argued."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Design Docs at Google (Malte Ubl)",
+     "url_or_ref": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Decisions-tab artifact with `out` strings": {
+   "do_it": [
+    "Fill the page.json out list with short strings.",
+    "Add a reason after each string by hand.",
+    "Use the touches scope-check at build time.",
+    "Move to a ledger with reasons once plans get larger."
+   ],
+   "pitfalls": [
+    "Items have no reason or revisit trigger.",
+    "No 'not considered' list, so unknowns look like decisions."
+   ],
+   "example": null,
+   "sources": []
+  },
+  "Structured out-of-scope ledger (reason, revisit trigger)": {
+   "do_it": [
+    "Make each out-of-scope item {text, reason, revisit_when}.",
+    "Keep a separate short list of 'not yet considered'.",
+    "Write revisit_when as something checkable: a date, a count, a ticket state.",
+    "Derive Needs you, Settled and Out this round from the records.",
+    "Prune the ledger monthly."
+   ],
+   "pitfalls": [
+    "Revisit triggers nobody can check.",
+    "A ledger that grows and is never pruned."
+   ],
+   "example": {
+    "who": "Basecamp (Shape Up)",
+    "what": "Each pitch lists rabbit holes and no-gos so the team and the betting table know what is excluded.",
+    "url": "https://basecamp.com/shapeup/1.5-chapter-06"
+   },
+   "sources": [
+    {
+     "title": "Shape Up, ch. 6: Write the Pitch (Basecamp)",
+     "url_or_ref": "https://basecamp.com/shapeup/1.5-chapter-06",
+     "type": "book"
+    },
+    {
+     "title": "Rust RFC template (drawbacks, alternatives, unresolved questions)",
+     "url_or_ref": "https://github.com/rust-lang/rfcs/blob/master/0000-template.md",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Critic fills the unknowns": {
+   "do_it": [
+    "Give a third-party model the plan and the architecture doc.",
+    "Ask it to list everything the plan does not address.",
+    "Triage each item to in, out or later yourself.",
+    "Record reasons for out and a trigger for later.",
+    "Do this before build starts."
+   ],
+   "pitfalls": [
+    "Long lists of trivia; ask for the top ten only.",
+    "Treating its list as complete."
+   ],
+   "example": {
+    "who": "Anant Jain (adjacent)",
+    "what": "His factory escalates ambiguity to the human instead of letting the agent guess. It is adjacent: it matches the 'empty the unknowns before building' goal but is not a scope ledger.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   },
+   "sources": [
+    {
+     "title": "How we built our multi-agent research system (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/multi-agent-research-system",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Scope is the architecture diff": {
+   "do_it": [
+    "List touched topics as in scope.",
+    "List every other topic as 'not touched'.",
+    "Treat anything off both lists as unconsidered and send it to a card.",
+    "Check at review that the diff touches only listed topics."
+   ],
+   "pitfalls": [
+    "Needs a trustworthy architecture doc.",
+    "Two copies of the scope list drift apart."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Kubernetes Enhancement Proposals README (KEP lifecycle and statuses)",
+     "url_or_ref": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md",
+     "type": "vendor-docs"
+    }
+   ]
+  }
+ },
+ "planning.commitment-vs-execution": {
+  "Plan mode checklist": {
+   "do_it": [
+    "Ask for a checkbox list.",
+    "Let the agent tick as it works.",
+    "Read the ticks against the diff.",
+    "Use only for sittings of an hour or less."
+   ],
+   "pitfalls": [
+    "Ticks mean 'agent says done', not verified.",
+    "Commitment and execution share one mark."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact steps with status": {
+   "do_it": [
+    "Give each step a status and 2 to 5 runnable checks.",
+    "Pin check results to HEAD in the task gate.",
+    "Move the tracker issue to In Progress at plan approval and Done at merge.",
+    "Add a commitment field (proposed or committed) if you need it.",
+    "Close at merge only for repos with no deploy."
+   ],
+   "pitfalls": [
+    "There is no separate commitment state today.",
+    "A green PR is called shipped."
+   ],
+   "example": {
+    "who": "Vercel (adjacent)",
+    "what": "Its software factory docs describe persisting repo, issue, base commit, branch, stage and check results outside the ephemeral run, so a result belongs to a specific commit. It is adjacent: the same pinning idea, in a vendor platform.",
+    "url": "https://vercel.com/docs/agent-resources/software-factory"
+   },
+   "sources": [
+    {
+     "title": "Effective harnesses for long-running agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Two-axis status model with done_when and evidence": {
+   "do_it": [
+    "Add a commitment field and an execution field to each step.",
+    "Add done_when and evidence links.",
+    "Warn on work started on a proposed step.",
+    "Do not invent owners or dates to fill fields.",
+    "Count a step done only with evidence.",
+    "When the code contradicts the plan, change the plan step or ask; do not let the agent guess (Golds)."
+   ],
+   "pitfalls": [
+    "Validator that only warns.",
+    "Starting a proposed step because the agent is keen."
+   ],
+   "example": {
+    "who": "Kubernetes enhancements",
+    "what": "A proposal moves provisional to implementable to implemented with graduation criteria, apart from the code merging.",
+    "url": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md"
+   },
+   "sources": [
+    {
+     "title": "Kubernetes Enhancement Proposals README (KEP lifecycle and statuses)",
+     "url_or_ref": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "Feedback loops for background coding agents, part 3 (Spotify)",
+     "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "How to build a no-slop software factory (Adam Golds)",
+     "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Verifier checks the claim": {
+   "do_it": [
+    "Create a verifier agent on a different model family.",
+    "Give it only the step's spec and the evidence, not the builder's reasoning.",
+    "Require pass or fail with a one-line reason.",
+    "Treat 'done' as the verdict, not the claim.",
+    "Use for steps where a wrong done is expensive."
+   ],
+   "pitfalls": [
+    "A verifier that sees the builder's story is talked round.",
+    "Cost on trivial steps."
+   ],
+   "example": {
+    "who": "Joe Paravisini (adjacent)",
+    "what": "His factory uses a separate fresh-context validator that checks the tests were not altered. It is adjacent: the verifier is independent of the builder, but for code validation rather than plan steps.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   },
+   "sources": [
+    {
+     "title": "Anthropic AI-native SDLC playbook",
+     "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "What I learned building an AI software factory (Emmanuel Goossaert)",
+     "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Two axes against the architecture diff": {
+   "do_it": [
+    "Adopt the two axes and a ladder: planned, built, merged, observed.",
+    "Redraw the after-diagram from the real diff.",
+    "Compare it with the plan's after-diagram.",
+    "Call merged-and-conforming 'built right' and observed 'works'.",
+    "Close deployed apps only when observed."
+   ],
+   "pitfalls": [
+    "Needs paired diagrams to be done well.",
+    "Closing at 'merged' for a deployed app."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "How we built Augment's software factory",
+     "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Loops, graphs and harnesses: quality out of a software factory (Ivo Kund)",
+     "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.before-after-diagrams": {
+  "Plan mode prose": {
+   "do_it": [
+    "Ask for an ASCII sketch if the change is structural.",
+    "Keep it under ten nodes.",
+    "Skip for tiny changes."
+   ],
+   "pitfalls": [
+    "Prose plans hide what changes.",
+    "ASCII drifts from the code."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact with diagrams": {
+   "do_it": [
+    "Add an optional diagrams[] to the page: flow, dependency or architecture.",
+    "Render from nodes and edges with a text equivalent.",
+    "Generate the dependency graph from the steps.",
+    "Mark touched nodes."
+   ],
+   "pitfalls": [
+    "The plan page has no diagram section yet.",
+    "No text equivalent."
+   ],
+   "example": null,
+   "sources": []
+  },
+  "Paired before/after diagrams generated from the diff": {
+   "do_it": [
+    "Write the plan's before and after diagrams with the same trigger.",
+    "At review, regenerate both from the merge base and the branch.",
+    "Mark each node direct, corroborated, inferred or unknown.",
+    "Compare node by node with the plan's after.",
+    "Skip the pairing for text or config edits."
+   ],
+   "pitfalls": [
+    "Diagrams with different triggers cannot be compared.",
+    "Too many nodes."
+   ],
+   "example": {
+    "who": "C4 model",
+    "what": "Four zoom levels let a diagram show only the part of the system a change touches.",
+    "url": "https://c4model.com/"
+   },
+   "sources": [
+    {
+     "title": "The C4 model for visualising software architecture (Simon Brown)",
+     "url_or_ref": "https://c4model.com/",
+     "type": "book"
+    },
+    {
+     "title": "Mermaid diagrams as code (docs)",
+     "url_or_ref": "https://mermaid.js.org/",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Critic compares the two pictures": {
+   "do_it": [
+    "Draw the after-diagram at plan time.",
+    "Draw another from the real diff at review.",
+    "Give both to a third-party model.",
+    "Have it list extra writes, missing calls and changed triggers.",
+    "You read only the list."
+   ],
+   "pitfalls": [
+    "Drawing the 'before' from memory.",
+    "Reviewer hallucinates differences; require node ids."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Anthropic AI-native SDLC playbook",
+     "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Architecture-diff plan with a paired diagram": {
+   "do_it": [
+    "Write the concise architecture-diff list.",
+    "Add one before and one after diagram marking only touched parts.",
+    "At review regenerate the diagram from the diff.",
+    "Compare it with the plan's."
+   ],
+   "pitfalls": [
+    "No redraw at review means the diagram never gets checked.",
+    "Overly large diagrams."
+   ],
+   "example": {
+    "who": "Google (design docs)",
+    "what": "Design docs carry system-context diagrams beside the key decisions; a diagram regenerated from the final system can be compared with the design's.",
+    "url": "https://www.industrialempathy.com/posts/design-docs-at-google/"
+   },
+   "sources": [
+    {
+     "title": "Design Docs at Google (Malte Ubl)",
+     "url_or_ref": "https://www.industrialempathy.com/posts/design-docs-at-google/",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.plan-lint-and-checks": {
+  "Plan mode, no machine check": {
+   "do_it": [
+    "Read the plan for obvious gaps.",
+    "Ask for a self-review.",
+    "Keep to one-line goals."
+   ],
+   "pitfalls": [
+    "Nothing fails when a goal criterion is uncovered.",
+    "Checks written as prose."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Claude Code common workflows, plan mode (Anthropic docs)",
+     "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+     "type": "vendor-docs"
+    }
+   ]
+  },
+  "Decisions-tab artifact with a plan lint script": {
+   "do_it": [
+    "Run the plan lint script before approval.",
+    "Require every goal criterion to map to a step (goal-uncovered rule).",
+    "Give each step 2 to 5 runnable checks.",
+    "Pin results to HEAD in the task gate.",
+    "Make rules errors, not warnings."
+   ],
+   "pitfalls": [
+    "Rules that only warn get ignored.",
+    "Lint blocking on style trains you to skip it."
+   ],
+   "example": null,
+   "sources": [
+    {
+     "title": "Harness engineering (OpenAI)",
+     "url_or_ref": "https://openai.com/index/harness-engineering/",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Minions: Stripe's one-shot end-to-end coding agents, part 2",
+     "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Schema validator with referential rules": {
+   "do_it": [
+    "Validate against the schema when it is installed.",
+    "Check unique ids and real option references.",
+    "Reject dependency cycles and unknown ids.",
+    "Check that the version equals the last history entry.",
+    "Treat warnings as errors in CI."
+   ],
+   "pitfalls": [
+    "Warnings nobody reads.",
+    "Only top-level keys are checked when the schema library is missing."
+   ],
+   "example": {
+    "who": "GitHub Spec Kit",
+    "what": "Its analyze step checks that the spec, plan and tasks agree with each other before implementation.",
+    "url": "https://github.com/github/spec-kit"
+   },
+   "sources": [
+    {
+     "title": "github/spec-kit (spec, plan, tasks, clarify and analyze commands)",
+     "url_or_ref": "https://github.com/github/spec-kit",
+     "type": "vendor-docs"
+    },
+    {
+     "title": "What I learned building an AI software factory (Emmanuel Goossaert)",
+     "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+     "type": "personal-blog"
+    }
+   ]
+  },
+  "Cross-family reviewer of the checks": {
+   "do_it": [
+    "Give the reviewer the plan and its checks.",
+    "Ask for each outcome: evidence, verifier, pass condition, failure response.",
+    "Flag checks that cannot fail.",
+    "Record findings that mattered in the ledger.",
+    "Run it only for new or unusual checks."
+   ],
+   "pitfalls": [
+    "Same family as the planner gives no independent view.",
+    "Reviewer rewords old findings between rounds."
+   ],
+   "example": {
+    "who": "Spotify",
+    "what": "An LLM judge reads the diff against the original task and vetoes mismatches.",
+    "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+   },
+   "sources": [
+    {
+     "title": "Spotify's background coding agent, part 1",
+     "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+     "type": "company-eng-blog"
+    },
+    {
+     "title": "Demystifying evals for AI agents (Anthropic)",
+     "url_or_ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents",
+     "type": "company-eng-blog"
+    }
+   ]
+  },
+  "Lint keyed to the architecture diff": {
+   "do_it": [
+    "Add a rule: every touched topic has at least one step and one check.",
+    "Add: no step touches a topic outside the diff.",
+    "Make it an error.",
+    "Run with the other lint rules."
+   ],
+   "pitfalls": [
+    "Coverage by title match instead of explicit mapping.",
+    "Stale architecture topics."
+   ],
+   "example": {
+    "who": "OpenAI (adjacent)",
+    "what": "OpenAI's harness team enforces layered architecture with custom lints whose error messages carry remediation. It is adjacent: it shows lints keyed to architecture, not the plan-diff rule.",
+    "url": "https://openai.com/index/harness-engineering/"
+   },
+   "sources": [
+    {
+     "title": "Make the wrong code impossible (Martin Stepanek)",
+     "url_or_ref": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg",
+     "type": "personal-blog"
+    }
+   ]
+  }
+ },
+ "planning.plan-change-control": {
+  "Edit the plan in place": {
+   "do_it": [
+    "Edit the plan.",
+    "Continue building.",
+    "Hope the diff shows what moved."
+   ],
+   "pitfalls": [
+    "Drift is detectable but has no defined way through.",
+    "Old answer rows can no longer match the edited plan."
+   ],
+   "example": {
+    "who": "ONES",
+    "what": "Describes change control as the alternative to editing an approved baseline directly.",
+    "url": "https://ones.com/blog/how-to-control-changes-to-an-approved-requirements-baseline/"
+   }
+  },
+  "Numbered addenda with append-only answers": {
+   "do_it": [
+    "Trigger on any new step, new card, changed check or changed scope after approval.",
+    "Write an Addendum A<n> with the reason, steps tagged [A<n>] and the new touches; add a line to the Changes section.",
+    "Re-review the delta only; run the full review if it touches access, data, spend or an outward action.",
+    "Record the yes as an approval commit; do not start tagged steps before it.",
+    "Append every answer to a ledger; mark old ones superseded; skip rows already seen."
+   ],
+   "pitfalls": [
+    "Letting stale rows refuse the whole batch.",
+    "Treating a superseded answer as an error instead of history."
+   ],
+   "example": {
+    "who": "ADR practice",
+    "what": "A decision is never edited: a new record supersedes the old one and the old one keeps its text.",
+    "url": "https://github.com/architecture-decision-record/architecture-decision-record"
+   }
+  }
+ }
+}

@@ -1,0 +1,1299 @@
+{
+  "leaves": [
+    {
+      "id": "product.should-we-build",
+      "component": "product",
+      "name": "Should we build it",
+      "summary": "Decide, before any agent runs, whether an idea is worth building, who decides, and what result would make you stop.",
+      "prerequisites": [],
+      "depends_on": [
+        "intake.ticket-template"
+      ],
+      "deep_dive": null,
+      "phase": "Product: decide what to build",
+      "explanation": "**Should we build it** is the gate in front of the whole line. When agents make the code cheap, the scarce question is no longer how to build but whether to. Four real answers exist in the sources.\n\nA **written bet** is a few lines with a named decider and kill criteria, in the spirit of Amazon's PR/FAQ. **Explore then converge** builds several cheap prototypes and picks one; Amazon now prototypes first when the problem is known and the solution is not. **Demo first** replaces the memo with a working demo, as Vercel's Demo Fridays do. **Skip the gate** is what small teams and internal tools do.\n\nTaste and portfolio judgement stay human in every option. Block's Goose team and Cursor both say the model builds what you ask for but does not know what is worth asking, and no source shows an agent choosing well between products.",
+      "diagram": {
+        "title": "Four ways to answer 'should we build it'",
+        "nodes": [
+          {
+            "id": "i",
+            "label": "Idea or ticket",
+            "kind": "artifact"
+          },
+          {
+            "id": "w",
+            "label": "Written bet + kill criteria",
+            "kind": "step"
+          },
+          {
+            "id": "e",
+            "label": "Several cheap prototypes",
+            "kind": "step"
+          },
+          {
+            "id": "d",
+            "label": "Demo instead of memo",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Named decider: build / stop?",
+            "kind": "gate"
+          },
+          {
+            "id": "p",
+            "label": "Plan (next station)",
+            "kind": "artifact"
+          },
+          {
+            "id": "k",
+            "label": "Stopped, reason logged",
+            "kind": "store"
+          }
+        ],
+        "edges": [
+          [
+            "i",
+            "w"
+          ],
+          [
+            "i",
+            "e",
+            "problem known, solution unknown"
+          ],
+          [
+            "i",
+            "d",
+            "UI idea"
+          ],
+          [
+            "w",
+            "g"
+          ],
+          [
+            "e",
+            "g"
+          ],
+          [
+            "d",
+            "g"
+          ],
+          [
+            "g",
+            "p",
+            "build"
+          ],
+          [
+            "g",
+            "k",
+            "stop"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Written bet with a named decider and kill criteria",
+          "what": "A short note: the problem, who it is for, the one result that would make it worth it, and the result at which you stop. One named person decides. It is the Amazon PR/FAQ idea cut to a paragraph.",
+          "pros": [
+            "Forces the stop condition before sunk cost",
+            "Cheap to write and to log",
+            "Works for work agents can start overnight"
+          ],
+          "cons": [
+            "Premature when the solution is unknown",
+            "Becomes ceremony for small changes"
+          ],
+          "fits_when": "Features that take more than about a day of agent time, or touch a public-facing product.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "The Amazon Working Backwards PR/FAQ Process (snippet only)",
+              "url_or_ref": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/",
+              "type": "book"
+            },
+            {
+              "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+              "url_or_ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1",
+              "type": "book"
+            },
+            {
+              "title": "Why AI software factories become harder to manage at scale (Gal Dahan, Port; vendor view)",
+              "url_or_ref": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Amazon itself now prototypes before writing the PRFAQ when the solution is unknown, so a written bet first can be premature.",
+              "source": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+            }
+          ],
+          "used_by": "Amazon (PR/FAQ as the gate); teams in the Product Pace notes use a named decider.",
+          "fails_when": "The note is written after the prototype exists, so it only justifies the choice already made."
+        },
+        {
+          "name": "Explore then converge (prototype several, pick one)",
+          "what": "Build two or three throwaway prototypes in parallel, compare them, and converge on one. LinkedIn is reported (second-hand, not re-checked) to explore first and converge later.",
+          "pros": [
+            "Learns what the model can do before committing",
+            "Cheap now that prototypes take hours"
+          ],
+          "cons": [
+            "Prototypes get mistaken for products",
+            "Uses agent budget on ideas you will drop"
+          ],
+          "fits_when": "The problem is known but the solution or feasibility is not.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Prototypes Before PRFAQs (Clare Liguori)",
+              "url_or_ref": "https://thekernel.news/articles/prototypes-before-prfaqs/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How Claude Code is built (Pragmatic Engineer)",
+              "url_or_ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "PM-built prototypes hit limits around analytics and handoff to production.",
+              "source": "https://bex.co/blog/2025/04/22/ai-website-builder"
+            }
+          ],
+          "used_by": "Amazon/AWS (Diagnose with Amazon Q, PartyRock); the Claude Code team prototypes heavily and ships about five releases per engineer per day; LinkedIn (second-hand, not re-checked).",
+          "fails_when": "Nobody is named to converge, so three prototypes become three half-products."
+        },
+        {
+          "name": "Demo first (demo, do not memo)",
+          "what": "Skip the document and show a working demo to the decider. The demo is the argument. Vercel runs Demo Fridays; the Claude Code team is reported to decide after prototypes.",
+          "pros": [
+            "Fastest feedback",
+            "Shows the feel, which a memo cannot"
+          ],
+          "cons": [
+            "A demo shows what, not why",
+            "Favours ideas that demo well over ideas that matter"
+          ],
+          "fits_when": "UI or interaction ideas where seeing it decides it.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+              "url_or_ref": "Lenny's Podcast: Vercel episode",
+              "type": "podcast"
+            },
+            {
+              "title": "Inside How the Claude Code Team Ships at Lightning Speed (Cat Wu; snippet only)",
+              "url_or_ref": "https://www.youtube.com/watch?v=jmHBMtpR36M",
+              "type": "talk"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Prototype-to-production gaps: unread code and unclear intent get hidden behind a good demo.",
+              "source": "https://dataforest.ai/blog/is-vibe-coding-bad"
+            }
+          ],
+          "used_by": "Vercel (Demo Fridays); Anthropic Claude Code team (prototype-then-decide, snippet-level).",
+          "fails_when": "The demo is polished enough that no one asks whether the thing should exist."
+        },
+        {
+          "name": "Skip the gate for internal tools",
+          "what": "For an internal tool only its builder uses, no decider and no bet: build it, use it, drop it if it is not used. Linear is the cited small-team, craft-led example.",
+          "pros": [
+            "No overhead",
+            "Matches one-user reality"
+          ],
+          "cons": [
+            "No record of why",
+            "Tools pile up unused"
+          ],
+          "fits_when": "Single-user tooling that costs under an hour of agent time.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "How Linear builds product (Lenny's Newsletter; snippet only)",
+              "url_or_ref": "https://www.lennysnewsletter.com/p/how-linear-builds-product",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "AI amplifies the strengths and weaknesses an organisation already has, so skipping a gate rewards only teams that have good judgement already.",
+              "source": "https://dora.dev/research/2025/dora-report/"
+            }
+          ],
+          "used_by": "Linear (small teams, craft-led decisions, snippet-level).",
+          "fails_when": "The tool quietly grows users or touches shared data.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Write a five-line bet (problem, audience, success result, kill result, decider) for any feature over about a day or any change to a public-facing product; for UI ideas let a demo replace the document; skip the gate for internal tools with an expiry. Taste and which project to spend a week on stay with a person.",
+      "why": "Writing the kill result before the work is the cheap part that other options skip. Amazon's written gate and the Product Pace notes agree on a named decider, while Amazon's own shift to prototype-first shows the memo is wrong when the solution is unknown. Block's Goose team and Cursor say agents lack taste, so the choice between projects cannot be delegated. Dahan (Port, a vendor) names intent drift as the main risk: agents ship good local changes while nobody remembers why a feature was started. A written bet is a small version of his Product Brain.",
+      "who_does_it": [
+        {
+          "who": "Amazon / AWS",
+          "what": "Prototype in days before the PRFAQ when the solution is unknown; PartyRock reached 500k+ apps.",
+          "url": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+        },
+        {
+          "who": "Anthropic Claude Code team",
+          "what": "About five releases per engineer per day, prototype heavy, about 90% of code written by Claude.",
+          "url": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+        },
+        {
+          "who": "Vercel",
+          "what": "Demo Fridays and live prototypes in place of memos.",
+          "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+        },
+        {
+          "who": "Linear",
+          "what": "Small teams without dedicated product managers; craft-led decisions.",
+          "url": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+        },
+        {
+          "who": "Port (vendor view)",
+          "what": "Describes a Product Brain: goals, problems, customers and direction that anchor agents, to limit intent drift between what was meant and what the software became.",
+          "url": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10"
+        }
+      ],
+      "combines": [
+        [
+          "Written bet with a named decider and kill criteria",
+          "Demo first (demo, do not memo)",
+          "The demo is the evidence; the bet names what result it must show."
+        ],
+        [
+          "Explore then converge (prototype several, pick one)",
+          "Written bet with a named decider and kill criteria",
+          "The bet defines the question each prototype answers."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Skip the gate for internal tools",
+          "Written bet with a named decider and kill criteria",
+          "Either you write the bet or you skip it for this tool."
+        ]
+      ],
+      "current_state": "Most teams start with a backlog where every idea becomes a ticket, and the decision to build is made implicitly when someone picks it up. Agents lower the cost of building, so the queue fills with work nobody decided was worth doing.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Features with a written bet",
+          "what_it_tells": "Whether the gate is used",
+          "how_measured": "Tickets over one day of agent time that carry a bet, divided by all such tickets",
+          "baseline": "Not measured",
+          "target": "All of them"
+        },
+        {
+          "name": "Stopped before build",
+          "what_it_tells": "Whether the gate ever says no",
+          "how_measured": "Bets closed as stop, per quarter",
+          "baseline": "Not measured",
+          "target": "At least one per quarter, with its reason"
+        }
+      ],
+      "example": "A new reading-progress feature for a study app would take about two days. Before the build starts, the ticket gets five lines: students who lose their place, success is 3 of 5 return visits resume in one tap, kill if nobody uses it in two weeks, decider the product owner. A throwaway demo is shown on Friday. A private script that renames files skips all of this and carries a 30-day expiry.",
+      "pitfalls": [
+        "A bet with no kill result.",
+        "Writing the note after the prototype exists.",
+        "Leaving the choice between projects to the model.",
+        "Keeping tools alive long after they stopped being used."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A five-line bet in the ticket for anything over a day; skip it for private tools and give them an expiry."
+        },
+        {
+          "scope": "Small team",
+          "note": "The bet carries a named decider and a kill result; a weekly slot reviews stopped and deferred bets."
+        },
+        {
+          "scope": "Org",
+          "note": "Bets feed the portfolio process; the decider role maps to the product owner of each area."
+        }
+      ],
+      "sources": [
+        {
+          "title": "The Amazon Working Backwards PR/FAQ Process (snippet only)",
+          "ref": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/"
+        },
+        {
+          "title": "Prototypes Before PRFAQs (Clare Liguori)",
+          "ref": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+        },
+        {
+          "title": "How Claude Code is built (Pragmatic Engineer)",
+          "ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+        },
+        {
+          "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+          "ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1"
+        },
+        {
+          "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+          "ref": "Lenny's Podcast: Vercel episode"
+        },
+        {
+          "title": "Lenny's Podcast, Block (Goose): background agents and human taste",
+          "ref": "Lenny's Podcast: Block episode"
+        },
+        {
+          "title": "Lenny's Podcast, Cursor: taste and precise control",
+          "ref": "Lenny's Podcast: Cursor episode"
+        },
+        {
+          "title": "How Linear builds product (Lenny's Newsletter; snippet only)",
+          "ref": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+        }
+      ]
+    },
+    {
+      "id": "product.prototype-and-brief",
+      "component": "product",
+      "name": "Prototype and brief",
+      "summary": "Turn an approved bet into a throwaway prototype plus a short behavioural brief the plan can build from.",
+      "prerequisites": [
+        "product.should-we-build"
+      ],
+      "depends_on": [
+        "spec.ticket-spec-file"
+      ],
+      "deep_dive": null,
+      "phase": "Product: decide what to build",
+      "explanation": "A **prototype and brief** pair gives the planning station something to build against. The **prototype** is a throwaway that shows what the thing does. The **brief** is a short written statement of what users should be able to do and what the states are (success, error, slow), so the agent builds the behaviour and not just the screen.\n\nUber reports that two hours of prototyping unblocked four weeks of discussion; Vercel keeps a live v0 prototype as the product document with its error, success and slow states. The counterweight is plain: a prototype shows what, not why, so the brief carries the why. Some teams go further and make the **prompt set** the new product document, with success criteria scored by a machine or a named person.",
+      "diagram": {
+        "title": "Prototype plus behavioural brief feed the plan",
+        "nodes": [
+          {
+            "id": "b",
+            "label": "Approved bet",
+            "kind": "artifact"
+          },
+          {
+            "id": "p",
+            "label": "Throwaway prototype",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Behavioural brief: states and why",
+            "kind": "artifact"
+          },
+          {
+            "id": "e",
+            "label": "Prompt set / success criteria",
+            "kind": "artifact"
+          },
+          {
+            "id": "g",
+            "label": "Decider reads brief + prototype",
+            "kind": "gate"
+          },
+          {
+            "id": "pl",
+            "label": "Plan",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "b",
+            "p"
+          ],
+          [
+            "p",
+            "r"
+          ],
+          [
+            "r",
+            "g"
+          ],
+          [
+            "r",
+            "e",
+            "optional"
+          ],
+          [
+            "p",
+            "g"
+          ],
+          [
+            "g",
+            "pl",
+            "approved"
+          ],
+          [
+            "g",
+            "p",
+            "revise"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Prototype first plus a short behavioural brief",
+          "what": "Build a throwaway prototype, then write a half-page brief: who, the main flow, the success, error and slow states, and why it matters. The plan cites both.",
+          "pros": [
+            "Unblocks discussion fast",
+            "The brief keeps the why next to the what"
+          ],
+          "cons": [
+            "Prototype code can leak into the product",
+            "Brief and prototype drift apart"
+          ],
+          "fits_when": "Anything with user-visible behaviour.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Prototypes Before PRFAQs (Clare Liguori)",
+              "url_or_ref": "https://thekernel.news/articles/prototypes-before-prfaqs/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+              "url_or_ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1",
+              "type": "book"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A prototype shows what, not why; without the brief the reasoning is lost and later changes undo it.",
+              "source": "https://dataforest.ai/blog/is-vibe-coding-bad"
+            }
+          ],
+          "used_by": "Uber (two hours of prototyping unblocked four weeks of discussion, via the Product Pace notes); Amazon/AWS prototypes before PRFAQs.",
+          "fails_when": "The prototype is promoted to production without a rewrite plan."
+        },
+        {
+          "name": "Live prototype as the product document (Vercel v0)",
+          "what": "The v0 prototype is the PRD: it is edited live in the meeting and shows the error, success and slow states directly. Vercel uses it with Demo Fridays.",
+          "pros": [
+            "No translation between document and screen",
+            "Easy to react to"
+          ],
+          "cons": [
+            "Hard to audit later",
+            "Depends on one vendor tool"
+          ],
+          "fits_when": "A team that already builds in v0 or a similar tool.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+              "url_or_ref": "Lenny's Podcast: Vercel episode",
+              "type": "podcast"
+            },
+            {
+              "title": "AI-powered prototyping with design systems (Vercel; snippet only)",
+              "url_or_ref": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A live prototype leaves no record of why choices were made, so the brief still has to be written.",
+              "source": "https://dataforest.ai/blog/is-vibe-coding-bad"
+            }
+          ],
+          "used_by": "Vercel (live v0 PRD with error, success and slow states).",
+          "fails_when": "The live prototype is lost with no written record of the decision."
+        },
+        {
+          "name": "Prompt set as the new PRD (success criteria as evals)",
+          "what": "Write the product intent as a set of example inputs and expected behaviours that a machine or a named person can score. The prompt set is the spec the agent builds to.",
+          "pros": [
+            "Checkable, not just readable",
+            "Fits AI features directly"
+          ],
+          "cons": [
+            "Weak for plain UI work",
+            "Needs error analysis first"
+          ],
+          "fits_when": "Features where the model's output is the product.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Newsletter, p.87: evals start with error analysis",
+              "url_or_ref": "Lenny's Newsletter, p.87",
+              "type": "book"
+            },
+            {
+              "title": "Lenny's Podcast, Airtable: vibes before evals for novel products",
+              "url_or_ref": "Lenny's Podcast: Airtable episode",
+              "type": "podcast"
+            }
+          ],
+          "against": [
+            {
+              "claim": "For a novel product the Airtable account says to build on vibes before evals, so a prompt set too early freezes the wrong target.",
+              "source": "Lenny's Podcast: Airtable episode"
+            }
+          ],
+          "used_by": "Teams in the Product Pace notes; Airtable says vibes come before evals for novel products.",
+          "fails_when": "Evals are written before you have looked at real failures."
+        },
+        {
+          "name": "Wireframes required with strategy documents",
+          "what": "For strategic or multi-feature work, a written strategy document must carry wireframes. No code prototype is needed.",
+          "pros": [
+            "Cheap",
+            "Good for alignment across people"
+          ],
+          "cons": [
+            "Static; misses behaviour",
+            "Little agent-era evidence"
+          ],
+          "fits_when": "Planning several features at once, or a UI before any build.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "The Amazon Working Backwards PR/FAQ Process (snippet only)",
+              "url_or_ref": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/",
+              "type": "book"
+            }
+          ],
+          "used_by": "Amazon's written-document culture (snippet-level); wireframes-with-strategy is from the Product Pace notes.",
+          "fails_when": "Wireframes hide the error and slow states.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Prototype first for any user-visible change, then write a six-bullet behavioural brief (user, trigger, success, error, slow, why) and cite both in the plan. Use a prompt set instead only for AI features, after you have looked at real failures.",
+      "why": "The prototype settles what, quickly; the brief keeps why and the three states so the agent builds behaviour and not a lookalike. Uber's two-hour example and Vercel's live PRD both show the speed, and the counterweight is that a prototype alone loses the reasoning. For a solo builder the brief is six bullets, not a document.",
+      "who_does_it": [
+        {
+          "who": "Uber",
+          "what": "Two hours of prototyping unblocked four weeks of discussion (secondary).",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "who": "Vercel",
+          "what": "Live v0 PRD with error, success and slow states.",
+          "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+        },
+        {
+          "who": "Amazon / AWS",
+          "what": "Prototype before PRFAQ when the solution is unknown.",
+          "url": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+        },
+        {
+          "who": "Anthropic Claude Code team",
+          "what": "Prototype-heavy shipping, about five releases per engineer per day.",
+          "url": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+        }
+      ],
+      "combines": [
+        [
+          "Prototype first plus a short behavioural brief",
+          "Prompt set as the new PRD (success criteria as evals)",
+          "For AI features the prompt set is the brief's success section."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Live prototype as the product document (Vercel v0)",
+          "Wireframes required with strategy documents",
+          "One artifact is the document; do not keep both."
+        ]
+      ],
+      "current_state": "Most teams start with a written spec or a ticket description and no prototype; the first thing anyone sees is the finished feature. Briefs, where they exist, describe the happy path only.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Plans citing a prototype and a brief",
+          "what_it_tells": "Whether the pair is used",
+          "how_measured": "Plans for user-visible work that link both, divided by all such plans",
+          "baseline": "Not measured",
+          "target": "All of them"
+        },
+        {
+          "name": "Briefs with all three states",
+          "what_it_tells": "Whether the brief is complete",
+          "how_measured": "Briefs listing success, error and slow states, divided by briefs",
+          "baseline": "Not measured",
+          "target": "All of them"
+        }
+      ],
+      "example": "For a budgeting app's monthly-summary screen, a prototype is built in an afternoon and thrown away. The brief says: the user opens the app on payday; success is the total matches the bank; error is a missing account, shown as 'one account is out of date'; slow is a progress line after 2 seconds; why: to stop checking three screens. The plan quotes both and builds the real screen from the brief.",
+      "pitfalls": [
+        "Shipping the prototype as the product.",
+        "A brief that leaves out error and slow states.",
+        "Writing the prompt set before looking at real failures.",
+        "Keeping two product documents."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A throwaway prototype plus a six-bullet brief in the ticket; cite both in the plan."
+        },
+        {
+          "scope": "Small team",
+          "note": "Prototype first for user-visible changes; the brief template lists success, error and slow states."
+        },
+        {
+          "scope": "Org",
+          "note": "Shared brief template per product area and a prototype review slot before planning."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Prototypes Before PRFAQs (Clare Liguori)",
+          "ref": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+        },
+        {
+          "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+          "ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1"
+        },
+        {
+          "title": "Lenny's Podcast, Vercel: in-product feedback, Demo Fridays, live v0 PRD",
+          "ref": "Lenny's Podcast: Vercel episode"
+        },
+        {
+          "title": "AI-powered prototyping with design systems (Vercel; snippet only)",
+          "ref": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+        },
+        {
+          "title": "Lenny's Newsletter, p.87: evals start with error analysis",
+          "ref": "Lenny's Newsletter, p.87"
+        },
+        {
+          "title": "Lenny's Podcast, Airtable: vibes before evals for novel products",
+          "ref": "Lenny's Podcast: Airtable episode"
+        },
+        {
+          "title": "The Amazon Working Backwards PR/FAQ Process (snippet only)",
+          "ref": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/"
+        }
+      ]
+    },
+    {
+      "id": "product.design-system",
+      "component": "product",
+      "name": "Design system for agents",
+      "summary": "Give agents the design tokens and components of your product as machine-readable constraints so UI stays consistent.",
+      "prerequisites": [],
+      "depends_on": [
+        "product.prototype-and-brief"
+      ],
+      "deep_dive": null,
+      "phase": "Product: decide what to build",
+      "explanation": "A **design system** is the shared set of components and **design tokens** (named values such as a color or a spacing step). Agents with no access to it invent their own, so UI drifts. The sources describe five ways to hand it over.\n\nA **design-system server and skills** (Atlassian's MCP server serving thousands of builders) lets the agent query components. **Semantic tokens plus a component registry in the repo** (the shadcn and Vercel v0 pattern) checks raw values in CI. A **DESIGN.md file** is portable context: Atlassian tested it, and a third-party report says it looked most on-brand but covered less of the system. **Visual references** compare rendered output to Figma or screenshots, as Uber's Slate does. **None** leaves the model to choose.",
+      "diagram": {
+        "title": "How the agent learns your design system",
+        "nodes": [
+          {
+            "id": "t",
+            "label": "Tokens + components",
+            "kind": "store"
+          },
+          {
+            "id": "m",
+            "label": "Server / MCP + skills",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Registry + CI check on raw values",
+            "kind": "gate"
+          },
+          {
+            "id": "d",
+            "label": "DESIGN.md file",
+            "kind": "artifact"
+          },
+          {
+            "id": "v",
+            "label": "Screenshots vs reference",
+            "kind": "gate"
+          },
+          {
+            "id": "a",
+            "label": "Agent writes UI",
+            "kind": "step"
+          },
+          {
+            "id": "o",
+            "label": "On-brand UI",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "t",
+            "m"
+          ],
+          [
+            "t",
+            "r"
+          ],
+          [
+            "t",
+            "d"
+          ],
+          [
+            "m",
+            "a"
+          ],
+          [
+            "r",
+            "a"
+          ],
+          [
+            "d",
+            "a"
+          ],
+          [
+            "a",
+            "v"
+          ],
+          [
+            "v",
+            "o",
+            "match"
+          ],
+          [
+            "v",
+            "a",
+            "drift"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Design-system server and skills (MCP)",
+          "what": "The design system is served by a query server and skills, so an agent asks for the right component instead of guessing. Atlassian does this for thousands of builders; Figma offers a similar server.",
+          "pros": [
+            "Highest reported system coverage",
+            "Always current"
+          ],
+          "cons": [
+            "Heavy to build and run",
+            "Pays only with many builders"
+          ],
+          "fits_when": "A team with a real design system and many people building on it.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Atlassian Design System: building the context engine for the AI era (snippet only)",
+              "url_or_ref": "https://www.atlassian.com/blog/ai-at-work/atlassian-design-system-building-the-context-engine-for-the-ai-era",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Figma MCP server docs (snippet only)",
+              "url_or_ref": "https://developers.figma.com/docs/figma-mcp-server/",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Agent UI quality is capped by the quality of the server's answers.",
+              "source": "https://uichemy.com/design-mcps/design-system-mcp"
+            }
+          ],
+          "used_by": "Atlassian (MCP server plus skills); Figma (MCP server, Code Connect).",
+          "fails_when": "You are one person with one site: the server costs more than the drift it prevents."
+        },
+        {
+          "name": "Semantic tokens and a component registry in the repo, CI rejects raw values",
+          "what": "Keep tokens with meaning-based names (color-feedback-error, not red-6) and a component registry in each repo; a CI check fails the build on raw hex colors. The shadcn registry and v0 use the same pattern.",
+          "pros": [
+            "Cheap",
+            "Checked by code, not by prompt",
+            "Works per repo"
+          ],
+          "cons": [
+            "Needs the tokens written once",
+            "Does not check layout"
+          ],
+          "fits_when": "Solo builders and small teams with a few sites.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Design tokens that AI can actually read (Romina Kavcic; snippet only)",
+              "url_or_ref": "https://learn.thedesignsystem.guide/p/design-tokens-that-ai-can-actually",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Design System MCP: Tokens and Rules for AI Agents (UiChemy; vendor, snippet only)",
+              "url_or_ref": "https://uichemy.com/design-mcps/design-system-mcp",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Open in v0 / registry (shadcn/ui; snippet only)",
+              "url_or_ref": "https://ui.shadcn.com/docs/registry/open-in-v0",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Token validators catch raw colors, not a wrong layout or a misleading hierarchy.",
+              "source": "https://uichemy.com/design-mcps/design-system-mcp"
+            }
+          ],
+          "used_by": "shadcn and Vercel v0 (component registry); practitioners writing semantic tokens.",
+          "fails_when": "Tokens exist but agents are not told where they are."
+        },
+        {
+          "name": "DESIGN.md file (portable design context)",
+          "what": "One markdown file with tokens, usage rules and examples that any agent reads. Atlassian tested it; a third-party report says it covered about 30% of the system against about 80% for the server but looked the most on-brand and used far more tokens (secondary, verify first).",
+          "pros": [
+            "Portable between agents",
+            "Quick to write"
+          ],
+          "cons": [
+            "Reported lower coverage",
+            "Reads cost tokens"
+          ],
+          "fits_when": "A first pass before tokens and a registry exist.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Atlassian's DESIGN.md is here (Atlassian)",
+              "url_or_ref": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "DESIGN.md vs MCP Servers (md-design.io, secondary report of Atlassian's test; verify before quoting)",
+              "url_or_ref": "https://www.md-design.io/learn/design-md-vs-mcp",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "The reported coverage was lower than a server with skills.",
+              "source": "https://www.md-design.io/learn/design-md-vs-mcp"
+            }
+          ],
+          "used_by": "Atlassian (tested DESIGN.md); md-design.io (secondary account).",
+          "fails_when": "The file grows long and agents stop following its rules."
+        },
+        {
+          "name": "Visual reference: screenshots compared with the design (Uber Slate, Ramp)",
+          "what": "No machine-readable rules; the agent's rendered result is compared to a Figma frame or reference screenshot. Uber's Slate diffs screenshots against Figma on web, iOS and Android; Ramp gives its agent a browser it can look at.",
+          "pros": [
+            "Catches what rules cannot",
+            "Close to what a person checks"
+          ],
+          "cons": [
+            "After the fact",
+            "Needs reference images"
+          ],
+          "fits_when": "A product that already has finished designs.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Uber's efficient software factory (Uber engineering)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Ramp Inspect: background coding agent infrastructure (wavect, secondary account of Ramp)",
+              "url_or_ref": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Reference comparison finds drift after the work is done; it does not guide the agent while it builds.",
+              "source": "https://www.firecrawl.dev/blog/ai-software-factory"
+            }
+          ],
+          "used_by": "Uber (Slate, secondary), Ramp (Inspect, secondary).",
+          "fails_when": "No reference exists for new screens, so there is nothing to compare."
+        },
+        {
+          "name": "None: the model picks the style",
+          "what": "No design context is given; the agent chooses components and colors.",
+          "pros": [
+            "Zero setup"
+          ],
+          "cons": [
+            "Style drifts between repos",
+            "Rework in review"
+          ],
+          "fits_when": "Throwaway prototypes only.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default in most vibe-coded prototypes.",
+          "fails_when": "A second page needs to match the first.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Start with semantic tokens and a small component registry in each public-facing repo, with a CI check that fails on raw hex colors; add a reference screenshot per key screen. A server like Atlassian's pays only at organisation scale, so leave it until several teams share one component library.",
+      "why": "Atlassian's work shows agents need the system in a form they can query, and the practitioner pattern shows a cheap version: meaning-based token names plus a check in CI. For one builder with a few sites, a registry and a lint rule give most of the value; a server pays only with many builders. The DESIGN.md comparison figures are second-hand.",
+      "who_does_it": [
+        {
+          "who": "Atlassian",
+          "what": "MCP server plus skills; tested a DESIGN.md.",
+          "url": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice"
+        },
+        {
+          "who": "Vercel / shadcn",
+          "what": "Component registry feeds v0.",
+          "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+        },
+        {
+          "who": "Uber",
+          "what": "Slate screenshots diffed against Figma (secondary).",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "who": "Figma",
+          "what": "Code Connect and an MCP server map design components to code.",
+          "url": "https://developers.figma.com/docs/figma-mcp-server/"
+        }
+      ],
+      "combines": [
+        [
+          "Semantic tokens and a component registry in the repo, CI rejects raw values",
+          "Visual reference: screenshots compared with the design (Uber Slate, Ramp)",
+          "Rules guide the build; references check the result."
+        ],
+        [
+          "Semantic tokens and a component registry in the repo, CI rejects raw values",
+          "DESIGN.md file (portable design context)",
+          "The file is the human-readable front of the tokens."
+        ]
+      ],
+      "conflicts": [
+        [
+          "None: the model picks the style",
+          "Semantic tokens and a component registry in the repo, CI rejects raw values",
+          "You either give a system or you do not."
+        ]
+      ],
+      "current_state": "Most teams start with styles scattered across components and no machine-readable tokens, so each agent picks its own colors and spacing. A design system may exist for designers but not in a form an agent reads.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Raw-color violations per repo",
+          "what_it_tells": "Whether tokens are respected",
+          "how_measured": "Count of raw hex values flagged by the CI check",
+          "baseline": "Not measured",
+          "target": "Zero on every public repo"
+        },
+        {
+          "name": "Public repos with a token file",
+          "what_it_tells": "Coverage of the design system",
+          "how_measured": "Repos with a tokens file, divided by public repos",
+          "baseline": "Not measured",
+          "target": "All public repos"
+        }
+      ],
+      "example": "A web repo gets one tokens file (color-feedback-error, space-3) and a lint rule. An agent adds a contact form and writes a red border as #cc0000. CI fails on the raw value, the agent swaps in color-feedback-error, and the check passes. A reference screenshot of the form is compared in the verify station.",
+      "pitfalls": [
+        "Primitive token names that agents copy as raw values.",
+        "Building a server for one person's repos.",
+        "Quoting the DESIGN.md coverage figures as fact.",
+        "Skipping the reference screenshot for new screens."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One tokens file and a lint rule against raw hex colors."
+        },
+        {
+          "scope": "Small team",
+          "note": "Semantic tokens and a small component registry in each UI repo, with a CI check; a reference screenshot per key screen."
+        },
+        {
+          "scope": "Org",
+          "note": "A shared design-system package and, once several teams use it, a server or skill that exposes it to agents."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Atlassian Design System: building the context engine for the AI era (snippet only)",
+          "ref": "https://www.atlassian.com/blog/ai-at-work/atlassian-design-system-building-the-context-engine-for-the-ai-era"
+        },
+        {
+          "title": "Atlassian's DESIGN.md is here (Atlassian)",
+          "ref": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice"
+        },
+        {
+          "title": "Figma MCP server docs (snippet only)",
+          "ref": "https://developers.figma.com/docs/figma-mcp-server/"
+        },
+        {
+          "title": "Design tokens that AI can actually read (Romina Kavcic; snippet only)",
+          "ref": "https://learn.thedesignsystem.guide/p/design-tokens-that-ai-can-actually"
+        },
+        {
+          "title": "Design System MCP: Tokens and Rules for AI Agents (UiChemy; vendor, snippet only)",
+          "ref": "https://uichemy.com/design-mcps/design-system-mcp"
+        },
+        {
+          "title": "Open in v0 / registry (shadcn/ui; snippet only)",
+          "ref": "https://ui.shadcn.com/docs/registry/open-in-v0"
+        },
+        {
+          "title": "DESIGN.md vs MCP Servers (md-design.io, secondary report of Atlassian's test; verify before quoting)",
+          "ref": "https://www.md-design.io/learn/design-md-vs-mcp"
+        },
+        {
+          "title": "Uber's efficient software factory (Uber engineering)",
+          "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "title": "Ramp Inspect: background coding agent infrastructure (wavect, secondary account of Ramp)",
+          "ref": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/"
+        }
+      ]
+    },
+    {
+      "id": "product.decision-flow",
+      "component": "product",
+      "name": "Decision flow",
+      "summary": "Decide how product decisions are made, recorded and escalated so agent-speed work is not stuck waiting on you.",
+      "prerequisites": [
+        "product.should-we-build"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Product: decide what to build",
+      "explanation": "A **decision flow** answers who decides, how long people have to comment, and what happens when no one answers. The bottleneck of AI-accelerated work is often the decision, not the build.\n\nThe Product Pace notes describe an asynchronous **DACI** (a decider, others who approve, contribute or are informed): one **named decider**, a 24 to 72 hour comment window where **silence counts as consent**, and an **escalation ladder** if someone objects. Other options are a **weekly review** of open decisions, or the **owner decides alone**, as small craft-led teams do. A solo builder is the decider by default, so the useful parts are the written log and the window for anything shared.",
+      "diagram": {
+        "title": "From open question to logged decision",
+        "nodes": [
+          {
+            "id": "q",
+            "label": "Open product question",
+            "kind": "artifact"
+          },
+          {
+            "id": "d",
+            "label": "Named decider",
+            "kind": "actor"
+          },
+          {
+            "id": "w",
+            "label": "Comment window 24-72h",
+            "kind": "step"
+          },
+          {
+            "id": "e",
+            "label": "Escalate if objection",
+            "kind": "gate"
+          },
+          {
+            "id": "l",
+            "label": "Decision log",
+            "kind": "store"
+          },
+          {
+            "id": "r",
+            "label": "Weekly review",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "q",
+            "d"
+          ],
+          [
+            "d",
+            "w"
+          ],
+          [
+            "w",
+            "e",
+            "objection"
+          ],
+          [
+            "w",
+            "l",
+            "silence = consent"
+          ],
+          [
+            "e",
+            "d",
+            "decide"
+          ],
+          [
+            "l",
+            "r"
+          ],
+          [
+            "r",
+            "q",
+            "reopen"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Async DACI: named decider, comment window, escalation ladder",
+          "what": "One named decider; others get 24 to 72 hours to comment; silence is consent; an objection climbs a short ladder. Written into the ticket. Atlassian's DACI is the model.",
+          "pros": [
+            "Keeps work moving without meetings",
+            "Clear owner"
+          ],
+          "cons": [
+            "Needs other people",
+            "Silence can hide disagreement"
+          ],
+          "fits_when": "A team of three or more with shared products.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+              "url_or_ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1",
+              "type": "book"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Silence as consent trades quiet disagreement for speed.",
+              "source": "Field Research: Product Pace in AI-Accelerated Engineering, p.1"
+            }
+          ],
+          "used_by": "Atlassian (DACI), via the Product Pace notes; the underlying URLs were not re-checked.",
+          "fails_when": "You have no one to comment, so the window is an empty wait.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Weekly review of open decisions",
+          "what": "Batch open product questions into one weekly slot: decide, defer or stop. A standing weekly product review is the usual home.",
+          "pros": [
+            "Predictable",
+            "Fits a solo rhythm"
+          ],
+          "cons": [
+            "Waits up to a week",
+            "Slow for urgent items"
+          ],
+          "fits_when": "A solo builder with many repos.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "A common team practice (a standing weekly product review); no outside source in the source files.",
+          "fails_when": "The review becomes a status meeting and nothing is decided.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Owner decides alone, one line in the plan",
+          "what": "The person who owns the repo decides and writes one line of reason in the plan. No window, no ladder. Linear and the Claude Code team work this way at small scale.",
+          "pros": [
+            "Fastest",
+            "No overhead"
+          ],
+          "cons": [
+            "No second view",
+            "Easy to forget the reason"
+          ],
+          "fits_when": "One owner, low blast radius.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "How Linear builds product (Lenny's Newsletter; snippet only)",
+              "url_or_ref": "https://www.lennysnewsletter.com/p/how-linear-builds-product",
+              "type": "personal-blog"
+            },
+            {
+              "title": "How Claude Code is built (Pragmatic Engineer)",
+              "url_or_ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Fast solo decisions amplify weak judgement; DORA calls AI an amplifier of existing strengths and weaknesses.",
+              "source": "https://dora.dev/research/2025/dora-report/"
+            }
+          ],
+          "used_by": "Linear (craft-led, no dedicated product managers, snippet-level); Anthropic Claude Code team.",
+          "fails_when": "A decision affects another person or public data and no one else sees it."
+        }
+      ],
+      "recommendation": "**Proposal for your team.** The owner of the area decides and writes one reason line in the plan; add a weekly slot for deferred items. Use a comment window only when the change affects another team.",
+      "why": "The sources agree on three parts: a named decider, a written reason, and a bounded wait. For a small team the wait is a weekly slot, not 72 hours. Async DACI has only a secondary compilation behind it here, so it is marked thin and kept for the day several teams share one product. Dahan (Port, a vendor) warns that without shared goals and vision, many agents produce good local solutions that do not fit one product; the decision flow is where intent is kept.",
+      "who_does_it": [
+        {
+          "who": "Linear",
+          "what": "Small teams with craft-led decisions.",
+          "url": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+        },
+        {
+          "who": "Anthropic Claude Code team",
+          "what": "Small team shipping about five releases per engineer per day.",
+          "url": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+        }
+      ],
+      "combines": [
+        [
+          "Owner decides alone, one line in the plan",
+          "Weekly review of open decisions",
+          "The line is logged; the review reopens deferred items."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Async DACI: named decider, comment window, escalation ladder",
+          "Owner decides alone, one line in the plan",
+          "A comment window and no window are different protocols."
+        ]
+      ],
+      "current_state": "Most teams start with product decisions made in meetings and chat, with no written reason and no bounded wait, so agent-speed work stalls on a question nobody owns.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Decisions with a logged reason",
+          "what_it_tells": "Whether reasons are recorded",
+          "how_measured": "Decisions with a one-line reason, divided by decisions",
+          "baseline": "Not measured",
+          "target": "All of them"
+        },
+        {
+          "name": "Decision latency",
+          "what_it_tells": "How long an open question waits",
+          "how_measured": "Days from question to logged decision",
+          "baseline": "Not measured",
+          "target": "Under 7 days"
+        }
+      ],
+      "example": "A question arises: should the study app drop the dark theme? It touches only one team's product, so the area owner decides and writes 'Decision: keep it, 40% of visits use dark mode' in the plan. A question about changing a shared plugin's behaviour that other teams use gets a 48-hour comment window instead, and is logged either way.",
+      "pitfalls": [
+        "Decisions kept only in chat.",
+        "A comment window with no one to escalate to.",
+        "Deferring the same item every week.",
+        "Treating silence as consent from someone who never saw the question."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "You decide and write one reason line in the plan."
+        },
+        {
+          "scope": "Small team",
+          "note": "The area owner decides and writes one reason line; deferred items go to a weekly slot."
+        },
+        {
+          "scope": "Org",
+          "note": "A named decider per area, a comment window for cross-team changes and an escalation ladder."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Field Research: Product Pace in AI-Accelerated Engineering, p.1 (secondary)",
+          "ref": "Field Research: Product Pace in AI-Accelerated Engineering, p.1"
+        },
+        {
+          "title": "How Linear builds product (Lenny's Newsletter; snippet only)",
+          "ref": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+        },
+        {
+          "title": "How Claude Code is built (Pragmatic Engineer)",
+          "ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built"
+        },
+        {
+          "title": "DORA State of AI-assisted Software Development 2025",
+          "ref": "https://dora.dev/research/2025/dora-report/"
+        }
+      ]
+    }
+  ]
+}

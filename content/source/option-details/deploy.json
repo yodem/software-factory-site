@@ -1,0 +1,181 @@
+{
+ "deploy.release-pipeline": {
+  "One release script per repo, human-triggered": {
+   "do_it": [
+    "Write scripts/release.sh per repo that builds, runs tests, tags the artifact and publishes it.",
+    "Make the script refuse to continue on a failing test or a missing tag, and print the previous tag for rollback.",
+    "Print a deploy checklist: migrations, new env vars, new config keys and their defaults.",
+    "Add a Release section to the repo's agent instructions file (CLAUDE.md or AGENTS.md) naming what is pre-approved (upload to hosting) and what is not (DNS changes).",
+    "Run it only after your merge go-ahead and write the live URL and tag to the run record."
+   ],
+   "pitfalls": [
+    "Deploying a branch tip instead of a pinned, tested artifact.",
+    "Over-building a pipeline for a repo that ships monthly."
+   ],
+   "example": {
+    "who": "Stripe (adjacent)",
+    "what": "Uses blueprints, code-defined state machines that mix deterministic nodes such as lint and push with agent nodes such as implement and fix CI. A release script has the same split: fixed steps in code, the agent only triggers it.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+   }
+  },
+  "Merge equals deploy with auto-rollback": {
+   "do_it": [
+    "Add a health endpoint that checks the real dependencies, not only that the process is up.",
+    "Configure the platform to deploy on merge to main and to revert to the previous build when the health check fails.",
+    "Rehearse the failure once on a throwaway branch so you know the auto-rollback fires.",
+    "Require tests and typecheck as required checks before merge, since merge now ships.",
+    "Send the failed-deploy event to a ticket naming the merge commit."
+   ],
+   "pitfalls": [
+    "Rollback that restores code but not data after a migration.",
+    "No health endpoint, so a broken deploy looks healthy."
+   ],
+   "example": {
+    "who": "Augment (adjacent)",
+    "what": "Reports a four-state flow Requirements, Ticket, PR, Prod, with a 14-day revert rate falling from 1.9 percent to 0.4 percent over eight months. Vendor self-report and at team scale, not a small project.",
+    "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+   }
+  },
+  "Feature flags plus progressive rollout": {
+   "do_it": [
+    "Pick a flag tool or a simple config table and wrap each risky change in a flag that defaults off.",
+    "Merge and deploy with the flag off, then turn it on for yourself, then for a small share of users.",
+    "Write the flag name and the remediation (turn it off) into the PR body and run record.",
+    "Remove the flag within a set number of weeks after full rollout."
+   ],
+   "pitfalls": [
+    "Assuming a new flag defaults off in production without checking.",
+    "Flag clutter that nobody cleans up."
+   ],
+   "example": {
+    "who": "Ramp (adjacent)",
+    "what": "Gave its background agent integrations with LaunchDarkly, Sentry and Datadog, so flags and telemetry are tools the agent can use. Vendor-reported and at company scale.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "Auto-release on every push": {
+   "do_it": [
+    "Make build, typecheck and tests required steps in the workflow before it can tag.",
+    "Add a workflow that bumps the version, tags and publishes on each push to main.",
+    "Keep version files in one place so they cannot drift apart.",
+    "Add a kill switch: a repository variable that pauses the workflow."
+   ],
+   "pitfalls": [
+    "Releasing without tests; version files drift.",
+    "Every typo fix ships to users."
+   ],
+   "example": null
+  }
+ },
+ "deploy.rollback-path": {
+  "rollback.sh with a pinned tag, tested once": {
+   "do_it": [
+    "Record the previous release tag in the release record at each deploy.",
+    "Write scripts/rollback.sh that redeploys that tag and then checks key pages for HTTP 200.",
+    "Rehearse it once on a staging copy or throwaway deploy and note how long it takes.",
+    "Add a rollback class line to each PR: safe, conditionally safe, unsafe after data change, or unknown.",
+    "Write the result to the run record and open a ticket for the failed change."
+   ],
+   "pitfalls": [
+    "Rolling back to a branch tip or an untested build.",
+    "Treating a data migration as reversible without reading the down migration.",
+    "Never rehearsing, so the first run is the incident."
+   ],
+   "example": {
+    "who": "Amazon",
+    "what": "Designs deployments so a rollback is safe and exercises it before relying on it.",
+    "url": "https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/"
+   }
+  },
+  "Feature flag off": {
+   "do_it": [
+    "Wrap the risky behaviour in a flag before merge.",
+    "Document in the PR which flag turns the change off.",
+    "Practise flipping it in a non-production copy.",
+    "Check that the off state is the previous behaviour, not a half state."
+   ],
+   "pitfalls": [
+    "Flags do not undo data changes.",
+    "A flag that nobody tested in the off position."
+   ],
+   "example": {
+    "who": "Ramp (adjacent)",
+    "what": "Connected its agent to LaunchDarkly, so a flag can be read and changed as part of agent work. Reported by the vendor, not verified for rollback specifically.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "Blue/green switch": {
+   "do_it": [
+    "Keep the old stack running after a new one goes live.",
+    "Switch the selector or proxy to the new stack only after a health check.",
+    "To roll back, switch the selector back and leave the new stack for diagnosis.",
+    "Tear down the old stack only after the watch window ends."
+   ],
+   "pitfalls": [
+    "Paying for two stacks all the time.",
+    "Shared database changes that the old stack cannot read."
+   ],
+   "example": null
+  },
+  "GitOps pin revert with auto-remediation": {
+   "do_it": [
+    "Only consider this if you run Kubernetes with a GitOps controller.",
+    "Pin each release to an exact image tag in git.",
+    "Revert the pin commit to roll back; let the controller reconcile.",
+    "Suspend image automation during the incident so it does not re-push the bad version."
+   ],
+   "pitfalls": [
+    "Automation re-pushing the bad version.",
+    "Using this machinery for a site that ships to static hosting."
+   ],
+   "example": null
+  },
+  "Git revert only": {
+   "do_it": [
+    "Treat it as today's fallback, not a plan.",
+    "Write the revert-then-redeploy commands into the repo's agent instructions file.",
+    "Test them once on a low-risk repo, then move to a rollback script."
+   ],
+   "pitfalls": [
+    "The first revert happens during an incident with no rehearsed redeploy."
+   ],
+   "example": null
+  }
+ },
+ "deploy.release-gates-flags-telemetry": {
+  "Merge means deploy": {
+   "do_it": [
+    "Merge and deploy.",
+    "Look at the site by hand."
+   ],
+   "pitfalls": [
+    "The rollback command has never been run."
+   ],
+   "example": {
+    "who": "Google SRE",
+    "what": "Release engineering rests on scripted, hermetic, self-service releases.",
+    "url": "https://sre.google/sre-book/release-engineering/"
+   }
+  },
+  "Per-repo release file, rehearsed rollback and default-off flags": {
+   "do_it": [
+    "Add a per-repo release file: health_url, rollback, flag_kill_switch, watch_minutes.",
+    "Make the watch read it and exit non-zero for a deployed repo with no entry.",
+    "Rehearse rollback with a dry run and a status call; run it live once on a throwaway project.",
+    "Ask for the go-ahead only after verify passes and the health URL answers 200.",
+    "Ship risky behaviour behind a default-off runtime flag named in the release file.",
+    "On an alert print the exact rollback command and stop."
+   ],
+   "pitfalls": [
+    "Hobby plans may roll back only to the previous deployment.",
+    "After rollback a promote is needed to resume deploys.",
+    "Rollback does not restore env vars."
+   ],
+   "example": {
+    "who": "Vercel",
+    "what": "After an instant rollback production domains stop auto-assigning new deployments until you promote.",
+    "url": "https://vercel.com/docs/instant-rollback"
+   }
+  }
+ }
+}

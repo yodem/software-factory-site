@@ -1,0 +1,448 @@
+{
+  "leaves": [
+    {
+      "id": "triage.size-classifier",
+      "component": "triage",
+      "name": "Size classifier",
+      "summary": "A classifier labels each ticket by size and risk so it gets the matching workflow.",
+      "prerequisites": [
+        "intake.ticket-template"
+      ],
+      "depends_on": [
+        "context.map-file"
+      ],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with every change going through the same path, whatever its size or risk. How to capture it: take the last 30 merged changes and label each by hand as tiny, normal or large and as low, medium or high risk. Note which ones got too little or too much checking. Typically, every change goes through the same path.",
+      "maturity": "none",
+      "explanation": "A size classifier labels each ticket so it gets the right amount of process. A typo fix does not need hours of thinking. A change that touches ten repos needs many rounds of verification. One heavy workflow for every ticket wastes time and money; one light workflow under-checks big changes.\n\nThe classifier reads the ticket and returns a code from a fixed list, such as lite, build or heavy. It does not write free text, and the worker never re-classifies. Use a small model for it, because it is a cheap decision.\n\nSize is not the same as risk. A small change to a secrets file is high risk. So a second axis, risk, is set by path rules in code. The rule can raise the lane but never lower it.\n\nPick the model per class by a cheap difficulty signal: small models for classification, a mid model for building, the strongest only for judgment and adversarial review. Classify by the write capability the work needs, not by topic.",
+      "diagram": {
+        "title": "Size and risk pick the profile",
+        "nodes": [
+          {
+            "id": "t",
+            "label": "ticket",
+            "kind": "artifact"
+          },
+          {
+            "id": "c",
+            "label": "size classifier",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "path risk floor",
+            "kind": "gate"
+          },
+          {
+            "id": "p",
+            "label": "profile: lite, build, heavy",
+            "kind": "artifact"
+          },
+          {
+            "id": "w",
+            "label": "workflow and model tier",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "t",
+            "c"
+          ],
+          [
+            "c",
+            "r",
+            "size code"
+          ],
+          [
+            "r",
+            "p",
+            "raise only"
+          ],
+          [
+            "p",
+            "w",
+            "caps, reviewers, model"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Enum classifier plus path floor (recommended)",
+          "what": "A small model returns a size code; code rules set a risk floor from paths.",
+          "pros": [
+            "Cheap",
+            "Deterministic where it matters",
+            "Can start from human labels"
+          ],
+          "cons": [
+            "Path map must be maintained"
+          ],
+          "fits_when": "You have several workflows and some paths are sensitive.",
+          "recommended": true
+        },
+        {
+          "name": "Rules only",
+          "what": "Diff size and file globs decide.",
+          "pros": [
+            "Fully deterministic"
+          ],
+          "cons": [
+            "Misses intent",
+            "Cannot size before code exists"
+          ],
+          "fits_when": "Inputs are uniform.",
+          "recommended": false
+        },
+        {
+          "name": "Dynamic in-session adaptation",
+          "what": "No classifier; the planner decides depth as it goes.",
+          "pros": [
+            "No upfront step"
+          ],
+          "cons": [
+            "Unpredictable cost",
+            "No caps"
+          ],
+          "fits_when": "A small team with strong verification.",
+          "recommended": false,
+          "against": [
+            {
+              "claim": "Dynamic effort choices were wrong early in Anthropic's research system, which needed explicit scaling rules in the prompt.",
+              "source": "https://www.anthropic.com/engineering/multi-agent-research-system"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Define three profiles with caps in one declarative file (lite, build, heavy), add a path-risk map (see security.path-risk-router) so risk follows the paths touched and can only rise, and have the size step write the profile name into the per-ticket plan file. If you have no history, start with human labels on tickets for four weeks to collect a sample, then add the cheap classifier. Reason: Factory.ai and Joe Paravisini both separate autonomy from the task and let the floor only rise.",
+      "example": "A ticket says 'fix a typo in an error message'. Paths touched: one string file, risk floor low, size tiny, profile lite: one agent run, unit tests only, no second reviewer, budget 1 dollar. Another ticket says 'change how invoices are rounded'. Path rules mark billing code, so risk floor high; the classifier says size normal; the profile is heavy: a second reviewer, extra tests, a human approval before merge and a 15-dollar budget.",
+      "pitfalls": [
+        "Classifying by topic, not by the write capability needed.",
+        "Letting the worker re-classify.",
+        "Free-text output instead of an enum.",
+        "One workflow for every size."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Two profiles (quick, careful) chosen by a one-line rule or by you."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Three profiles in a config file, path-based risk floor, monthly review of misroutes."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Profiles owned by a platform team, per-repo overrides, class-level budgets and an audit of classifier accuracy against reviewer outcomes."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Classifier accuracy",
+          "what_it_tells": "Whether labels match what the work really needed",
+          "how_measured": "Share of tickets whose label was not changed by a human or by the outcome",
+          "baseline": "unknown",
+          "target": "85%"
+        },
+        {
+          "name": "Under-checked escapes",
+          "what_it_tells": "Whether small labels hide risky work",
+          "how_measured": "Reverts or incidents from changes labelled lite, 30 days",
+          "baseline": "unknown",
+          "target": "0"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Spotify engineering: background coding agent, part 1",
+          "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        },
+        {
+          "title": "Stripe: Minions, one-shot end-to-end coding agents",
+          "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+        },
+        {
+          "title": "DORA report 2025",
+          "ref": "https://dora.dev/dora-report-2025/"
+        }
+      ],
+      "why": "A small enum chosen by rules, with a floor that paths can raise but nothing can lower, keeps routing in code where it can be audited. Factory.ai keeps autonomy as its own axis with an organisation cap, and Joe Paravisini grants autonomy per class of work and revokes it on failure. Pure rules miss tasks whose size only shows after reading code, and fully dynamic adaptation hides the cost of a wrong guess. For a team with many repos, an enum plus path floor is cheap to audit. Golds names five routing questions to ask of every ticket: can it be specified, can it be verified, what is the blast radius, which permissions does it need, and can a wrong change be reversed. One reliable workflow beats twenty agents on every kind of ticket.",
+      "who_does_it": [
+        {
+          "who": "Factory.ai",
+          "what": "Autonomy levels off/low/medium/high separate from mode, with an organisation cap.",
+          "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+        },
+        {
+          "who": "Joe Paravisini",
+          "what": "Graduated autonomy per work class with revocation.",
+          "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+        },
+        {
+          "who": "Stripe",
+          "what": "Blueprints mix code-defined steps with agent steps.",
+          "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+        },
+        {
+          "who": "Anthropic",
+          "what": "Research agents scale effort to query complexity.",
+          "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Routes work by how clearly it can be specified and verified, how much of the system it can affect, which permissions it needs and whether a wrong change can be reversed.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        }
+      ],
+      "combines": [
+        [
+          "Enum classifier plus path floor (recommended)",
+          "Rules only",
+          "The path floor is a rule; the enum adds the model's judgement on top."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Rules only",
+          "Dynamic in-session adaptation",
+          "One fixes the route in code, the other lets the agent change it mid-run."
+        ]
+      ]
+    },
+    {
+      "id": "triage.scheduled-triage-loop",
+      "component": "triage",
+      "name": "Scheduled triage loop",
+      "summary": "A loop on a timer re-ranks open tickets and open PRs and flags what is stuck.",
+      "prerequisites": [
+        "triage.size-classifier",
+        "orchestration_model.caps"
+      ],
+      "depends_on": [
+        "intake.source-connectors"
+      ],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with triage in a weekly meeting, or by whoever happens to look at the backlog. How to capture it: note who looks at the backlog and open pull requests today, how often, and what they miss. Measure how many tickets are marked open that are already done. Typically, triage happens in a weekly meeting or not at all.",
+      "maturity": "none",
+      "explanation": "A scheduled triage loop runs on a timer, reads every open ticket and open PR, and keeps the picture true. When agents ship many PRs, the backlog drifts from git reality fast. The loop marks what is done or in review, flags what is stuck, and proposes what to do next.\n\nCadence is a choice. A team may want hourly. One person with many projects is better served by a daily pass that ends with a short 'decide these three' list.\n\nDecide up front whether the loop may change priorities or only propose. Under graduated autonomy it proposes.\n\nEvery loop needs a cap: a trigger, a model, a maximum number of iterations, a cost and time limit, a named exit and a failure behavior. Put the caps in the orchestrator, not in the prompt, and list the loop in one approved-loops file. A loop not listed does not run unattended. Stop conditions are yes-or-no predicates.",
+      "diagram": {
+        "title": "A capped loop turns drift into a short decision list",
+        "nodes": [
+          {
+            "id": "s",
+            "label": "scheduled timer",
+            "kind": "actor"
+          },
+          {
+            "id": "l",
+            "label": "loop script (capped)",
+            "kind": "step"
+          },
+          {
+            "id": "q",
+            "label": "tracker + open PRs",
+            "kind": "store"
+          },
+          {
+            "id": "d",
+            "label": "stuck? older than N days",
+            "kind": "gate"
+          },
+          {
+            "id": "o",
+            "label": "decide-these-three list",
+            "kind": "artifact"
+          },
+          {
+            "id": "h",
+            "label": "human yes",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "s",
+            "l"
+          ],
+          [
+            "l",
+            "q",
+            "reads"
+          ],
+          [
+            "q",
+            "d"
+          ],
+          [
+            "d",
+            "o",
+            "stuck or ranked"
+          ],
+          [
+            "o",
+            "h"
+          ],
+          [
+            "h",
+            "q",
+            "applies"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Daily propose-only loop (recommended)",
+          "what": "A scheduled job lists in-progress tickets and PRs older than N days into a report and proposes three decisions.",
+          "pros": [
+            "Fits one decider",
+            "Reversible",
+            "Reuses an existing report channel"
+          ],
+          "cons": [
+            "Not real time"
+          ],
+          "fits_when": "Many projects, one named decider.",
+          "recommended": true
+        },
+        {
+          "name": "Hourly team loop",
+          "what": "A Claude Code loop re-ranks and fills the cycle every hour.",
+          "pros": [
+            "Fresh state",
+            "Handles many PRs"
+          ],
+          "cons": [
+            "Needs always-on host and caps",
+            "Can churn priorities"
+          ],
+          "fits_when": "A team with many agents shipping PRs.",
+          "recommended": false,
+          "thin_evidence": true
+        },
+        {
+          "name": "Weekly review only",
+          "what": "Keep the weekly review meeting.",
+          "pros": [
+            "No new automation"
+          ],
+          "cons": [
+            "Stale for days",
+            "No stuck flag"
+          ],
+          "fits_when": "Low volume.",
+          "recommended": false,
+          "thin_evidence": true
+        },
+        {
+          "name": "Prototype-first (YOLO)",
+          "what": "Agent auto-answers and builds a throwaway prototype for a person to try.",
+          "pros": [
+            "Fast exploration"
+          ],
+          "cons": [
+            "Must stay on throwaway branches, no merge, no prod keys"
+          ],
+          "fits_when": "A product question that needs something to play with.",
+          "recommended": false,
+          "against": [
+            {
+              "claim": "Prototype-first without a decider turns into several half-products.",
+              "source": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Add a scheduled job that lists in-progress tickets and open PRs older than N days and posts a 'decide these three' list, registered in one approved-loops file with an iteration cap, a cost cap and a boolean exit. Propose only; do not let it change priorities until graduation criteria are met. Reason: a proposing loop has the benefit of a triage stage without the risk that it reorders work unseen.",
+      "example": "Every morning at 07:00 the loop reads 48 open tickets and 9 open pull requests. It closes two tickets whose pull requests merged yesterday, flags one pull request waiting 52 hours for review, notices a duplicate pair and posts: 'Decide these three: 1) approve the plan on the export ticket, 2) pick one of two designs for search, 3) release or hold the dependency bump.' The run costs 0.60 dollars and ends with the outcome 'completed'. If the budget cap is hit mid-run it ends with 'stopped early' and says so.",
+      "pitfalls": [
+        "A loop without a cap or exit.",
+        "Letting the loop reorder priorities unreviewed.",
+        "Feeding whole history each iteration; feed current state.",
+        "Loops not listed in one file."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A daily loop that suggests three decisions; you do the rest."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Hourly or daily loop, shared loops file, a named person who reviews its proposals."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Per-team loops with quotas, central schedule and monitoring, separate loops for security fixes, and audit of every priority change."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Stale tickets",
+          "what_it_tells": "Whether the board matches reality",
+          "how_measured": "Open tickets whose work is already merged, sampled weekly",
+          "baseline": "unknown",
+          "target": "under 2%"
+        },
+        {
+          "name": "Decision latency",
+          "what_it_tells": "How fast proposals get a human answer",
+          "how_measured": "Median hours from proposal to decision",
+          "baseline": "unknown",
+          "target": "under 24 hours"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Tovli-skills: agentic planner (bounded loops, named outcomes)",
+          "ref": "https://github.com/Tovli/Tovli-skills"
+        },
+        {
+          "title": "Faros: AI acceleration whiplash (vendor research, directional)",
+          "ref": "https://www.faros.ai/research/ai-acceleration-whiplash"
+        },
+        {
+          "title": "Anthropic: how Anthropic teams use Claude Code",
+          "ref": "https://claude.com/resources/articles/how-anthropic-teams-use-claude-code"
+        }
+      ],
+      "why": "Decision latency is the cost to remove, and a daily propose-only loop removes it without giving the loop power to reprioritise. Joe Paravisini puts triage as its own stage with a human touchpoint, and GitHub Next's Continuous AI runs triage as a scheduled agent job that proposes rather than acts. An hourly loop costs more than it saves for most teams, and weekly is too slow to catch stuck work. Prototype-first suits unknown solutions, not backlog hygiene.",
+      "who_does_it": [
+        {
+          "who": "Joe Paravisini",
+          "what": "Signal then triage stage with a human decision before planning.",
+          "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+        },
+        {
+          "who": "GitHub Next",
+          "what": "Continuous AI: scheduled agents for issue triage and similar upkeep.",
+          "url": "https://githubnext.com/projects/continuous-ai/"
+        },
+        {
+          "who": "Claude Code (Anthropic)",
+          "what": "Scheduled and event-driven runs through GitHub Actions.",
+          "url": "https://code.claude.com/docs/en/github-actions"
+        },
+        {
+          "who": "Amazon / AWS",
+          "what": "Prototypes before the written bet when the solution is unknown.",
+          "url": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+        }
+      ],
+      "combines": [
+        [
+          "Daily propose-only loop (recommended)",
+          "Weekly review only",
+          "The weekly review is where the daily proposals are accepted or dropped."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Daily propose-only loop (recommended)",
+          "Hourly team loop",
+          "Two cadences for the same list double the cost and the noise."
+        ]
+      ]
+    }
+  ]
+}

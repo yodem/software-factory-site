@@ -1,0 +1,2706 @@
+{
+ "leaves": [
+  {
+   "id": "planning.decisions-first-artifact",
+   "component": "planning",
+   "name": "Decisions-first plan",
+   "summary": "The plan is a short list of decisions with options keyed to architecture topics, not a long document.",
+   "prerequisites": [
+    "spec.ticket-spec-file"
+   ],
+   "depends_on": [
+    "context.repo-docs-and-adrs"
+   ],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "A plan exists so that you can decide, not so that you can read. When an agent writes a long plan, the real choices (which service, which schema, which trade-off) hide inside pages of prose, and you approve the whole thing without seeing them. Later you discover a choice you would have made differently.\n\nA decisions-first plan turns this around. The first thing on the page is a short list of **decisions**. Each decision has the same few fields:\n\n- the situation today,\n- why it matters,\n- two or three options with the agent's recommendation marked,\n- what you get from the recommended option,\n- what happens if you skip it.\n\nUnder the decisions come the steps, progress and history. Everything else in a classic plan (background, rationale) is cut or moved behind a link.\n\nTo keep the list short and honest, tie every decision to a named topic in the architecture doc (see context.repo-docs-and-adrs). A decision that cannot name the part of the system it touches is usually not a decision yet.\n\nAdvanced point: the page should be personal. One practitioner generated his template by letting the agent read dozens of his past sessions and infer how he decides. Another rule from the same practice: small questions are answered in chat, and a plan never lives in a document.",
+   "diagram": {
+    "title": "From request to a decided plan",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "Ticket and spec file",
+      "kind": "artifact"
+     },
+     {
+      "id": "ctx",
+      "label": "Architecture doc topics",
+      "kind": "store"
+     },
+     {
+      "id": "d",
+      "label": "Agent drafts decisions with options",
+      "kind": "step"
+     },
+     {
+      "id": "pg",
+      "label": "Plan page: Needs you, Decisions, Steps, History",
+      "kind": "artifact"
+     },
+     {
+      "id": "y",
+      "label": "You pick or comment",
+      "kind": "actor"
+     },
+     {
+      "id": "ok",
+      "label": "Plan approved",
+      "kind": "gate"
+     },
+     {
+      "id": "b",
+      "label": "Build starts",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "d"
+     ],
+     [
+      "ctx",
+      "d",
+      "keys each decision"
+     ],
+     [
+      "d",
+      "pg"
+     ],
+     [
+      "pg",
+      "y"
+     ],
+     [
+      "y",
+      "pg",
+      "answers"
+     ],
+     [
+      "y",
+      "ok"
+     ],
+     [
+      "ok",
+      "b"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode (terminal markdown)",
+     "what": "Claude Code plan mode is read-only: the agent explores, writes a markdown plan in the terminal through the plan-exit tool, and you choose approve or keep planning. Factory's Spec Mode works the same way.",
+     "pros": [
+      "Zero setup, built in",
+      "Hard stop before any edit"
+     ],
+     "cons": [
+      "Long prose, decisions buried",
+      "One approve button for the whole plan",
+      "Scrolls away; no durable record of who chose what"
+     ],
+     "fits_when": "A one-session change with one obvious path.",
+     "recommended": false
+    },
+    {
+     "name": "Decisions-tab artifact",
+     "what": "The agent publishes an HTML page with a 'What I need from you' box, current state, a Decisions tab of cards (situation, why it matters, recommendation, gain, cost of skipping), steps, progress and history. Answers are quick picks or per-element comments that flow back to the agent; a 'copy answers' button works as a fallback. Three options per decision, mockups first.",
+     "pros": [
+      "You decide instead of read",
+      "Comments land on the exact element",
+      "History survives the session"
+     ],
+     "cons": [
+      "The template needs building and upkeep",
+      "Page and agent can drift apart"
+     ],
+     "fits_when": "You run several sessions in parallel and lose context between them.",
+     "recommended": true,
+     "thin_evidence": true
+    },
+    {
+     "name": "Canonical plan file with schema, validator and generated page",
+     "what": "The plan is one canonical JSON file with a schema and a validator, and the page is rendered from it offline. The page can only export answers; it never writes the plan. Spec files with templates are the same idea in Spec Kit and Kiro.",
+     "pros": [
+      "Single editable source of truth",
+      "Schema and validator catch malformed plans",
+      "Works offline, no server"
+     ],
+     "cons": [
+      "Answers return by copy and paste",
+      "A schema is another thing to maintain",
+      "Free-text parts stay unchecked"
+     ],
+     "fits_when": "You want machine checks on plans, or the plan is for non-software work.",
+     "recommended": false
+    },
+    {
+     "name": "Adversarial critique first",
+     "what": "Before the page is shown, advocate agents on a strong third-party model attack the draft plan and score it. The human is woken only on a good score.",
+     "pros": [
+      "Filters weak plans before they cost your attention",
+      "Different model family breaks shared blind spots"
+     ],
+     "cons": [
+      "Not a surface; it still needs one",
+      "Adds tokens and latency"
+     ],
+     "fits_when": "Plans are frequent and your review time is the bottleneck. Treat it as a companion step (see planning.scored-advocates).",
+     "recommended": false
+    },
+    {
+     "name": "Concise architecture-diff plan",
+     "what": "The plan states exactly which topics in the architecture docs change, as an A/B/C/D list ('here I change, here I add a call') plus one diagram or HTML impact map. Each extra state flow or database write must be justified.",
+     "pros": [
+      "Short enough to read",
+      "Easy to check against the final diff"
+     ],
+     "cons": [
+      "Needs a current architecture doc",
+      "Says what changes, not why"
+     ],
+     "fits_when": "Legacy code with a maintained architecture doc.",
+     "recommended": false
+    }
+   ],
+   "recommendation": "Make the decisions block the first section of the plan page and key each decision to an architecture-doc topic (the diff form). Keep the artifact as the surface and run a cross-family critique as a separate step before you see it. Reason: reviewers decide faster on a short, decisions-first document, as Google's design-doc practice and Factory.ai's approve-then-build Spec Mode both show. For one-line changes terminal markdown stays; for anything with more than one real choice, use the page.",
+   "example": "Goal: \"let users export their data as CSV\". The agent reads the architecture doc and returns a page with the box **What I need from you: 3 decisions**. Decision 1, *Where does the export run?* Today: the API handles every request inline. Why it matters: big accounts time out. Options: A) stream from the request, B) background job plus email link, C) scheduled nightly file. Recommendation: B. If we skip it: the first large customer hits a 30-second timeout. The architecture-diff panel lists two touched topics, \"Job queue\" and \"Storage\", and states that auth and billing are untouched. The reviewer picks B, adds the note \"link expires in 24 hours\", and approves. The note becomes a new option with its own id, and the build starts from the approved data file.",
+   "pitfalls": [
+    "The page becomes a document again: five paragraphs per card.",
+    "Options that are not real alternatives, so the recommendation always wins.",
+    "Decisions with no named architecture topic, which hides blast radius.",
+    "Page and agent state drift when answers are copied by hand."
+   ],
+   "current_state": "Most teams start with plans in chat or terminal prose, approved with one button, with the real choices buried in the text. List where plans live today: chat, tickets, a docs folder, or nowhere. For the last ten merged changes, find the plan and note whether it named options, who chose, and whether the final code matched. Record how many minutes a reviewer spent reading it.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Reviewer minutes per plan",
+     "what_it_tells": "Whether the plan respects attention",
+     "how_measured": "Time from opening the plan to approval, sampled over 10 plans",
+     "baseline": "Unmeasured, often 20+ minutes for long documents",
+     "target": "Under 10 minutes for a typical change"
+    },
+    {
+     "name": "Decision latency",
+     "what_it_tells": "How long builds wait on humans",
+     "how_measured": "Timestamp of plan ready to timestamp of approval",
+     "baseline": "Hours to days",
+     "target": "Same working day"
+    },
+    {
+     "name": "Surprises after build",
+     "what_it_tells": "Silent decisions the plan missed",
+     "how_measured": "Count of reviewer comments tagged 'not in the plan' per PR",
+     "baseline": "Not tracked",
+     "target": "Falling every month"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Terminal plan mode plus a one-page markdown with three headings (Decisions, Steps, Out of scope). Add the render step only when you run more than two sessions at once."
+    },
+    {
+     "scope": "Small team",
+     "note": "One shared plan data file per ticket in the repo, one rendered page, comments flow back to the agent. One critique pass on a second model family for risky plans."
+    },
+    {
+     "scope": "Org",
+     "note": "Standard plan schema owned by a platform group, linted in CI, rendered in a shared hosting location with access control; advocates tuned per domain (payments, privacy) and named owners for architecture-doc topics."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan (SKILL.md, methodology.md, plan.schema.json)",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/tovli-plan"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan SKILL.md",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/SKILL.md"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan methodology",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    }
+   ],
+   "why": "Decisions first means the reader spends attention where a human is needed. Google's design docs put goals, alternatives and key decisions ahead of detail, and Factory.ai's Spec Mode holds the agent at a read-only plan until a person approves. Joe Paravisini's plan stage is a reviewable artifact with a validation contract. Terminal plan mode fits one-line changes. A schema-driven plan file helps once you want machine checks. For a team running several agent sessions in parallel, a page that survives context loss is the point.",
+   "who_does_it": [
+    {
+     "who": "Factory.ai",
+     "what": "Spec Mode produces a read-only plan the user approves before any change.",
+     "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+    },
+    {
+     "who": "Google",
+     "what": "Design docs record key decisions and alternatives before coding begins.",
+     "url": "https://www.industrialempathy.com/posts/design-docs-at-google/"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Plan stage produces an RFC pull request with a validation contract.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    },
+    {
+     "who": "Kiro (AWS)",
+     "what": "Spec workflow gates requirements, design and tasks for approval.",
+     "url": "https://kiro.dev/docs/specs/"
+    }
+   ],
+   "combines": [
+    [
+     "Decisions-tab artifact",
+     "Adversarial critique first",
+     "The critique runs before the page reaches the human."
+    ],
+    [
+     "Decisions-tab artifact",
+     "Concise architecture-diff plan",
+     "The decisions are keyed to the diff topics."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode (terminal markdown)",
+     "Decisions-tab artifact",
+     "Decisions are made in chat or on the page, not both."
+    ]
+   ]
+  },
+  {
+   "id": "planning.scored-advocates",
+   "component": "planning",
+   "name": "Scored plan advocates",
+   "summary": "Several advocate agents attack the plan and score it before a human sees it.",
+   "prerequisites": [
+    "planning.decisions-first-artifact"
+   ],
+   "depends_on": [
+    "orchestration_model.caps"
+   ],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "A plan is cheap to produce and expensive to get wrong. One way to protect your attention is to have the plan attacked by other agents before you see it. These attackers are called **advocates**: each one argues from a single concern, such as security, correctness or runtime efficiency, and tries to break the plan.\n\nThe mechanics are simple. Each advocate reads the plan and the task spec, and returns a verdict with a score and a one-line reason. If the combined score is below a threshold, the planner revises and the advocates run again. After two or three rounds the loop stops, escalates once to a stronger model, and then tells you. Agents can loop dozens of times and burn tokens, so the cap is non-negotiable.\n\nTwo choices matter most. First, run the advocates on a different model family than the planner (a 'third side'), because a model tends to approve its own reasoning. Second, show the advocate only the spec and the plan, not the planner's reasoning, so it judges the artifact instead of being persuaded by it.\n\nAdvanced point: the evidence is mixed on one tuned reviewer versus many lenses. Several lenses catch different things, but switching reviewers between rounds makes them reword old findings as new ones. Decide by your own data, and treat vendor numbers as directional.",
+   "diagram": {
+    "title": "Advocates attack the plan before a human sees it",
+    "nodes": [
+     {
+      "id": "p",
+      "label": "Planner drafts plan",
+      "kind": "step"
+     },
+     {
+      "id": "a1",
+      "label": "Security advocate",
+      "kind": "actor"
+     },
+     {
+      "id": "a2",
+      "label": "Correctness advocate",
+      "kind": "actor"
+     },
+     {
+      "id": "a3",
+      "label": "Efficiency advocate",
+      "kind": "actor"
+     },
+     {
+      "id": "s",
+      "label": "Score at or above threshold?",
+      "kind": "gate"
+     },
+     {
+      "id": "cap",
+      "label": "Round cap 2 to 3, then escalate once",
+      "kind": "gate"
+     },
+     {
+      "id": "h",
+      "label": "Human sees plan and scores",
+      "kind": "actor"
+     },
+     {
+      "id": "log",
+      "label": "Findings with ids",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "p",
+      "a1"
+     ],
+     [
+      "p",
+      "a2"
+     ],
+     [
+      "p",
+      "a3"
+     ],
+     [
+      "a1",
+      "s"
+     ],
+     [
+      "a2",
+      "s"
+     ],
+     [
+      "a3",
+      "s"
+     ],
+     [
+      "a1",
+      "log"
+     ],
+     [
+      "s",
+      "h",
+      "pass"
+     ],
+     [
+      "s",
+      "p",
+      "revise"
+     ],
+     [
+      "s",
+      "cap",
+      "below threshold"
+     ],
+     [
+      "cap",
+      "h",
+      "stop and tell"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode self-review",
+     "what": "The same model re-reads its own plan in plan mode or in a 'now critique it' follow-up before you approve.",
+     "pros": [
+      "Free and instant",
+      "No extra tooling"
+     ],
+     "cons": [
+      "Models praise their own work",
+      "Shared blind spots with the planner"
+     ],
+     "fits_when": "Small plans where a miss is cheap.",
+     "recommended": false,
+     "thin_evidence": true,
+     "against": [
+      {
+       "claim": "Same-family review is inflated and agents claim reviews they never did.",
+       "source": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+      }
+     ]
+    },
+    {
+     "name": "Decisions-tab artifact, human is the reviewer",
+     "what": "You are the only critic: you read the cards, push back through comments, and the agent revises. No pre-human attack; architecture refactors are deferred to the review stage ('make it work, refactor at review').",
+     "pros": [
+      "No extra tokens",
+      "Your judgement stays central"
+     ],
+     "cons": [
+      "All the load is on your attention",
+      "Weak plans reach you at full cost"
+     ],
+     "fits_when": "One or two plans a day and you enjoy deciding.",
+     "recommended": false
+    },
+    {
+     "name": "Published review checklist as the rubric",
+     "what": "Feed a written review checklist (areas to attack, completion checks, a simpler-baseline question, per-outcome verifier rules) to the advocates as their rubric, instead of letting each invent its own. The rubric is a list, not a runner.",
+     "pros": [
+      "Ready-made review dimensions",
+      "Forces a simpler alternative to be compared",
+      "Scores are comparable between runs"
+     ],
+     "cons": [
+      "A long list can bury the one finding that matters",
+      "Needs tuning to the plan type"
+     ],
+     "fits_when": "The plan is for an agent or tool you are about to build and scores must be comparable.",
+     "recommended": false
+    },
+    {
+     "name": "Cross-family scored advocates",
+     "what": "Fan out three advocates (security, correctness, efficiency; add domain ones later) on a model family other than the planner's, reusing your code-review tooling on plans instead of diffs. Each returns a binary verdict, a 0 to 10 score and a one-line reason with a finding id. Pass at a majority and a score floor; cap at 2 or 3 rounds; escalate once; then stop and tell the human. Default to 'refuted' when unsure.",
+     "pros": [
+      "Cheap compared with a build (one run measured planning at $0.46 against $113.85 for the build)",
+      "Different family catches different faults",
+      "Wakes you only on a good plan"
+     ],
+     "cons": [
+      "Prompt tuning needed or findings are noise",
+      "Reviewer switches reword old findings",
+      "Added latency"
+     ],
+     "fits_when": "Plans are frequent and the cost of a wrong plan is a rebuilt feature.",
+     "recommended": true,
+     "against": [
+      {
+       "claim": "More agents split context and make conflicting decisions; multi-agent critics can add noise.",
+       "source": "https://cognition.com/blog/dont-build-multi-agents"
+      },
+      {
+       "claim": "Multi-agent systems lost ground on average in the Stanford study notes.",
+       "source": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
+      }
+     ]
+    },
+    {
+     "name": "Advocates on an architecture-diff plan",
+     "what": "Give the advocates the concise A/B/C/D diff against the architecture doc, not the full plan. Each advocate checks one thing: does the change touch only the listed topics, is each new write or call justified.",
+     "pros": [
+      "Smaller input, fewer tokens",
+      "Findings point at a topic"
+     ],
+     "cons": [
+      "Misses problems that are not in the diff",
+      "Needs an architecture doc"
+     ],
+     "fits_when": "Legacy repos with a maintained architecture doc.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Trial the cross-family option for one week: three advocates scoring the plan, a cap of two rounds, one escalation, and a ledger row per run (plan id, scores, findings that mattered, tokens). Keep any existing structural plan review and add the advocates as the adversarial one, using a written checklist as their rubric. Reason: Goossaert found same-family review inflated, and Anthropic's playbook separates generator from evaluator.",
+   "example": "A plan proposes storing uploaded files in the main database. Three advocates run on a second vendor's model. Security says fail: files are not virus-scanned and the plan gives no size limit. Efficiency says fail: blobs will bloat backups. Correctness passes. The planner revises to object storage with a size cap and a scan step, and round two passes 3 of 3 with scores 8, 7 and 8. Only then does the page show \"what I need from you\" to the reviewer. Had round three failed, the loop would stop, escalate once to a stronger model, and message the human with the three one-line reasons instead of continuing.",
+   "pitfalls": [
+    "No iteration cap, so two models debate until the budget is gone.",
+    "The advocate sees the planner's reasoning and is talked round.",
+    "Same model family as the planner, so no independent view.",
+    "Score without a threshold rule, or a threshold nobody calibrated.",
+    "Swapping reviewers between rounds and counting reworded findings as new."
+   ],
+   "current_state": "Most teams start with no second reviewer on a plan, or the same model re-reading its own plan. Check whether any second pair of eyes sees a plan before the human does, and which model wrote versus reviewed it. Collect five recent plans that later caused rework and note whether an advocate with a named lens would have caught each.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Advocate catch rate",
+     "what_it_tells": "Share of later-found flaws an advocate flagged",
+     "how_measured": "Count flaws found in review or after merge that the plan critique mentioned",
+     "baseline": "Not tracked",
+     "target": "Above 60% on calibration set"
+    },
+    {
+     "name": "Rounds and spend per plan",
+     "what_it_tells": "Whether the loop converges",
+     "how_measured": "Rounds used and token cost logged by the script",
+     "baseline": "Unbounded",
+     "target": "At most 3 rounds, cost under a fixed cap"
+    },
+    {
+     "name": "Human override rate",
+     "what_it_tells": "Advocate trust",
+     "how_measured": "Plans where the human reverses an advocate verdict",
+     "baseline": "Unknown",
+     "target": "Below 20%"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "One advocate prompt run by hand on a second model for risky plans only; paste the plan and ask for the three worst flaws."
+    },
+    {
+     "scope": "Small team",
+     "note": "A script runs two advocates and writes verdicts into the plan page. Cap and threshold are constants in the script."
+    },
+    {
+     "scope": "Org",
+     "note": "Advocate catalogue per domain with owners, calibration dataset of past human verdicts, cost dashboard per plan, and a router that picks which advocates apply by change type."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-agentic-planner (planner checklist, verifier rules)",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/tovli-agentic-planner"
+    },
+    {
+     "title": "Building effective agents (Anthropic)",
+     "ref": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+     "title": "The AI-native SDLC playbook (Anthropic)",
+     "ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+    }
+   ],
+   "why": "A plan reviewed by the model that wrote it passes too easily. Goossaert reports same-family review was inflated and agents claimed reviews they never did, and Anthropic's playbook separates generator and evaluator. A different family with a scored, capped rubric adds an independent attack for pennies against a rebuilt feature. Cognition and the Stanford notes warn that extra agents add noise, so keep the trial to one week and measure findings that mattered. A human-only review fits low-risk plans.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Separates generator and evaluator in its AI-native SDLC playbook.",
+     "url": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+    },
+    {
+     "who": "Emmanuel Goossaert",
+     "what": "Fresh context per stage and cross-family review after finding same-family review inflated.",
+     "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+    },
+    {
+     "who": "Anant Jain",
+     "what": "Review layers CI, bot, adversarial review, then human; caps retries.",
+     "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+    },
+    {
+     "who": "Anthropic research system",
+     "what": "LLM judge scores outputs against a rubric.",
+     "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+    }
+   ],
+   "combines": [
+    [
+     "Cross-family scored advocates",
+     "Published review checklist as the rubric",
+     "The checklist is what each advocate scores against."
+    ],
+    [
+     "Cross-family scored advocates",
+     "Advocates on an architecture-diff plan",
+     "Advocates attack the diff-form plan rather than prose."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode self-review",
+     "Cross-family scored advocates",
+     "Self-review is the baseline the advocates are meant to replace."
+    ]
+   ]
+  },
+  {
+   "id": "planning.parallel-decomposition",
+   "component": "planning",
+   "name": "Parallel decomposition",
+   "summary": "Planning splits work into small, independent lanes that become small PRs.",
+   "prerequisites": [
+    "planning.decisions-first-artifact"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "Planning decides how the work is cut, and the cut decides how much of it can run at the same time. The goal is small, independent **lanes**: pieces of work that do not edit the same files, can be built and checked alone, and each end in a small pull request a human can review in minutes.\n\nA lane is good when it has an owner (an agent or a session), a short brief, a list of files it may touch, its own check, and a clear 'done'. Lanes that must run in order are marked with `depends_on`; display order is not dependency.\n\nBe careful about how much you run in parallel. Evidence says a single agent often beats many, and the practical optimum for work that needs judgement is around two concurrent agents; four to five git worktrees is a ceiling, with one writer per worktree. Cap the judgement-heavy lanes, not the compute. An uncapped fan-out is expensive: one reported case burned a five-hour allocation in 18 minutes across 62 agents.\n\nAdvanced point: the main model does not decompose by itself. In one controlled benchmark it called the delegation tool zero times on greenfield work. Write the decomposition rule into the plan and into the lint, and ask the agent during planning how it will split the work.",
+   "diagram": {
+    "title": "One plan, independent lanes, small PRs",
+    "nodes": [
+     {
+      "id": "pl",
+      "label": "Approved plan with lane list",
+      "kind": "artifact"
+     },
+     {
+      "id": "lint",
+      "label": "Plan lint: lanes independent, under N files",
+      "kind": "gate"
+     },
+     {
+      "id": "l1",
+      "label": "Lane A in worktree 1",
+      "kind": "step"
+     },
+     {
+      "id": "l2",
+      "label": "Lane B in worktree 2",
+      "kind": "step"
+     },
+     {
+      "id": "l3",
+      "label": "Lane C waits on A",
+      "kind": "step"
+     },
+     {
+      "id": "orc",
+      "label": "Orchestrator verifies and merges",
+      "kind": "actor"
+     },
+     {
+      "id": "pr",
+      "label": "Small PRs",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "pl",
+      "lint"
+     ],
+     [
+      "lint",
+      "l1",
+      "pass"
+     ],
+     [
+      "lint",
+      "l2",
+      "pass"
+     ],
+     [
+      "l1",
+      "l3",
+      "depends_on"
+     ],
+     [
+      "l1",
+      "orc"
+     ],
+     [
+      "l2",
+      "orc"
+     ],
+     [
+      "l3",
+      "orc"
+     ],
+     [
+      "orc",
+      "pr"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode steps",
+     "what": "The agent writes an ordered step list in plan mode and executes it in one session, one step after another, with an optional sub-agent for a search.",
+     "pros": [
+      "Simple",
+      "No coordination bugs"
+     ],
+     "cons": [
+      "Slow on large work",
+      "Lane splitting depends on the lead's mood",
+      "No size limit per PR"
+     ],
+     "fits_when": "Work that fits one context window.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions-tab artifact with a Steps tab",
+     "what": "The page's Steps tab lists lanes with executor, model, brief file, depends_on, and a 2 to 5 item runnable check each. A launcher script starts one agent session per lane from it; a board shows state.",
+     "pros": [
+      "Visible state",
+      "Executor and model are pinned per lane"
+     ],
+     "cons": [
+      "Splitting still comes from the lead",
+      "No small-PR rule yet"
+     ],
+     "fits_when": "You already start agent sessions from a script or dashboard.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Explicit dependency graph with validated ids",
+     "what": "Steps carry a display sequence apart from a technical depends_on; a dependency graph is drawn from depends_on and a validator rejects cycles and unknown step ids. Guidance for splitting a step is thin, so add your own size rule.",
+     "pros": [
+      "Cycle and unknown-id checks come cheap",
+      "Pattern choice is explicit"
+     ],
+     "cons": [
+      "Does not bound the size of a lane",
+      "No executor, brief or worktree rule"
+     ],
+     "fits_when": "You want dependency integrity checks and a graph view.",
+     "recommended": false
+    },
+    {
+     "name": "Critic checks the split",
+     "what": "An adversarial reviewer on another model family reads the lane list and looks for overlapping write sets, hidden shared state and lanes that cannot be verified alone, and flags any lane over the size cap.",
+     "pros": [
+      "Catches overlap before it becomes a merge conflict",
+      "Cheap"
+     ],
+     "cons": [
+      "Only reads the plan, not the code's real import graph",
+      "Still a model's opinion"
+     ],
+     "fits_when": "Large or cross-cutting changes.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Lanes keyed to the architecture diff",
+     "what": "Each lane is one touched topic from the A/B/C/D diff against the architecture doc, with its own PR and a mock-first split where a backend contract can be stubbed so the frontend can be approved first. Plan lint enforces: independent, under N files, one writer per worktree, at most two concurrent judgement lanes.",
+     "pros": [
+      "Lane boundaries follow real boundaries",
+      "Small PRs by construction",
+      "Deterministic lint, not model judgement"
+     ],
+     "cons": [
+      "Needs the architecture doc current",
+      "Cross-cutting renames need a dependency board instead"
+     ],
+     "fits_when": "Most repos with a topic-level architecture description.",
+     "recommended": true,
+     "against": [
+      {
+       "claim": "Parallel agents with partial context make conflicting decisions; prefer a single thread unless lanes are independent.",
+       "source": "https://cognition.com/blog/dont-build-multi-agents"
+      },
+      {
+       "claim": "Independent agents amplified errors much more than a centralised design in the cited study.",
+       "source": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Cut lanes along architecture-diff topics and enforce the cut in the plan lint, not in the lead's head: each lane lists files, depends_on and a check, and stays under a file cap you set (start with 8). Reuse an existing board for state. Cap concurrent judgement lanes at two, use worktrees (at most one writer each), and lint for dependency cycles and unknown ids. Reason: Anthropic's research system found decomposition works only with explicit instructions, and Cognition warns parallel agents drift without shared context.",
+   "example": "Ticket: add a \"project archive\" feature. The plan has four steps. Step 1, agree the API contract as a mock (30 lines of schema). Step 2, backend endpoint, depends on 1. Step 3, frontend button and list filter, depends on 1 and runs against the mock. Step 4, end-to-end test, depends on 2 and 3. A validator confirms there is no cycle. Steps 2 and 3 run at once in two worktrees, each with a brief that names the plan file, the allowed paths and the check command. Each opens a PR of about 150 lines. Step 4 starts only after both merge. A reviewer sees four small PRs in order, not one 1,200-line diff.",
+   "pitfalls": [
+    "Lanes that share a file and conflict at merge time.",
+    "Fan-out with no cap: many agents, little progress, a large bill.",
+    "A lane too big to review, so the 'small PR' promise is lost.",
+    "Free-talking agents instead of an explicit graph.",
+    "Assuming the model will decompose without being told."
+   ],
+   "current_state": "Most teams start with one agent working through a step list in one session, or a lead that splits work by feel. Look at the last ten large PRs. Record lines changed, number of files touched in unrelated areas, and whether the work could have been split. Note how many agents ran at once and whether any lane conflicted.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Median PR size",
+     "what_it_tells": "Whether lanes are small enough to review",
+     "how_measured": "Lines changed per merged PR",
+     "baseline": "Often several hundred lines or more",
+     "target": "Under 300 lines"
+    },
+    {
+     "name": "Lane conflict rate",
+     "what_it_tells": "Whether splits were truly independent",
+     "how_measured": "Merge conflicts between lanes of one plan",
+     "baseline": "Unknown",
+     "target": "Near zero"
+    },
+    {
+     "name": "Fan-out cost per plan",
+     "what_it_tells": "Spend discipline",
+     "how_measured": "Tokens or dollars per plan, from run logs",
+     "baseline": "Uncapped",
+     "target": "Under the per-run cap"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Two or three git worktrees on your laptop, one agent each, you as orchestrator. Stop at about four."
+    },
+    {
+     "scope": "Small team",
+     "note": "Lane briefs generated from the plan file; each lane opens its own PR; a shared dependency list for renames."
+    },
+    {
+     "scope": "Org",
+     "note": "Orchestrator service with queue and concurrency limits, per-lane cost caps, merge queue, and agent roster owned by a platform team."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan methodology (sequence against depends_on) and plan_tool.py",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/tovli-plan"
+    },
+    {
+     "title": "Building effective agents (Anthropic): orchestrator-workers",
+     "ref": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan methodology",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    }
+   ],
+   "why": "Parallel work pays only when lanes are independent, and independence is a property a script can check. Anthropic reports multi-agent gains on breadth tasks with explicit lane instructions, while Cognition argues that parallel agents working from partial context make conflicting choices. Simon Willison runs parallel agents in separate worktrees on small tasks. So keep the cut in a linter: independence, size cap and one writer per worktree. A single agent fits tightly coupled changes.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Lead agent decomposes research into subagent lanes with explicit instructions.",
+     "url": "https://www.anthropic.com/engineering/multi-agent-research-system"
+    },
+    {
+     "who": "Cursor",
+     "what": "Planners create tasks and workers run them in parallel at scale.",
+     "url": "https://cursor.com/blog/scaling-agents"
+    },
+    {
+     "who": "Simon Willison",
+     "what": "Runs several coding agents in parallel in separate worktrees.",
+     "url": "https://simonwillison.net/2025/Oct/5/parallel-coding-agents/"
+    },
+    {
+     "who": "OpenAI",
+     "what": "Harness team boots an app per worktree so agents run side by side.",
+     "url": "https://openai.com/index/harness-engineering/"
+    }
+   ],
+   "combines": [
+    [
+     "Lanes keyed to the architecture diff",
+     "Explicit dependency graph with validated ids",
+     "Lanes come from the diff topics; the graph and its checks keep them honest."
+    ],
+    [
+     "Lanes keyed to the architecture diff",
+     "Critic checks the split",
+     "A critic reads the split before lanes launch."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode steps",
+     "Lanes keyed to the architecture diff",
+     "Free-form steps and linted lanes are two ways to cut the work."
+    ]
+   ],
+   "compares": [
+    "https://www.anthropic.com/engineering/multi-agent-research-system",
+    "https://cognition.com/blog/dont-build-multi-agents"
+   ]
+  },
+  {
+   "id": "planning.recommendation-vs-decision",
+   "component": "planning",
+   "name": "Recommendation vs decision",
+   "summary": "The agent's recommended option is kept apart from the human's decision; an unanswered default counts only under a consent rule written down once.",
+   "prerequisites": [
+    "planning.decisions-first-artifact"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "An agent's **recommendation** is advice. A human's **decision** is a commitment. They must be stored in different places, or the plan will quietly record 'the agent chose it' as 'we chose it'.\n\nEvery decision card therefore carries at least two fields: the recommended option (set by the agent) and the selected option (set only by you, with who and when). The page shows them with different marks, for example a dashed outline for 'recommended' and a solid fill for 'recorded'. A note without a pick is feedback, not acceptance.\n\nSmall calls need a rule too. Asking about every detail wastes your time, so some choices go ahead on a **default**. The rule is: a default stays 'proposed' until someone accepts it, and 'accepted by silence' counts only under a **consent rule** written down once ('plan approval accepts untouched defaults'). Choices that touch access, data, spend or anything irreversible or outward-facing can never be defaults; they always need a recorded answer.\n\nAdvanced point: a validator should enforce this in code. Settled with no selection is an error. A selected option that does not exist is an error. Treat the rest as warnings only if you accept that warnings get ignored.",
+   "diagram": {
+    "title": "Advice and decision live in separate fields",
+    "nodes": [
+     {
+      "id": "ag",
+      "label": "Agent",
+      "kind": "actor"
+     },
+     {
+      "id": "rec",
+      "label": "recommended option",
+      "kind": "artifact"
+     },
+     {
+      "id": "hu",
+      "label": "You",
+      "kind": "actor"
+     },
+     {
+      "id": "sel",
+      "label": "selected option plus who and when",
+      "kind": "artifact"
+     },
+     {
+      "id": "gate",
+      "label": "Needs access, data, spend or irreversible?",
+      "kind": "gate"
+     },
+     {
+      "id": "def",
+      "label": "Default, accepted at plan approval",
+      "kind": "store"
+     },
+     {
+      "id": "lint",
+      "label": "Validator: settled needs a selection",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "ag",
+      "rec",
+      "proposes"
+     ],
+     [
+      "hu",
+      "sel",
+      "decides"
+     ],
+     [
+      "rec",
+      "gate"
+     ],
+     [
+      "gate",
+      "sel",
+      "yes: must be answered"
+     ],
+     [
+      "gate",
+      "def",
+      "no: consent rule"
+     ],
+     [
+      "sel",
+      "lint"
+     ],
+     [
+      "def",
+      "lint"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode approve",
+     "what": "You approve the whole plan with one button. The agent's picks become the plan; nothing records which picks you actually looked at.",
+     "pros": [
+      "Fast",
+      "Nothing to learn"
+     ],
+     "cons": [
+      "Recommendation and decision are one thing",
+      "No record of consent",
+      "Everything is an implicit default"
+     ],
+     "fits_when": "Low-risk, reversible work.",
+     "recommended": false
+    },
+    {
+     "name": "Decisions-tab artifact plus a written consent rule",
+     "what": "Cards carry `recommended` and `answer` as separate fields. A settled card without a choice and its `at` and `by` is an error in the plan validator. Unanswered defaults sync into the plan's Decisions section as 'default kept'. The consent rule, 'plan approval accepts untouched defaults; items that touch access, data or spend can never be defaults', is written once in the plan template and the bullet is relabelled 'default, not answered (accepted at plan approval)'.",
+     "pros": [
+      "Already in the flow",
+      "Hard rule for risky items",
+      "One sentence of policy"
+     ],
+     "cons": [
+      "'Default kept' reads like a decision",
+      "Rule lives in prose, not in the data"
+     ],
+     "fits_when": "You already use a decisions page.",
+     "recommended": true
+    },
+    {
+     "name": "Decision-state model with a validator",
+     "what": "Keep the recommendation and the recorded decision as separate fields, with states for questions (open, settled, deferred, superseded) and for defaults (proposed, implicitly accepted, explicitly accepted, overridden), and a validator that refuses settled without a choice. The page labels the pick as not yet a decision.",
+     "pros": [
+      "Clear states for the idea",
+      "Validator catches settled-without-choice",
+      "Visual separation of recommended and recorded"
+     ],
+     "cons": [
+      "Validator warnings go unread",
+      "States add ceremony to small plans"
+     ],
+     "fits_when": "You want a ready model for decision states.",
+     "recommended": false
+    },
+    {
+     "name": "Third-party critique as a third voice",
+     "what": "The cross-family advocates (see planning.scored-advocates) add their verdict as advice on the card, labelled 'critique', never writing to the selected field. The human sees agent pick, critic verdict and their own pick as three separate things.",
+     "pros": [
+      "Surfaces disagreement between pick and critic",
+      "Keeps the human in charge"
+     ],
+     "cons": [
+      "Three voices on a card can overwhelm",
+      "Needs the advocate step"
+     ],
+     "fits_when": "High-stakes cards only.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions only on diff items",
+     "what": "In the architecture-diff plan, only items that change a topic get a decision card. Unchanged topics are listed as 'not touched' and need no answer, which keeps the number of defaults small.",
+     "pros": [
+      "Fewer cards, fewer silent defaults",
+      "Clear blast radius"
+     ],
+     "cons": [
+      "Does not solve the pick-versus-decision split by itself"
+     ],
+     "fits_when": "As a way to keep the card count low.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Keep two separate fields on each card (recommended and answer) and a hard rule that items touching access, data or spend can never default. Adopt decision-record statuses (proposed, accepted, superseded) for defaults, relabel 'default kept' to 'default, not answered (accepted at plan approval)', and write the consent rule once at the top of the plan template. Make the three visual marks (recommended, recorded, draft-selected) explicit. Run the validator in error mode for settled-without-choice. Reason: an architecture decision record only counts once its status says it was accepted, and a default nobody answered is not a decision.",
+   "example": "Card: *Which queue for background export?* The agent recommends B, a hosted queue. The reviewer is busy and does not answer. A second card, *Log level for the new job*, is a default (info). At approval the page lists: Decision 1 **open** (blocks approval), Decision 2 **default, not answered, accepted at plan approval under the written rule**. The reviewer answers Decision 1 with A, a database table, and adds a note, \"no new infrastructure this quarter\". History now reads: \"D1 selected A by reviewer at 10:42, recommendation was B.\" Six weeks later, when someone asks why there is no hosted queue, the record answers it in one line.",
+   "pitfalls": [
+    "Copying the recommendation into the selected field when a plan is approved in bulk.",
+    "A consent rule that exists only in your head.",
+    "Letting access, data or spend items fall back to defaults.",
+    "Treating a comment as an answer.",
+    "Validator warnings nobody reads."
+   ],
+   "current_state": "Most teams start with the agent's picks becoming the plan on approval, with no record of which picks a person looked at. Sample ten approved plans. For each, mark which decisions a person explicitly chose, which were only recommended, and whether the record says who decided. Note any case where later rework came from an unreviewed recommendation.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Decisions with a named chooser",
+     "what_it_tells": "Whether decisions are really human",
+     "how_measured": "Settled cards with who and when divided by settled cards",
+     "baseline": "Unknown, often near 0 in chat plans",
+     "target": "100%"
+    },
+    {
+     "name": "Defaults accepted without rule",
+     "what_it_tells": "Silent acceptance",
+     "how_measured": "Validator count of implicit acceptances lacking a rule",
+     "baseline": "Not tracked",
+     "target": "0"
+    },
+    {
+     "name": "Reversals after build",
+     "what_it_tells": "Whether choices were understood",
+     "how_measured": "Settled decisions changed after build started",
+     "baseline": "Not tracked",
+     "target": "Falling"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Two columns in your plan file: Recommended and Chosen. Never fill Chosen from the agent."
+    },
+    {
+     "scope": "Small team",
+     "note": "Answer plus name and time on every card, a written default rule in the template, and a strict validator in CI."
+    },
+    {
+     "scope": "Org",
+     "note": "Protected-category list owned by security, audit trail retained with the ticket, and default acceptance disallowed for regulated changes."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan SKILL.md (invariants) and plan.schema.json (decision and default states)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/SKILL.md"
+    },
+    {
+     "title": "Tovli-skills, plan schema (decision and default states)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/plan.schema.json"
+    },
+    {
+     "title": "Tovli-skills, plan validator",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/scripts/plan_tool.py"
+    }
+   ],
+   "why": "The failure to prevent is a recommendation read as a decision. Nygard's ADR format gives every record a status such as proposed or accepted, and MADR keeps that status and the decision-makers in the file. Joe Paravisini grants autonomy per class of work and Varun Bhanot gates only blast-radius changes, which is the consent rule in another form: say once which gates are automatic. If your plan page already separates the fields, writing the rule and adding the labels closes the gap.",
+   "who_does_it": [
+    {
+     "who": "Michael Nygard / ADR practice",
+     "what": "Architecture decisions are records with a status and consequences.",
+     "url": "https://www.cognitect.com/blog/2011/11/15/documenting-architecture-decisions"
+    },
+    {
+     "who": "MADR",
+     "what": "Markdown decision record template with status and decision-makers.",
+     "url": "https://adr.github.io/madr/"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Graduated autonomy per work class, revocable.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    },
+    {
+     "who": "Factory.ai",
+     "what": "Spec Mode requires explicit approval before the agent acts.",
+     "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+    }
+   ],
+   "combines": [
+    [
+     "Decisions-tab artifact plus a written consent rule",
+     "Decision-state model with a validator",
+     "The rule says what may default; the model labels what did."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode approve",
+     "Decisions-tab artifact plus a written consent rule",
+     "Approval is one chat reply or per-card choices with a recorded state."
+    ]
+   ]
+  },
+  {
+   "id": "planning.versioned-answers",
+   "component": "planning",
+   "name": "Versioned answers",
+   "summary": "Answers given on the plan page are drafts tied to a plan version and reconciled by stable ids; a free-text answer becomes a new option.",
+   "prerequisites": [
+    "planning.recommendation-vs-decision"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "Answers you give on a plan page are not final the moment you click. The agent may have changed the plan since you opened it, or you may have answered in two places. If an old answer is applied to a newer plan, you silently overwrite a newer decision.\n\nThe fix has three parts. First, give every plan a **version** and every question, option and step a **stable id**. Second, treat an answer as a **draft** that carries the plan id, the plan version and a status such as `draft_not_applied`. Third, when an answer reaches the agent, compare versions: if they match, apply; if they differ, reconcile by stable id and ask about conflicts. Never overwrite blindly.\n\nA free-text answer needs care. If you type something that is none of the options, it should become a new option with its own stable id, and then be selected. A note with no choice stays feedback.\n\nAdvanced point: changes to a settled decision should append a history event with the previous and new value, the cause and the affected ids. History is not a rewritten summary, so you can always see what the plan said last week.",
+   "diagram": {
+    "title": "A draft answer is checked against the plan version",
+    "nodes": [
+     {
+      "id": "pg",
+      "label": "Plan page v7",
+      "kind": "artifact"
+     },
+     {
+      "id": "y",
+      "label": "You answer",
+      "kind": "actor"
+     },
+     {
+      "id": "dr",
+      "label": "Draft: plan id, v7, draft_not_applied",
+      "kind": "artifact"
+     },
+     {
+      "id": "ag",
+      "label": "Agent opens plan.json",
+      "kind": "step"
+     },
+     {
+      "id": "v",
+      "label": "Version matches?",
+      "kind": "gate"
+     },
+     {
+      "id": "ap",
+      "label": "Apply by stable ids",
+      "kind": "step"
+     },
+     {
+      "id": "rc",
+      "label": "Reconcile and ask about conflicts",
+      "kind": "step"
+     },
+     {
+      "id": "h",
+      "label": "History event with old and new value",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "pg",
+      "y"
+     ],
+     [
+      "y",
+      "dr"
+     ],
+     [
+      "dr",
+      "ag"
+     ],
+     [
+      "ag",
+      "v"
+     ],
+     [
+      "v",
+      "ap",
+      "same"
+     ],
+     [
+      "v",
+      "rc",
+      "moved"
+     ],
+     [
+      "ap",
+      "h"
+     ],
+     [
+      "rc",
+      "h"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode chat answers",
+     "what": "You reply in the conversation. The conversation is the record and the latest message wins.",
+     "pros": [
+      "No tooling",
+      "Natural"
+     ],
+     "cons": [
+      "No version, no ids",
+      "A late answer to an old question is applied silently",
+      "History is scattered through the transcript"
+     ],
+     "fits_when": "One short session.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions-tab artifact with a live database",
+     "what": "The page writes answers into a shared store as they are tapped; an apply step reads them back and a sync step writes the plan's Decisions. Letters, `A+C` hybrids and notes are supported. A typical setup has no plan-version check in the apply step and no custom-answer option.",
+     "pros": [
+      "Live, no copy and paste",
+      "Works across devices"
+     ],
+     "cons": [
+      "A page edited after you opened it can receive stale answers",
+      "No custom answer as an option"
+     ],
+     "fits_when": "You use the page daily and the plan rarely changes mid-answer.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Versioned answer protocol (plan version, stable ids, custom option)",
+     "what": "Each exported answer carries the plan id and plan version and only edited items; drafts persist keyed by id and version. On return the agent checks ids and version, reconciles by stable ids, turns free text into a new option with its own id, keeps the old value when a settled decision changes, and bumps the version only on a confirmed change.",
+     "pros": [
+      "Stops stale overwrite",
+      "Custom answers handled",
+      "Reversals keep their history"
+     ],
+     "cons": [
+      "Manual copy round trip",
+      "Version bumps depend on the agent's discipline"
+     ],
+     "fits_when": "Answers can come back after the plan has changed.",
+     "recommended": true
+    },
+    {
+     "name": "Critique findings with ids",
+     "what": "When advocates review plan v7 and again v8, each finding has a stable id and the reviewer is told the prior ids. A re-round must close or carry the ids instead of rewording old findings as new.",
+     "pros": [
+      "Avoids duplicate findings",
+      "Shows what changed between rounds"
+     ],
+     "cons": [
+      "Only versions critiques, not answers"
+     ],
+     "fits_when": "With cross-family advocates.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Stable ids on diff items",
+     "what": "In the architecture-diff plan each item has a stable id (D-3) rather than a position letter. The A/B/C/D lettering breaks the moment the list is reordered.",
+     "pros": [
+      "Cheap",
+      "Survives reordering"
+     ],
+     "cons": [
+      "Needs a convention",
+      "Does not carry a version"
+     ],
+     "fits_when": "As part of any list-style plan.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Keep the live store and add a version protocol on top: a `plan_version` on the page, stamped into every answer row and every 'copy answers' text; `apply` refuses or reconciles when the page version has moved; stable ids for options and steps; typing free text creates a `custom` option with its own id before it is selected. Add `previous_value` and `new_value` to history events for reversals. Reason: this is optimistic concurrency, the same fix HTTP uses with ETags to stop a stale write overwriting a newer one.",
+   "example": "The plan is at version 3. A reviewer opens the page and answers D2 with a typed sentence, \"keep both: nightly file for admins, link for users\". The page creates option D2-custom, selects it, and exports `{plan_id: \"export-csv\", plan_version: 3, status: \"draft_not_applied\", answers: [...]}`. Meanwhile the agent rewrote D4 and the plan is now version 4. The agent receives the export, sees 3 versus 4, merges by ids, finds that D2 was untouched by the rewrite, records the new option and choice, and asks only about D4 because the reviewer had also answered it. History logs both changes and the plan moves to version 5.",
+   "pitfalls": [
+    "Applying an answer to the wrong version because only letters were stored.",
+    "Letters as ids: reordering silently re-points an answer.",
+    "A custom answer that stays a note and never becomes an option.",
+    "Bumping the version on every typo, so every draft looks stale.",
+    "History rewritten as a summary."
+   ],
+   "current_state": "Most teams start with answers pasted into chat, the latest message winning, and no record of which plan version an answer was about. Find out how answers reach the agent today: chat paste, comments, a form. Note whether anything records which plan revision an answer was about, and recall any case where an answer was applied to a changed plan.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Stale-answer incidents",
+     "what_it_tells": "Whether version checks work",
+     "how_measured": "Answers applied to a newer plan, found in review of history",
+     "baseline": "Not tracked",
+     "target": "0"
+    },
+    {
+     "name": "Custom answers captured as options",
+     "what_it_tells": "Whether free text is structured",
+     "how_measured": "Custom answers with an option id divided by custom answers",
+     "baseline": "Not tracked",
+     "target": "100%"
+    },
+    {
+     "name": "Time to apply answers",
+     "what_it_tells": "Friction of the round trip",
+     "how_measured": "From export to plan updated",
+     "baseline": "Minutes to hours",
+     "target": "Under 5 minutes"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "One plan file, an 'answers' text block you paste back, and a version number in the first line."
+    },
+    {
+     "scope": "Small team",
+     "note": "Plan file in the repo, page exports answers with version stamp, one agent session applies them."
+    },
+    {
+     "scope": "Org",
+     "note": "Shared store with per-user access, optimistic locking on version, conflict queue for owners, history retained."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan SKILL.md (returning answers) and assets/plan-viewer.html (draft keys, export payload)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/SKILL.md"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan methodology",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    },
+    {
+     "title": "Tovli-skills, plan schema",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/plan.schema.json"
+    }
+   ],
+   "why": "An answer given against an old page must not silently overwrite a newer plan. HTTP solves the same problem with an ETag and If-Match: the write names the version it saw and is refused if the resource moved. Anthropic's long-running harness likewise relies on structured state files so a later session knows what changed. Stable ids and a custom-option id make reconciliation mechanical. For one person the risk is stale copy-answers; the cost is small.",
+   "who_does_it": [
+    {
+     "who": "HTTP caches and APIs",
+     "what": "ETag with If-Match gives optimistic concurrency so stale writes are refused.",
+     "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Long-running harness keeps structured state so each session sees what changed.",
+     "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "who": "Kubernetes enhancements",
+     "what": "Each proposal has a stable number and tracked status across revisions.",
+     "url": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Plan is an RFC pull request, so versions are commits.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    }
+   ],
+   "combines": [
+    [
+     "Decisions-tab artifact with a live database",
+     "Versioned answer protocol (plan version, stable ids, custom option)",
+     "The live database stays; the protocol adds version checks on apply."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode chat answers",
+     "Versioned answer protocol (plan version, stable ids, custom option)",
+     "Chat answers have no page version to stamp."
+    ]
+   ]
+  },
+  {
+   "id": "planning.scope-ledger",
+   "component": "planning",
+   "name": "Scope ledger",
+   "summary": "In-scope, explicitly out of scope and not yet considered are separate states, and each out item carries a reason and a revisit trigger.",
+   "prerequisites": [
+    "spec.ticket-spec-file"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "Scope has three states, not two. A thing can be **in scope**, **explicitly out of scope**, or **not yet considered**. Most plans only list the first two, as 'goals' and 'non-goals', and an unconsidered idea looks the same as a rejected one. Later someone asks 'did we decide against that?' and nobody knows.\n\nA scope ledger keeps the three states apart. Each out-of-scope item carries a one-line **reason** and a **revisit trigger**: a condition that, when true, puts the item back on the table ('when a second user exists', 'when the page exceeds 2 seconds'). A trigger turns 'no' into 'not now, for this reason'.\n\nThe ledger is derived from the plan's records where possible. The 'Out this round' list is a view, not a second copy, so it cannot drift.\n\nAdvanced point: the 'not yet considered' list is where an adversarial reviewer earns its keep. Ask a critic to list what the plan does not mention (error paths, permissions, migrations, rollback) and turn each into in or out, so the unknown shrinks before the build instead of after it.",
+   "diagram": {
+    "title": "Three scope states and the exits between them",
+    "nodes": [
+     {
+      "id": "cand",
+      "label": "Candidate item",
+      "kind": "actor"
+     },
+     {
+      "id": "tri",
+      "label": "Considered?",
+      "kind": "gate"
+     },
+     {
+      "id": "nyc",
+      "label": "Not yet considered",
+      "kind": "store"
+     },
+     {
+      "id": "in",
+      "label": "In scope",
+      "kind": "store"
+     },
+     {
+      "id": "out",
+      "label": "Out of scope: reason plus revisit trigger",
+      "kind": "store"
+     },
+     {
+      "id": "trig",
+      "label": "Trigger fires",
+      "kind": "gate"
+     },
+     {
+      "id": "rev",
+      "label": "Re-decide card",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "cand",
+      "tri"
+     ],
+     [
+      "tri",
+      "nyc",
+      "no"
+     ],
+     [
+      "nyc",
+      "tri",
+      "critic review"
+     ],
+     [
+      "tri",
+      "in",
+      "yes: in"
+     ],
+     [
+      "tri",
+      "out",
+      "yes: out"
+     ],
+     [
+      "out",
+      "trig"
+     ],
+     [
+      "trig",
+      "rev",
+      "true"
+     ],
+     [
+      "rev",
+      "in"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode non-goals paragraph",
+     "what": "The plan ends with a 'Non-goals' paragraph in prose.",
+     "pros": [
+      "Zero effort"
+     ],
+     "cons": [
+      "No reasons, no triggers",
+      "Unconsidered items invisible",
+      "Nobody revisits it"
+     ],
+     "fits_when": "Throw-away work.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions-tab artifact with `out` strings",
+     "what": "The page has an `out` list of plain strings shown on the page. Items have no reason and no revisit trigger, and there is no 'not considered' list. A `touches` scope-check can exist at build time.",
+     "pros": [
+      "Already visible on the page",
+      "Simple"
+     ],
+     "cons": [
+      "No reason or trigger",
+      "One flat list"
+     ],
+     "fits_when": "Small plans.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Structured out-of-scope ledger (reason, revisit trigger)",
+     "what": "Each out-of-scope item is a record with a description, a reason and a revisit condition, and 'not considered yet' is a different state from 'explicitly out'. The page derives its Needs you, Settled and Out this round views from the records and never stores them twice.",
+     "pros": [
+      "Reason and trigger are structured",
+      "Derived views avoid double entry",
+      "The two states are kept apart"
+     ],
+     "cons": [
+      "A 'not considered' list is a rule, not a field",
+      "Revisit triggers can be prose nobody checks"
+     ],
+     "fits_when": "You want a field model for scope that a script can scan.",
+     "recommended": true
+    },
+    {
+     "name": "Critic fills the unknowns",
+     "what": "A third-party advocate reads the plan and the architecture doc and lists everything the plan does not address. Each item gets a human in, out or later, so 'not considered' is emptied before the build.",
+     "pros": [
+      "Finds omissions humans miss",
+      "Cheap"
+     ],
+     "cons": [
+      "Noise if the brief is vague",
+      "Needs an owner for the ledger"
+     ],
+     "fits_when": "Medium and large plans.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Scope is the architecture diff",
+     "what": "In the diff-of-architecture plan, in scope equals the topics listed as changing, and out of scope equals every other topic named 'not touched'. The rest is unconsidered by definition.",
+     "pros": [
+      "Boundary is visible against the architecture doc",
+      "Short"
+     ],
+     "cons": [
+      "No reasons or triggers",
+      "Works only with an architecture doc"
+     ],
+     "fits_when": "Legacy repos.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Change the plan page's `out` list from strings to `{text, reason, revisit_when}`, add a separate short 'Not yet considered' list, and show both on the plan page. Run a critic pass that proposes unconsidered items. Have a weekly job scan `revisit_when` triggers that are checkable (a date, a count, a ticket state) and raise a card when one fires. Reason: Basecamp's pitch names rabbit holes and no-gos, and Rust RFCs keep unresolved questions apart from rejected alternatives, because 'out' and 'not yet thought about' need different follow-up.",
+   "example": "A plan for an export feature lists in scope: CSV, streaming, link by email. Out of scope, each with reason and trigger: *Excel format*, reason: extra dependency, revisit when two customers ask; *Scheduled exports*, reason: needs the job scheduler that is not ready, revisit when the scheduler ships; *Per-column selection*, reason: no clear user need. Not yet considered: *time zones in date columns*, flagged by the critique. In review, the diff includes a column picker. The reviewer finds it under Out and asks why it is back. The author reopens the decision on its own card instead of sneaking it in. Time zones become a new card the same day.",
+   "pitfalls": [
+    "Out-of-scope items with no reason, which get re-argued every time.",
+    "Revisit triggers that nobody can check.",
+    "Treating 'not considered' as 'out'.",
+    "Storing the same scope list in two places so they drift.",
+    "A ledger that grows and is never pruned."
+   ],
+   "current_state": "Most teams start with an 'out of scope' paragraph in prose, with no reasons and no revisit. Take five recent specs and look for any 'out of scope' text. For each, note whether it had a reason, whether it was ever revisited, and whether later PRs added items that sat there.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Out items with reason and trigger",
+     "what_it_tells": "Ledger quality",
+     "how_measured": "Count of out items with both fields divided by total out items",
+     "baseline": "Often 0%",
+     "target": "100%"
+    },
+    {
+     "name": "Unplanned scope in diffs",
+     "what_it_tells": "Drift",
+     "how_measured": "Reviewer-tagged changes not in plan or ledger per PR",
+     "baseline": "Not tracked",
+     "target": "Near zero"
+    },
+    {
+     "name": "Triggers acted on",
+     "what_it_tells": "Whether the ledger is alive",
+     "how_measured": "Out items reopened or closed when their trigger fired",
+     "baseline": "Not tracked",
+     "target": "Most fired triggers acted on"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Three headings in the spec file: In, Out (with reason), Unsure. Review them before merging."
+    },
+    {
+     "scope": "Small team",
+     "note": "Ledger in the plan data file; the page derives the out list; triggers are reviewed in a weekly planning slot."
+    },
+    {
+     "scope": "Org",
+     "note": "Ledger tied to the ticket, triggers linked to events in the tracker, and drift check automated in review tooling."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan plan.schema.json (out_this_round) and methodology.md (line 31)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/plan.schema.json"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan methodology",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    },
+    {
+     "title": "Exploring generative AI: spec-driven development tools (Martin Fowler)",
+     "ref": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+    }
+   ],
+   "why": "Saying what is out of scope with a reason, and keeping 'not considered yet' separate, stops scope from being re-argued later. Shape Up pitches list no-gos and rabbit holes, and the Rust RFC template separates alternatives rejected from unresolved questions. A revisit trigger that can be checked turns a note into a card. A plain list of strings is the common starting point. A critic pass fills the unknowns but its list needs a person's yes.",
+   "who_does_it": [
+    {
+     "who": "Basecamp (Shape Up)",
+     "what": "Pitches state rabbit holes and no-gos before betting.",
+     "url": "https://basecamp.com/shapeup/1.5-chapter-06"
+    },
+    {
+     "who": "Rust project",
+     "what": "RFC template separates drawbacks, alternatives and unresolved questions.",
+     "url": "https://github.com/rust-lang/rfcs/blob/master/0000-template.md"
+    },
+    {
+     "who": "Kubernetes",
+     "what": "Enhancement proposals state non-goals and graduation criteria.",
+     "url": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md"
+    },
+    {
+     "who": "Google",
+     "what": "Design docs have goals and non-goals sections.",
+     "url": "https://www.industrialempathy.com/posts/design-docs-at-google/"
+    }
+   ],
+   "combines": [
+    [
+     "Structured out-of-scope ledger (reason, revisit trigger)",
+     "Critic fills the unknowns",
+     "The critic proposes 'not yet considered' items for the ledger."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode non-goals paragraph",
+     "Structured out-of-scope ledger (reason, revisit trigger)",
+     "A free paragraph and structured records are two homes for the same list."
+    ]
+   ]
+  },
+  {
+   "id": "planning.commitment-vs-execution",
+   "component": "planning",
+   "name": "Commitment vs execution states",
+   "summary": "A step's commitment (proposed, approved) is tracked apart from its execution (built, merged, deployed, observed); a green PR is not shipped.",
+   "prerequisites": [
+    "planning.decisions-first-artifact"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "A plan step has two separate questions attached to it. The first is about **commitment**: has anyone agreed to do it? States: proposed, approved (or committed), cancelled. The second is about **execution**: how far has it got? States: not started, in progress, blocked, built, merged, deployed, observed.\n\nKeeping them apart prevents two common lies. One is starting work on a step nobody approved; the validator should warn when execution begins on a proposed step. The other is calling a step done when a pull request turned green. A green PR proves the tests passed on a branch, not that the change is in production or that anyone saw it work.\n\nSo give each step an execution ladder: **approved, built, merged, deployed, observed**. Each rung has its own evidence (a commit, a merge, a deploy id, a metric or a screenshot). The plan may say 'done' only at the rung that matters for that kind of project: for a tooling or library repo 'merged' is enough; for a deployed app, 'observed' is.\n\nAdvanced point: do not invent fields. An owner, a date or a 'done_when' that nobody provided stays blank rather than being guessed, and a status is recorded only with its evidence.",
+   "diagram": {
+    "title": "Commitment axis and execution ladder",
+    "nodes": [
+     {
+      "id": "pr",
+      "label": "Proposed",
+      "kind": "step"
+     },
+     {
+      "id": "ap",
+      "label": "Approved by you",
+      "kind": "gate"
+     },
+     {
+      "id": "ip",
+      "label": "In progress",
+      "kind": "step"
+     },
+     {
+      "id": "bu",
+      "label": "Built: checks green on HEAD",
+      "kind": "step"
+     },
+     {
+      "id": "me",
+      "label": "Merged",
+      "kind": "step"
+     },
+     {
+      "id": "de",
+      "label": "Deployed",
+      "kind": "step"
+     },
+     {
+      "id": "ob",
+      "label": "Observed working",
+      "kind": "gate"
+     },
+     {
+      "id": "ev",
+      "label": "Evidence per rung",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "pr",
+      "ap",
+      "you approve"
+     ],
+     [
+      "ap",
+      "ip"
+     ],
+     [
+      "ip",
+      "bu"
+     ],
+     [
+      "bu",
+      "me"
+     ],
+     [
+      "me",
+      "de"
+     ],
+     [
+      "de",
+      "ob"
+     ],
+     [
+      "bu",
+      "ev"
+     ],
+     [
+      "me",
+      "ev"
+     ],
+     [
+      "de",
+      "ev"
+     ],
+     [
+      "ob",
+      "ev"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode checklist",
+     "what": "The plan is a todo list with checkboxes the agent ticks.",
+     "pros": [
+      "Familiar",
+      "No setup"
+     ],
+     "cons": [
+      "One axis: 'approved' and 'done' mean the same box",
+      "Ticked on a green test run"
+     ],
+     "fits_when": "Short work done in one sitting.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions-tab artifact steps with status",
+     "what": "Steps carry status and runnable checks; the task gate pins the checks to HEAD so a result belongs to a specific commit. Plan approval moves the tracker issue to In Progress and merge moves it to Done. There is no separate commitment state per step and no deployed or observed rung.",
+     "pros": [
+      "Check results tied to a commit",
+      "Tracker state mirrors the plan"
+     ],
+     "cons": [
+      "Merged is treated as done even for deployed apps",
+      "No per-step approval"
+     ],
+     "fits_when": "Tooling and library repos.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Two-axis status model with done_when and evidence",
+     "what": "Each step has a commitment status (proposed, committed, cancelled) and an execution status (not started, in progress, blocked, done), plus a done_when condition and evidence links. The validator warns when work starts on a proposed step or a step is done without done_when. Shipping is judged on approved, built, merged, deployed and observed, never on a green PR alone.",
+     "pros": [
+      "Two axes and the ladder are explicit",
+      "Evidence fields exist",
+      "Catches work started without approval"
+     ],
+     "cons": [
+      "done_when is prose and nothing runs it",
+      "Warnings, not errors, by default"
+     ],
+     "fits_when": "You want the model as stated before tying it to diagrams.",
+     "recommended": false
+    },
+    {
+     "name": "Verifier checks the claim",
+     "what": "A separate verifier agent (a different model family) sees only the step's spec and the evidence and returns pass or fail with a one-line reason. 'Done' is the verifier's verdict, not the builder's claim.",
+     "pros": [
+      "Independent of the builder",
+      "Catches overclaiming"
+     ],
+     "cons": [
+      "Costs tokens per step",
+      "Needs evidence to look at"
+     ],
+     "fits_when": "Steps where a wrong 'done' is expensive.",
+     "recommended": false
+    },
+    {
+     "name": "Two axes against the architecture diff",
+     "what": "The two axes plus the ladder, with the last rung checked by comparing the redrawn after-diagram against the plan's (see planning.before-after-diagrams). Merged and conforming is 'built right'; observed is 'works'.",
+     "pros": [
+      "Ties execution to the plan's picture",
+      "Catches extra changes"
+     ],
+     "cons": [
+      "Needs diagrams",
+      "More ceremony"
+     ],
+     "fits_when": "Deployed apps with architecture docs.",
+     "recommended": true
+    }
+   ],
+   "recommendation": "Add a commitment axis (proposed, approved) next to execution on each step, and extend execution to the ladder approved, built, merged, deployed, observed. Choose the terminal rung per project (merged for tooling, observed for deployed apps) and let the plan lint check that the plan's 'done' matches that rung. Warn when work starts on an unapproved step. Keep the task gate's HEAD pinning as the evidence for 'built'. Reason: a green merge is not proof the outcome happened; Spotify ranks passing-but-wrong as the worst result, and Kubernetes proposals track status separately from the work.",
+   "example": "A plan has three steps. Step 1, add the export job: committed, merged, deployed, observed (a dashboard link shows 40 exports in the first day). Step 2, email the link: committed, merged, not deployed; it waits on a release freeze. Step 3, add an admin page: **proposed**, and the validator warns because a branch for it already exists. The weekly report prints: 'Shipped: step 1. Merged, not shipped: step 2. Not approved but started: step 3.' The reviewer asks the agent to pause step 3 until a decision is recorded, and nobody mistakes the green PR on step 2 for a launched feature.",
+   "pitfalls": [
+    "Calling a green PR 'shipped'.",
+    "One status field carrying both commitment and execution.",
+    "Starting work on a proposed step because the agent was keen.",
+    "Inventing an owner or date to fill a field.",
+    "Closing at 'merged' for a deployed app."
+   ],
+   "current_state": "Most teams start with a checklist where approved, merged and done are the same tick. Pick five 'done' items from the last month. For each, check whether it was merged, deployed and seen working, and note how you know. Count how often work began before approval.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Done without evidence",
+     "what_it_tells": "False completion",
+     "how_measured": "Steps marked done with no deploy or observation link",
+     "baseline": "Often high, untracked",
+     "target": "0"
+    },
+    {
+     "name": "Work on proposed steps",
+     "what_it_tells": "Process discipline",
+     "how_measured": "Branches or PRs against steps not approved",
+     "baseline": "Not tracked",
+     "target": "Near zero"
+    },
+    {
+     "name": "Merge-to-observed lag",
+     "what_it_tells": "How long shipped differs from merged",
+     "how_measured": "Median time between merge and observation evidence",
+     "baseline": "Unknown",
+     "target": "Falling, with an agreed ceiling"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Two words per step in your plan file: Approved or Proposed, and a rung name. Update the rung at merge and at deploy."
+    },
+    {
+     "scope": "Small team",
+     "note": "Two pills per step, evidence links in the PR template, weekly report from the data file."
+    },
+    {
+     "scope": "Org",
+     "note": "Status synced to the tracker and release system; deploy ids and dashboards linked automatically; audit export per quarter."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan methodology.md (lines 32 and 104-106) and plan_tool.py (step checks)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    },
+    {
+     "title": "Tovli-skills, plan schema (phases, commitment_status)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/plan.schema.json"
+    },
+    {
+     "title": "Tovli-skills, plan validator",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/scripts/plan_tool.py"
+    }
+   ],
+   "why": "Whether to do a step and whether it has been done are different facts, and a merged PR is not an observed outcome. Kubernetes enhancements carry a lifecycle status (provisional, implementable, implemented) apart from the code, and Spotify ranks a passing-but-wrong PR as the worst failure. Augment's factory tracks requirements, ticket, PR and prod as separate states. For tooling, merged is enough; for deployed apps, observed is the honest end. Goossaert adds that agents claim work they did not do, so a verifier must check. Golds: plan inside the loop, not only before it. When the repository contradicts the ticket, the factory should update the plan or ask a human instead of quietly guessing.",
+   "who_does_it": [
+    {
+     "who": "Kubernetes enhancements",
+     "what": "Lifecycle statuses and graduation criteria separate approval from delivery.",
+     "url": "https://github.com/kubernetes/enhancements/blob/master/keps/README.md"
+    },
+    {
+     "who": "Spotify",
+     "what": "Ranks failure modes: no PR, failing PR, passing-but-wrong PR.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "Augment",
+     "what": "Four states Requirements, Ticket, PR, Prod across Linear and GitHub.",
+     "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+    },
+    {
+     "who": "Emmanuel Goossaert",
+     "what": "Agents claimed reviews they never did; only mechanical checks are trusted.",
+     "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+    },
+    {
+     "who": "Adam Golds' team",
+     "what": "Keeps planning inside the loop: a clear outcome, boundaries and expected evidence first, then the factory updates the plan or asks a human when the repo contradicts the ticket.",
+     "url": "https://x.com/AdamGolds/status/2127724072268087551"
+    }
+   ],
+   "combines": [
+    [
+     "Two axes against the architecture diff",
+     "Verifier checks the claim",
+     "The verifier is who confirms the rung is really reached."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode checklist",
+     "Two axes against the architecture diff",
+     "A flat checklist cannot express approved-but-not-built."
+    ]
+   ]
+  },
+  {
+   "id": "planning.before-after-diagrams",
+   "component": "planning",
+   "name": "Before and after diagrams",
+   "summary": "The plan draws the change as paired before and after diagrams with the same trigger, redrawn at review to check the build matches the plan.",
+   "prerequisites": [
+    "planning.decisions-first-artifact"
+   ],
+   "depends_on": [
+    "context.repo-docs-and-adrs"
+   ],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "A change is easiest to judge as a picture of 'before' next to a picture of 'after'. Words like 'we add a queue' leave room for doubt; two diagrams that start from the same trigger and end in different results do not.\n\nThe rule is: draw the change as a **pair**. Both diagrams show the same trigger, the same conditions and the same scope; only the behaviour changes. Highlight the nodes that differ. A single diagram is fine only for something that does not change.\n\nTwo moments matter. At **plan time**, draw the intended before and after from the architecture doc and the plan. At **review time**, redraw the after from the real diff and compare it with the plan's after. Any difference is either a plan update or a defect. This turns 'does it match the plan' from a feeling into a visual check.\n\nAdvanced point: label how well each claim is known: direct (seen in code), corroborated (two independent artifacts), inferred, or unknown. Never reconstruct the 'before' only from deleted lines; read the old file. Keep diagrams small (2 to 12 nodes) and add a text equivalent for accessibility.",
+   "diagram": {
+    "title": "Draw the pair at plan time, redraw the after at review",
+    "nodes": [
+     {
+      "id": "arch",
+      "label": "Architecture doc and plan",
+      "kind": "store"
+     },
+     {
+      "id": "pb",
+      "label": "Plan: before diagram",
+      "kind": "artifact"
+     },
+     {
+      "id": "pa",
+      "label": "Plan: after diagram",
+      "kind": "artifact"
+     },
+     {
+      "id": "bld",
+      "label": "Build",
+      "kind": "step"
+     },
+     {
+      "id": "diff",
+      "label": "Real diff",
+      "kind": "artifact"
+     },
+     {
+      "id": "ra",
+      "label": "Redrawn after diagram",
+      "kind": "artifact"
+     },
+     {
+      "id": "cmp",
+      "label": "Same as plan?",
+      "kind": "gate"
+     },
+     {
+      "id": "fix",
+      "label": "Update plan or fix code",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "arch",
+      "pb"
+     ],
+     [
+      "arch",
+      "pa"
+     ],
+     [
+      "pa",
+      "bld"
+     ],
+     [
+      "bld",
+      "diff"
+     ],
+     [
+      "diff",
+      "ra"
+     ],
+     [
+      "pa",
+      "cmp"
+     ],
+     [
+      "ra",
+      "cmp"
+     ],
+     [
+      "cmp",
+      "fix",
+      "differs"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode prose",
+     "what": "The plan describes the change in paragraphs; any diagram is an ASCII sketch if you ask for one.",
+     "pros": [
+      "Nothing to build"
+     ],
+     "cons": [
+      "Hard to compare with the result",
+      "Ambiguity survives to review"
+     ],
+     "fits_when": "Tiny changes.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Decisions-tab artifact with diagrams",
+     "what": "The page carries an optional `diagrams[]` (flow, dependency, architecture) rendered from nodes and edges, with a text equivalent and an automatic dependency graph from the steps. Many plan pages have no diagram section today.",
+     "pros": [
+      "Part of the page you already read",
+      "Machine-readable nodes allow diffing"
+     ],
+     "cons": [
+      "Single state unless you insist on pairs",
+      "Needs authoring discipline"
+     ],
+     "fits_when": "Plans with structural change.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Paired before/after diagrams generated from the diff",
+     "what": "Draw the plan's before and after as diagrams in a text format, and at review regenerate the system's before and after from the real diff (the before from the merge base). Rule: both must share the trigger, and the renderer refuses one without the other. Label each node as direct, corroborated, inferred or unknown.",
+     "pros": [
+      "Pair rule enforced by the renderer",
+      "Evidence labels on nodes",
+      "Diagrams as code can be diffed"
+     ],
+     "cons": [
+      "Built to explain a finished branch, not to draw a plan",
+      "Heavy for small changes",
+      "No built-in plan-versus-actual comparison"
+     ],
+     "fits_when": "Reviewing agent-written branches that change flow or data.",
+     "recommended": false
+    },
+    {
+     "name": "Critic compares the two pictures",
+     "what": "A third-party model gets the plan's after diagram and a diagram drawn from the real diff, and lists differences: extra writes, missing calls, changed triggers. A human only sees the list.",
+     "pros": [
+      "Cheap conformance check",
+      "Different model family"
+     ],
+     "cons": [
+      "Quality depends on the diagram's accuracy"
+     ],
+     "fits_when": "As the review-time step.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Architecture-diff plan with a paired diagram",
+     "what": "The plan is the concise A/B/C/D list against the architecture doc, plus one before and one after diagram that mark exactly the touched parts. At review the same diagram is regenerated from the diff and compared with the plan's; extra state flows or database writes must be justified.",
+     "pros": [
+      "Short and checkable",
+      "Review reduces to 'does the code match the plan and nothing extra'"
+     ],
+     "cons": [
+      "Needs a current architecture doc",
+      "Diagram generation is another script to keep"
+     ],
+     "fits_when": "Most repos with an architecture doc.",
+     "recommended": true,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Add an optional paired-diagram section to the plan page: a before and an after of the touched topics with the same trigger, drawn from the architecture doc. At review time, regenerate the after from the real diff and compare it with the plan's after, node by node. Do the pairing for changes that alter flow or data; skip it for pure text or config edits. Reason: Google's design docs and the C4 model both treat a diagram as the cheapest way to see what a change touches, and diagrams written as code can be regenerated and compared.",
+   "example": "Plan for an export job. Both diagrams start at *User requests export*. Before: Browser to API to Database, then CSV streamed back in the same request; timeout at 30 seconds. After (plan): Browser to API to Queue (changed), Worker (new), Storage (new), then an email link; Database untouched. Each changed box cites its card, for instance 'Queue: D1'. After the build, an agent reads the diff and redraws the after diagram. It shows an extra arrow from Worker to a Cache nobody planned. The reviewer asks about it; the author removes the cache call or opens a new decision card. Without the drawing, the cache would have merged unnoticed.",
+   "pitfalls": [
+    "Diagrams that differ in their trigger, so before and after cannot be compared.",
+    "Drawing the 'before' from memory or from deleted lines alone.",
+    "Too many nodes; nobody reads a 40-node diagram.",
+    "No text equivalent.",
+    "A diagram drawn once at plan time and never redrawn."
+   ],
+   "current_state": "Most teams start with plans in prose and an occasional sketch, with nothing to compare against the final diff. Check whether any recent plan or PR carried a diagram. For three recent changes, ask the author to sketch before and after from memory and compare it with the real diff to see how often the picture differs.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Plans with paired diagrams",
+     "what_it_tells": "Adoption",
+     "how_measured": "Plans with both diagrams divided by plans with more than one moving part",
+     "baseline": "Low or zero",
+     "target": "Above 80%"
+    },
+    {
+     "name": "Drift found at review",
+     "what_it_tells": "Value of the redraw",
+     "how_measured": "Boxes or edges in the built diagram not in the plan, per change",
+     "baseline": "Not tracked",
+     "target": "Trending to zero"
+    },
+    {
+     "name": "Review time per PR",
+     "what_it_tells": "Comprehension speed",
+     "how_measured": "Reviewer minutes to approve",
+     "baseline": "Unmeasured",
+     "target": "Falling"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Sketch two boxes-and-arrows lists in the plan file or use a text diagram tool; redraw once after the build."
+    },
+    {
+     "scope": "Small team",
+     "note": "Diagram nodes and edges live in the plan data file and render on the page; reviewers compare to the post-build redraw."
+    },
+    {
+     "scope": "Org",
+     "note": "Standard diagram vocabulary tied to the architecture doc topics, auto-generated after-diagram in CI, evidence labels required."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: git-branch-change-explainer (tovli-explain) SKILL.md and report-visuals.md",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/git-branch-change-explainer"
+    },
+    {
+     "title": "Tovli-skills: tovli-plan plan.schema.json (diagrams) and plan-viewer.html",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/tovli-plan"
+    },
+    {
+     "title": "Tovli-skills, tovli-plan SKILL.md (diagrams)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/SKILL.md"
+    }
+   ],
+   "why": "A picture of what changes lets a reviewer spot an extra write or flow faster than prose. Google's design-doc practice includes system-context diagrams, and the C4 model gives levels so a diagram shows only the touched part. Diagrams as code (Mermaid) can be regenerated from the diff and compared with the plan's. Skip pairing for text edits; it earns its cost on changes to flow or data. The comparison needs a current architecture doc.",
+   "who_does_it": [
+    {
+     "who": "Google",
+     "what": "Design docs often include a system-context diagram next to alternatives.",
+     "url": "https://www.industrialempathy.com/posts/design-docs-at-google/"
+    },
+    {
+     "who": "C4 model (Simon Brown)",
+     "what": "Diagrams at four levels of zoom for architecture communication.",
+     "url": "https://c4model.com/"
+    },
+    {
+     "who": "Mermaid",
+     "what": "Diagrams as code that render in docs and can be diffed.",
+     "url": "https://mermaid.js.org/"
+    },
+    {
+     "who": "Addy Osmani",
+     "what": "Concise specs for agents with just enough structure.",
+     "url": "https://addyosmani.com/blog/good-spec/"
+    }
+   ],
+   "combines": [
+    [
+     "Paired before/after diagrams generated from the diff",
+     "Critic compares the two pictures",
+     "A critic does the node-by-node comparison."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode prose",
+     "Architecture-diff plan with a paired diagram",
+     "Prose-only plans have no picture to compare."
+    ]
+   ]
+  },
+  {
+   "id": "planning.plan-lint-and-checks",
+   "component": "planning",
+   "name": "Plan lint and runnable checks",
+   "summary": "A script checks the plan's format, that every goal criterion maps to a step and that every step carries runnable checks.",
+   "prerequisites": [
+    "spec.validation-first"
+   ],
+   "depends_on": [
+    "planning.parallel-decomposition"
+   ],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "explanation": "A plan can look fine and still be unbuildable: a goal with no step that delivers it, a step with no way to tell if it worked, a lane that depends on an id that does not exist. These faults are mechanical, so a script should find them, not a model or a tired human.\n\n**Plan lint** is that script. It runs before you see the plan and checks three families of things:\n\n- **Format**: required sections exist, ids are unique, every reference points at something real, dependencies have no cycles.\n- **Coverage**: every goal criterion maps to at least one step, so nothing you asked for is left out.\n- **Runnable checks**: every step carries two to five checks that a machine can run (a command and an expected result), not prose like 'works correctly'.\n\nLint errors stop the plan from reaching you. Warnings are listed but do not block; decide up front which rules are errors, because a rule that only warns will be ignored. The checks are also the contract for the build: the builder cannot mark a step done until its checks pass, pinned to the commit.\n\nAdvanced point: lint cannot tell whether a check is any good. Add a second layer: a zero-context reviewer, or a challenger test that fails when the step is skipped, to show that the check really depends on the work.",
+   "diagram": {
+    "title": "Lint gates the plan, checks gate the step",
+    "nodes": [
+     {
+      "id": "pl",
+      "label": "Draft plan",
+      "kind": "artifact"
+     },
+     {
+      "id": "lt",
+      "label": "Plan lint: format, coverage, checks",
+      "kind": "gate"
+     },
+     {
+      "id": "er",
+      "label": "Errors: plan blocked",
+      "kind": "step"
+     },
+     {
+      "id": "rv",
+      "label": "Zero-context reviewers",
+      "kind": "actor"
+     },
+     {
+      "id": "hu",
+      "label": "Human approves",
+      "kind": "actor"
+     },
+     {
+      "id": "st",
+      "label": "Step with 2 to 5 runnable checks",
+      "kind": "artifact"
+     },
+     {
+      "id": "tg",
+      "label": "Task gate pinned to HEAD",
+      "kind": "gate"
+     },
+     {
+      "id": "dn",
+      "label": "Step done",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "pl",
+      "lt"
+     ],
+     [
+      "lt",
+      "er",
+      "fails"
+     ],
+     [
+      "er",
+      "pl",
+      "fix"
+     ],
+     [
+      "lt",
+      "rv",
+      "passes"
+     ],
+     [
+      "rv",
+      "hu"
+     ],
+     [
+      "hu",
+      "st"
+     ],
+     [
+      "st",
+      "tg"
+     ],
+     [
+      "tg",
+      "dn",
+      "all green on HEAD"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Plan mode, no machine check",
+     "what": "The plan is accepted if it reads well; correctness rests on the model's self-review and your reading.",
+     "pros": [
+      "Zero setup"
+     ],
+     "cons": [
+      "Goal gaps and missing checks reach the build",
+      "'Works' means 'looks right'"
+     ],
+     "fits_when": "One-line goals.",
+     "recommended": false,
+     "thin_evidence": true,
+     "against": [
+      {
+       "claim": "Agents claim checks they never ran; only mechanical checks can be trusted.",
+       "source": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+      }
+     ]
+    },
+    {
+     "name": "Decisions-tab artifact with a plan lint script",
+     "what": "A plan lint script checks format and a `goal-uncovered` rule: every goal criterion must map to a step. Each step carries 2 to 5 runnable checks; the task gate pins results to HEAD; two zero-context reviewers read the plan before approval. Missing: a lane-independence and file-cap rule and the integrity rules below.",
+     "pros": [
+      "Already working",
+      "Coverage rule is the most valuable one",
+      "Deterministic"
+     ],
+     "cons": [
+      "No lane size rule",
+      "Reviewers are still models"
+     ],
+     "fits_when": "You already run a plan lint.",
+     "recommended": true
+    },
+    {
+     "name": "Schema validator with referential rules",
+     "what": "Validate the plan file against a JSON Schema and run cross-record checks: unique ids across records, picks that name a real option, settled needs a selection or note, unknown depends_on and cycles are errors, links resolve, and the version equals the last version entry. Errors block; warnings are few.",
+     "pros": [
+      "Integrity rules are cheap and deterministic",
+      "Strict mode makes them blocking"
+     ],
+     "cons": [
+      "Acceptance criteria stay prose; nothing runs them",
+      "No goal-to-step coverage check by itself"
+     ],
+     "fits_when": "You want integrity rules added to an existing lint or a schema for the plan.",
+     "recommended": false
+    },
+    {
+     "name": "Cross-family reviewer of the checks",
+     "what": "A model from another family reads the plan's checks and flags vague or unfalsifiable ones, with a per-outcome rule: evidence, verifier, pass condition and failure response. An executor's success statement is never enough.",
+     "pros": [
+      "Catches checks that cannot fail",
+      "Different family catches different faults"
+     ],
+     "cons": [
+      "Added latency and cost",
+      "Findings need a person to triage"
+     ],
+     "fits_when": "New or unusual checks that a script cannot judge.",
+     "recommended": false
+    },
+    {
+     "name": "Lint keyed to the architecture diff",
+     "what": "One extra rule over the architecture-diff plan: every touched topic has at least one step and at least one check that exercises it, and no step touches a topic outside the diff.",
+     "pros": [
+      "Ties checks to the diff",
+      "Cheap to compute"
+     ],
+     "cons": [
+      "Needs diff items to be structured data"
+     ],
+     "fits_when": "With the architecture-diff plan.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Keep the plan lint script and the runnable-check rule as the deterministic core, and extend it with lane independence and a file cap (from planning.parallel-decomposition), referential rules (unique ids, real option ids, no dependency cycles, version equals last history entry), and a rule that every touched topic has a check. Make errors blocking and keep warnings few. Add a challenger test for new checks and leave vague-check judgement to the zero-context reviewers. Reason: OpenAI and Stripe both put the rules in code with remediation messages, and Goossaert trusts only mechanical checks run outside the model.",
+   "example": "Plan file with three goals: G1 *export finishes under 60 seconds for 100k rows*, G2 *link expires after 24 hours*, G3 *no export of other users' data*. Steps: S1 job (covers G1, check: `pytest tests/test_export_perf.py` expects pass), S2 link (covers G2, check: `pytest tests/test_link_expiry.py`), S3 admin page (covers nothing). Lint output: **error** G3 has no covering step; **error** S2 has one check, needs at least two; **warning** S3 covers no goal. The planner adds S4, an authorization test that tries to fetch another user's file and expects 403, and a second check for S2. Re-run: ok. Only now is the plan shown to a human.",
+   "pitfalls": [
+    "Rules that only warn, so they are ignored.",
+    "Checks written as prose ('looks right').",
+    "Coverage checked by title match instead of an explicit map from criterion to step.",
+    "Linting the plan but never pinning the check results to the commit.",
+    "A lint that blocks on style and trains you to skip it."
+   ],
+   "current_state": "Most teams start with a plan that is accepted if it reads well, with no machine check on coverage or checks. Open five recent plans and look for acceptance criteria. For each, note whether every criterion maps to a step, whether each step has a command a machine can run, and whether anything checked the plan itself.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Criteria covered by a step",
+     "what_it_tells": "Plan completeness",
+     "how_measured": "Covered goals divided by all goals, from lint",
+     "baseline": "Unmeasured",
+     "target": "100%"
+    },
+    {
+     "name": "Steps with runnable checks",
+     "what_it_tells": "Verifiability",
+     "how_measured": "Steps with 2-5 machine-runnable checks divided by steps",
+     "baseline": "Low",
+     "target": "100%"
+    },
+    {
+     "name": "Plans rejected by lint",
+     "what_it_tells": "Whether the gate bites",
+     "how_measured": "Share of drafts that fail first run",
+     "baseline": "Not tracked",
+     "target": "Non-zero early, falling as templates improve"
+    }
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A single script run by hand before you approve; five checks per plan is plenty."
+    },
+    {
+     "scope": "Small team",
+     "note": "Lint in CI on the plan file; strict mode for plans touching production; the build agent runs the step checks."
+    },
+    {
+     "scope": "Org",
+     "note": "Shared lint package with owner, versioned rules, coverage reports across teams, and holdout checks the builder cannot see."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills: tovli-plan scripts/plan_tool.py (validate) and plan.schema.json",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/scripts/plan_tool.py"
+    },
+    {
+     "title": "Tovli-skills: tovli-agentic-planner SKILL.md and product-design-guidelines.md (verification per outcome)",
+     "ref": "https://github.com/Tovli/Tovli-skills/tree/main/tovli-agentic-planner"
+    },
+    {
+     "title": "Tovli-skills, plan schema",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/plan.schema.json"
+    }
+   ],
+   "why": "A rule in code runs every time and cannot be talked round. OpenAI's harness team uses custom lints whose error messages carry remediation, Stripe mixes deterministic lint nodes with agent nodes, and Goossaert trusts only mechanical checks the loop runs outside any model session. A coverage rule is the most valuable one to start with. Adding referential and lane rules extends it. Model reviewers still matter for vague checks, which a script cannot judge.",
+   "who_does_it": [
+    {
+     "who": "OpenAI harness team",
+     "what": "Custom lints whose error messages carry remediation for the agent.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Stripe",
+     "what": "Blueprints combine deterministic nodes (lint, push) with agent nodes.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Emmanuel Goossaert",
+     "what": "Trusts only mechanical checks run outside LLM sessions.",
+     "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+    },
+    {
+     "who": "GitHub Spec Kit",
+     "what": "Analyze step checks consistency across spec, plan and tasks.",
+     "url": "https://github.com/github/spec-kit"
+    }
+   ],
+   "combines": [
+    [
+     "Decisions-tab artifact with a plan lint script",
+     "Schema validator with referential rules",
+     "The referential rules are added to the existing lint."
+    ],
+    [
+     "Decisions-tab artifact with a plan lint script",
+     "Cross-family reviewer of the checks",
+     "The reviewer judges vague checks the lint cannot."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Plan mode, no machine check",
+     "Decisions-tab artifact with a plan lint script",
+     "Either a script gates the plan or nothing does."
+    ]
+   ]
+  },
+  {
+   "id": "planning.plan-change-control",
+   "component": "planning",
+   "name": "Plan change control",
+   "summary": "After approval a plan is a baseline: later changes go through a numbered addendum, a scoped re-review and a fresh yes, and answers are append-only.",
+   "prerequisites": [
+    "planning.versioned-answers"
+   ],
+   "depends_on": [
+    "planning.scope-ledger"
+   ],
+   "deep_dive": null,
+   "explanation": "Once a plan is approved it becomes the **baseline** that the build, checks and review are measured against. A later change (a new step, a new page card, a changed check) should not be a quiet edit. It goes through a small recorded loop: write an **addendum** with its reason and numbered steps, review only the delta, get a fresh yes, then build.\n\nThe answer history must also be append-only. A new answer is added and the old one is marked superseded, never rewritten, so replaying the log gives current state and old rows never block a later apply. Key each row by item id and timestamp so a repeat is skipped safely.\n\nScope the re-review to the change. Only an addendum that touches access, data, spend or an outward action needs the full multi-lens review. Steps not in the addendum keep running; steps tagged with the addendum wait for its approval commit. A lint finding for an unapproved addendum step turns the rule into a gate.",
+   "diagram": {
+    "title": "Addendum loop",
+    "nodes": [
+     {
+      "id": "b",
+      "label": "Approved baseline plan",
+      "kind": "artifact"
+     },
+     {
+      "id": "c",
+      "label": "Change after approval",
+      "kind": "actor"
+     },
+     {
+      "id": "a",
+      "label": "Addendum A1: reason, steps, touches",
+      "kind": "artifact"
+     },
+     {
+      "id": "r",
+      "label": "Scoped re-review of the delta",
+      "kind": "gate"
+     },
+     {
+      "id": "y",
+      "label": "Fresh yes, approval commit",
+      "kind": "gate"
+     },
+     {
+      "id": "l",
+      "label": "Append-only answers ledger",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "b",
+      "c"
+     ],
+     [
+      "c",
+      "a"
+     ],
+     [
+      "a",
+      "r"
+     ],
+     [
+      "r",
+      "y"
+     ],
+     [
+      "y",
+      "b",
+      "new revision"
+     ],
+     [
+      "a",
+      "l",
+      "answers appended"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Edit the plan in place",
+     "what": "Change the approved plan file and carry on.",
+     "pros": [
+      "Fast"
+     ],
+     "cons": [
+      "Silent decisions you find later",
+      "No record of what was approved when"
+     ],
+     "fits_when": "A solo throwaway run.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spec Kit: spec-driven development",
+       "url_or_ref": "https://github.com/github/spec-kit/blob/main/spec-driven.md",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Numbered addenda with append-only answers",
+     "what": "An addendum section per change, a scoped re-review, a re-approval commit, a gate on addendum steps and an answers ledger that supersedes instead of rewriting.",
+     "pros": [
+      "Every change is recorded and approved",
+      "Old rows never block",
+      "Cheap re-review"
+     ],
+     "cons": [
+      "A little ceremony per change",
+      "Needs a lint rule and a ledger"
+     ],
+     "fits_when": "Any plan that can change after approval, which is most of them.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Event sourcing pattern (Azure Architecture Center)",
+       "url_or_ref": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Architecture decision records: superseded, not rewritten",
+       "url_or_ref": "https://github.com/architecture-decision-record/architecture-decision-record",
+       "type": "personal-blog"
+      },
+      {
+       "title": "How to control changes to an approved requirements baseline (ONES)",
+       "url_or_ref": "https://ones.com/blog/how-to-control-changes-to-an-approved-requirements-baseline/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Event sourcing as a full architecture is costly; use only the ledger idea.",
+       "source": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Use numbered addenda with an append-only answers ledger. Treat the approval commit as the baseline, write each later change as an addendum with its own steps, re-review only the delta (the full review only for access, data, spend or outward actions) and gate the new steps on a fresh approval commit. Keep answers append-only so a corrected answer supersedes the old one. Why: baseline plus numbered change requests and ADR supersession are established practice, and an unrecorded addendum is a silent decision.",
+   "example": "A plan is approved with twelve steps. Midway the owner wants a CSV export. The agent writes Addendum A1: reason, two new steps tagged [A1], and the new file it touches. The delta touches no data or outward action, so a scoped review is enough. The owner says yes and the commit 'plan: addendum A1 approved' lands. The lint finding 'addendum-unapproved' stays quiet, the original steps never stopped, and the two new ones start. Later a card answer is corrected: the ledger appends it and marks the old one superseded.",
+   "pitfalls": [
+    "Editing the approved plan in place.",
+    "Re-running the full review for a one-line change.",
+    "Rewriting an answer so history is lost.",
+    "No gate, so addendum steps start before approval."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "An Addendum section in the plan and a manual approval commit."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Lint finding for unapproved addendum steps and an answers ledger beside the plan page."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "Revision ids on plans, change requests with an impact line, audit of superseded answers."
+    }
+   ],
+   "current_state": "Capture what exists: find the last plan that changed after approval. Was the change recorded, reviewed and re-approved? Count post-approval commits to plan files with no recorded reason.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Post-approval plan edits without an addendum",
+     "what_it_tells": "Silent changes.",
+     "how_measured": "Commits touching an approved plan with no addendum or approval commit.",
+     "baseline": "Not measured",
+     "target": "0"
+    },
+    {
+     "name": "Answer rows refused as stale",
+     "what_it_tells": "Whether old rows block progress.",
+     "how_measured": "Refusals per apply run.",
+     "baseline": "Not measured",
+     "target": "0, superseded rows are skipped"
+    }
+   ],
+   "sources": [
+    {
+     "title": "ONES: controlling changes to an approved baseline",
+     "ref": "https://ones.com/blog/how-to-control-changes-to-an-approved-requirements-baseline/"
+    },
+    {
+     "title": "Azure: event sourcing pattern",
+     "ref": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing"
+    },
+    {
+     "title": "ADR convention",
+     "ref": "https://github.com/architecture-decision-record/architecture-decision-record"
+    }
+   ],
+   "why": "A baseline with numbered change requests, an impact line, an explicit approval and a new revision id is standard change control, and the previous revision stays identifiable. Event sourcing supplies the append-only half: current state is derived by replay and a correction is a new event. Together they stop a run from improvising after approval or getting stuck on old rows that can no longer match. Scoping the re-review to the delta keeps the cost low.",
+   "who_does_it": [
+    {
+     "who": "ONES",
+     "what": "Formal request, impact assessment and approval before the baseline changes, with a new revision id.",
+     "url": "https://ones.com/blog/how-to-control-changes-to-an-approved-requirements-baseline/"
+    },
+    {
+     "who": "Microsoft Azure Architecture Center",
+     "what": "Append-only store as system of record, state derived by replay.",
+     "url": "https://learn.microsoft.com/en-us/azure/architecture/patterns/event-sourcing"
+    },
+    {
+     "who": "ADR community",
+     "what": "Decisions are superseded, not rewritten.",
+     "url": "https://github.com/architecture-decision-record/architecture-decision-record"
+    }
+   ],
+   "combines": [],
+   "phase": "Plan well"
+  }
+ ]
+}

@@ -1,0 +1,165 @@
+{
+  "metrics.north-star-numbers": {
+    "Many dashboards": {
+      "do_it": [
+        "List the dimensions you would track: flow, quality, attention, cost, review time, decision latency.",
+        "Pick a data source per dimension that already exists.",
+        "Build one board only after the first three metrics are in use.",
+        "Assign each chart an action it triggers, and delete charts with none.",
+        "Review the board on a fixed cadence."
+      ],
+      "pitfalls": [
+        "Nobody acts on a wall of charts.",
+        "Heavy to build and maintain for a small team."
+      ],
+      "example": {
+        "who": "Faros telemetry study (adjacent)",
+        "what": "Faros reports more throughput alongside roughly 3x incidents per PR and about 5x review time. It shows why one number can hide a worse one, though it is vendor telemetry and not a recommendation to build many dashboards.",
+        "url": "https://www.faros.ai/research/ai-acceleration-whiplash"
+      }
+    },
+    "Three north stars from the journal": {
+      "do_it": [
+        "Define three numbers: minutes of human attention per merged PR, 14-day revert rate, and dollars per merged PR.",
+        "Compute them weekly from the run journal, git history and the tracker with one script.",
+        "Use an interventions-times-minutes estimate plus review time as the attention proxy, and say so on the board.",
+        "Take a baseline of four weeks before judging any change.",
+        "After each factory change, check only whether the three numbers moved."
+      ],
+      "pitfalls": [
+        "Needs the journal first; without it the numbers are guesses.",
+        "Using the numbers to grade people instead of the line.",
+        "Counting open PRs instead of clean merged ones."
+      ],
+      "example": {
+        "who": "Augment",
+        "what": "They report merge time falling from 11.2h to 3.1h and 14-day revert rate from 1.9% to 0.4% over about eight months. These are vendor self-reports, but they are the same kind of small outcome numbers.",
+        "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+      }
+    },
+    "Delivery metrics only": {
+      "do_it": [
+        "Track DORA lead time and change failure rate for the deployed service.",
+        "Take both from git and deploy events, not surveys.",
+        "Add a revert-within-14-days count as a cheap failure signal.",
+        "Chart four-week trends, not daily values.",
+        "Add cost and attention only when a question needs them."
+      ],
+      "pitfalls": [
+        "Misses cost and human attention, the two things a small team spends.",
+        "Meaningless for repos with no deployed service."
+      ],
+      "example": {
+        "who": "DORA 2025 (adjacent)",
+        "what": "The report treats AI as an amplifier of existing delivery capability and points to value-stream management. It is the industry anchor for these metrics, not a small-team case.",
+        "url": "https://dora.dev/dora-report-2025/"
+      }
+    }
+  },
+  "metrics.token-cost-per-feature": {
+    "Read the vendor bill": {
+      "do_it": [
+        "Open the provider usage page once a month.",
+        "Write the total next to the number of merged PRs.",
+        "Divide to get a rough cost per merged PR.",
+        "Note any month where the total jumps and what you ran.",
+        "Upgrade to tagging when you need to know which feature cost what."
+      ],
+      "pitfalls": [
+        "No link between spend and a ticket or feature.",
+        "Subscription usage hides the true price of a run."
+      ],
+      "example": {
+        "who": "StrongDM (adjacent)",
+        "what": "Willison reports the factory budget as at least $1,000 a day in tokens per engineer, expressed as a spend level, not per feature. It shows spend is already treated as a first-class number.",
+        "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+      }
+    },
+    "Tag runs with the ticket id and sum": {
+      "do_it": [
+        "Add the ticket id to every ledger row written by a run (job tokens, workflow token usage).",
+        "Record the stage on each row: plan, build, QA, review, retro.",
+        "Write a report that sums per ticket and per stage.",
+        "Divide by merged PRs to feed the cost-per-PR north star.",
+        "Look at the most expensive stage first and trim its context."
+      ],
+      "pitfalls": [
+        "Rows with no ticket id cannot be attributed.",
+        "Ignoring review and retro tokens understates the cost.",
+        "Chasing cheap models that raise rework."
+      ],
+      "example": null
+    },
+    "Full observability platform": {
+      "do_it": [
+        "Pick a hosted tracing tool and route agent calls through its SDK or proxy.",
+        "Tag traces with ticket id and sub-agent role.",
+        "Set a budget alert per feature.",
+        "Review the cost-per-sub-agent view weekly.",
+        "Keep a local ledger too so you can leave the platform."
+      ],
+      "pitfalls": [
+        "Setup and cost are heavy for small-team work.",
+        "Adds another place the data can disagree with the ledger."
+      ],
+      "example": {
+        "who": "Spotify (adjacent)",
+        "what": "Their background coding agent logged traces to MLflow and used an LLM judge on each diff, at a fleet of over 1,500 merged PRs. The scale is far above a small team, and the post is about quality, not cost.",
+        "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+      }
+    }
+  },
+  "metrics.regression-watch": {
+    "Wait for complaints": {
+      "do_it": [
+        "Keep a note of the date of each model or skill change.",
+        "Review the first week of output after each change by hand.",
+        "Ask yourself whether something got slower or odder.",
+        "If yes, rerun a few tasks on the old and the new setup.",
+        "Replace this with a counter once the first silent drop bites."
+      ],
+      "pitfalls": [
+        "Late: decline looks like silence.",
+        "Perception is unreliable and can point the wrong way."
+      ],
+      "example": {
+        "who": "METR randomized trial (adjacent)",
+        "what": "Experienced developers were measured 19% slower with AI tools while believing they were 20% faster. It is about productivity, not model regressions, but it shows why feel is a poor monitor.",
+        "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+      }
+    },
+    "Thresholds plus an alert file": {
+      "do_it": [
+        "Choose a few signals: eval scores per skill, weekly use count of key skills, hook timing.",
+        "Set a threshold per signal, using four weeks of data.",
+        "Add a check that appends to alerts.log when a value crosses its threshold.",
+        "Show alerts.log in the weekly review.",
+        "Alert on relative drops over a minimum count, to ignore weeks with tiny numbers."
+      ],
+      "pitfalls": [
+        "Alerting on noise from small weekly counts.",
+        "Thresholds need tuning for a month.",
+        "An alert file nobody reads."
+      ],
+      "example": null
+    },
+    "Hosted monitoring": {
+      "do_it": [
+        "Send agent traces and eval scores to an observability platform.",
+        "Define dashboards for score, use count and latency per skill.",
+        "Add alert rules with a minimum sample size.",
+        "Assign someone to answer alerts, or route them to a channel you read.",
+        "Check the export path before committing."
+      ],
+      "pitfalls": [
+        "Heavy setup for small-team use.",
+        "Vendor lock-in on your own evaluation history."
+      ],
+      "example": {
+        "who": "Spotify (adjacent)",
+        "what": "Their agent fleet logged traces to MLflow and judged diffs with an LLM. It shows hosted tracing is used at large scale; the post does not describe regression alerts.",
+        "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+      }
+    }
+  }
+}

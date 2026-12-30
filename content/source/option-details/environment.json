@@ -1,0 +1,715 @@
+{
+ "environment.sandbox": {
+  "OS-level sandbox in the harness": {
+   "do_it": [
+    "Turn on the harness sandbox (Seatbelt on macOS, Bubblewrap on Linux) in settings.",
+    "Allow writes only to the project folder and a temp folder; list allowed network hosts.",
+    "Test by asking the agent to read a path outside the project and to call an unlisted host; both should fail.",
+    "Pre-approve the common safe commands so fewer prompts remain.",
+    "Keep secrets out of the sandboxed environment variables."
+   ],
+   "pitfalls": [
+    "It limits one command at a time; a determined agent can ask to run outside it.",
+    "Allowed hosts lists go stale and block package installs."
+   ],
+   "example": {
+    "who": "Anthropic (Claude Code)",
+    "what": "Anthropic added filesystem and network isolation to Claude Code so commands run inside a boundary and need fewer permission prompts. The post frames it as the way to give an agent more autonomy safely.",
+    "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+   }
+  },
+  "Dedicated host as the blast radius": {
+   "do_it": [
+    "Pick a spare always-on machine or VM with no production secrets and no personal data.",
+    "Move all unattended runs there; laptops only plan and review.",
+    "Give the host its own accounts and a credit-limited provider key.",
+    "Use a worktree per task so a runaway job cannot touch other work.",
+    "Probe the host health on a timer and alert when it is down.",
+    "Once the box is isolated, remove permission prompts on it."
+   ],
+   "pitfalls": [
+    "One box is one failure point; a crash loses in-flight runs.",
+    "Network access from the box can still reach anything on the same network."
+   ],
+   "example": {
+    "who": "Stripe (Minions)",
+    "what": "Minions run on a warm pool of EC2 devboxes that start in about ten seconds and have no access to credentials. Because the blast radius is one box, the agents run with full permissions and no prompts.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+   }
+  },
+  "Container or devcontainer per repo": {
+   "do_it": [
+    "Write a devcontainer or Dockerfile for the repo with its toolchain.",
+    "Mount only the worktree and mark everything else read-only or absent.",
+    "Limit outbound network to what the task needs.",
+    "Run the agent inside the container; keep the CLI login outside.",
+    "Rebuild images on a schedule so they do not rot."
+   ],
+   "pitfalls": [
+    "Containers share a kernel; they are weaker than a VM.",
+    "Docker socket mounts silently remove the isolation."
+   ],
+   "example": null
+  },
+  "MicroVM or cloud sandbox": {
+   "do_it": [
+    "Choose a sandbox provider or self-host Firecracker or gVisor.",
+    "Build a base image with the repo, dependencies and services.",
+    "Snapshot it on a schedule so a run starts in seconds.",
+    "Give each run its own sandbox and destroy it when done.",
+    "Pass in only a scoped token for the one repo.",
+    "Write the machine rules down: state persists across stages, resets between jobs, and network, secret and permission policy is explicit (Golds)."
+   ],
+   "pitfalls": [
+    "Cost and ops overhead are real; justified at several concurrent runs.",
+    "Snapshots drift from main and cause stale-dependency failures."
+   ],
+   "example": {
+    "who": "Ramp (Inspect)",
+    "what": "Ramp's background agent runs each session in a sandbox with Postgres, Redis and Temporal, built from a snapshot refreshed every 30 minutes so startup takes seconds. Ramp says about half of merged PRs come from it.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  }
+ },
+ "environment.worktree-per-task": {
+  "Harness-native worktrees": {
+   "do_it": [
+    "Use the agent tool's built-in enter-worktree and exit-worktree commands for each task.",
+    "Name worktrees after the task id.",
+    "Check that the harness removes clean worktrees when the subagent ends.",
+    "Add one weekly prune of stale worktrees with git worktree prune.",
+    "Do not share a worktree between two writers."
+   ],
+   "pitfalls": [
+    "No lock: two agents can still be sent to the same tree by mistake.",
+    "Ports and databases are still shared unless you derive them per task."
+   ],
+   "example": null
+  },
+  "Script-created worktrees with a lock": {
+   "do_it": [
+    "Write a wrapper that runs git worktree add for the task id and branch.",
+    "Take an exclusive file lock (flock) on the worktree so only one writer holds it.",
+    "Derive ports and database names from the task id.",
+    "Add a sweep job that removes a worktree only when it is clean, merged and idle.",
+    "Run the sweep weekly on a timer."
+   ],
+   "pitfalls": [
+    "Locks left by a crashed run block the tree; add a stale-lock timeout.",
+    "A sweep that deletes too eagerly can lose unpushed work; keep the guards."
+   ],
+   "example": null
+  },
+  "Wave-scheduled fixed slots": {
+   "do_it": [
+    "List the files or services each task touches.",
+    "Group non-overlapping tasks into a wave and give each task a fixed slot number.",
+    "Derive ports from the slot, so slots can be reused.",
+    "Run the next wave only when the previous one has merged.",
+    "Fall back to one task at a time when overlap is unclear."
+   ],
+   "pitfalls": [
+    "The overlap guess is often wrong; a merge conflict costs the saved time.",
+    "Waves wait for the slowest task."
+   ],
+   "example": null
+  },
+  "Containers or cloud sandboxes": {
+   "do_it": [
+    "Keep worktrees until you hit a real limit: shared ports, shared services or untrusted code.",
+    "Then run each task in its own container or cloud sandbox with the worktree inside.",
+    "Pre-build the image and snapshot it for fast starts.",
+    "Keep the lock rule: one writer per task.",
+    "Delete the sandbox on merge."
+   ],
+   "pitfalls": [
+    "Adds cost and setup before the problem exists; do not start here.",
+    "Snapshot drift from main."
+   ],
+   "example": {
+    "who": "Ramp (Inspect)",
+    "what": "Ramp gives each agent session a full sandbox with its services rather than a shared checkout, restored from a snapshot. Adjacent: Ramp began with sandboxes; it did not escalate from worktrees.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  }
+ },
+ "environment.bootable-preview-env": {
+  "Worktree compose plus seed script": {
+   "do_it": [
+    "Add a compose file that starts the app and its database from any worktree.",
+    "Write a seed script with sample data and a test login.",
+    "Create a preview-up command that picks ports from the task id and prints the URL.",
+    "Add a preview-down command and call it from the worktree sweep.",
+    "Make the verify step run preview-up, drive the pages with a browser agent and save screenshots to the run record."
+   ],
+   "pitfalls": [
+    "Seed data drifts from production shapes; refresh it with the schema.",
+    "Forgotten previews eat memory on the build host."
+   ],
+   "example": {
+    "who": "OpenAI (Codex team)",
+    "what": "They made the app bootable per git worktree, with Chrome DevTools access and an ephemeral logs and metrics stack, so an agent could start the app, reproduce a bug and check its fix. They report the bottleneck moved to human QA.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Hosted per-PR preview": {
+   "do_it": [
+    "Choose a host that builds the full stack per PR and posts a URL.",
+    "Add seed data and a test login to the preview build.",
+    "Make the QA agent read the URL from the PR and run its checklist against it.",
+    "Attach screenshots to the PR as proof.",
+    "Set auto-delete on close to control cost."
+   ],
+   "pitfalls": [
+    "Costs scale with PR count; small repos may not need it.",
+    "Private data in a public preview URL; use auth."
+   ],
+   "example": null
+  },
+  "Snapshot sandbox": {
+   "do_it": [
+    "Build an image of the repo with dependencies and services up.",
+    "Refresh the snapshot on a schedule, for example every 30 minutes.",
+    "Restore it for each task and run the seed script.",
+    "Run browser checks inside it and keep screenshots.",
+    "Discard it after the task."
+   ],
+   "pitfalls": [
+    "Stale snapshots cause confusing failures; show snapshot age in the run record.",
+    "Needs a sandbox provider and operating time."
+   ],
+   "example": {
+    "who": "Ramp (Inspect)",
+    "what": "Sessions start from a snapshot of the repo and its services refreshed about every 30 minutes, so startup takes seconds. The sandbox includes a VNC-driven Chromium for before and after visual checks.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "No preview, human verifies": {
+   "do_it": [
+    "Mark the repo as human-verified in the repo registry.",
+    "Add a verify note to each ticket saying what you will look at by hand.",
+    "Open a ticket for the missing preview so the gap is visible.",
+    "Use unit and type checks as a minimum gate for agent work.",
+    "Revisit when review time per PR becomes your bottleneck."
+   ],
+   "pitfalls": [
+    "Passing-but-wrong changes get through; the human check is the only net.",
+    "Keeping it forever caps your throughput."
+   ],
+   "example": null
+  }
+ },
+ "environment.always-on-server": {
+  "Laptop only": {
+   "do_it": [
+    "Use caffeinate or power settings so the laptop stays awake during runs.",
+    "Run long tasks in a terminal multiplexer so closing a window does not kill them.",
+    "Keep runs under an hour and checkpoint results to files.",
+    "Move to a server when you want to close the lid."
+   ],
+   "pitfalls": [
+    "Sleep, travel and updates kill runs.",
+    "Agents share your logged-in sessions and files."
+   ],
+   "example": null
+  },
+  "Team always-on server + multiplexer": {
+   "do_it": [
+    "Set up a spare or rented box and reach it over a private network.",
+    "Run a user service manager with linger so sessions survive logout.",
+    "Install the agent CLIs and an agent-aware session manager there.",
+    "Add a host health probe every 15 minutes and a heartbeat from the laptop.",
+    "Store state in files so a reboot loses at most the last step."
+   ],
+   "pitfalls": [
+    "Boot and shutdown reliability is on you; a flaky box loses runs.",
+    "Keep the memory budget in mind; too many panes crash a small box."
+   ],
+   "example": null
+  },
+  "Disposable cloud sandboxes with warm snapshots": {
+   "do_it": [
+    "Choose a provider for isolated boxes and build a base image.",
+    "Keep a small pool of warm boxes or refresh snapshots on a timer.",
+    "Start one box per task with a scoped token.",
+    "Stream status back to a dashboard or chat.",
+    "Destroy the box at the end and keep only the PR and run record."
+   ],
+   "pitfalls": [
+    "Runs cost money per hour; set a spend cap.",
+    "Setup effort is high for a small team; wait for four or more parallel runs."
+   ],
+   "example": {
+    "who": "Stripe (Minions)",
+    "what": "Stripe keeps a warm pool of EC2 devboxes that start in about ten seconds and treats them as disposable. Each box is isolated from credentials, so the agent runs with full permissions.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+   }
+  },
+  "Vendor background agents": {
+   "do_it": [
+    "Connect the repo to a hosted agent product and choose which repos it may touch.",
+    "Write the task as a ticket with acceptance checks, since you cannot watch it.",
+    "Limit its token to that one repo and require a PR for every change.",
+    "Review the PR as with any other.",
+    "Compare cost and quality to your own server before widening scope."
+   ],
+   "pitfalls": [
+    "Lock-in and less control of environment and logs.",
+    "The vendor's access to your code needs a privacy check."
+   ],
+   "example": null
+  }
+ },
+ "environment.agent-hosts": {
+  "Two hosts with a written routing rule": {
+   "do_it": [
+    "Write the rule in one sentence: laptops plan and review, the build host builds.",
+    "Keep a host registry file listing hosts and the engines that run on each.",
+    "Have the executor picker read the registry so it only offers an engine on hosts where it runs.",
+    "Log the chosen host for each task.",
+    "Alert when the rule is broken, for example a build started on a laptop."
+   ],
+   "pitfalls": [
+    "The rule drifts from reality: engines that exist only on one host contradict it.",
+    "A prose rule with no enforcement is ignored."
+   ],
+   "example": null
+  },
+  "Laptop only": {
+   "do_it": [
+    "Run everything locally and use worktrees to separate tasks.",
+    "Cap concurrent agents to what the laptop memory allows.",
+    "Schedule jobs with the OS scheduler and accept that they skip while asleep.",
+    "Write down what would make you add a server, for example needing runs overnight."
+   ],
+   "pitfalls": [
+    "Heavy models and long runs do not fit a laptop.",
+    "Your work and the agents compete for the same machine."
+   ],
+   "example": null
+  },
+  "Add disposable cloud sandboxes": {
+   "do_it": [
+    "Add a third host class named cloud in the host registry.",
+    "Route only bursts there: more tasks than the server lane cap.",
+    "Build a snapshot image and refresh it on a timer.",
+    "Give each cloud run a scoped token and a spend cap.",
+    "Record host and cost per task so you can judge it."
+   ],
+   "pitfalls": [
+    "Third place to debug and pay for.",
+    "Only worth it past three or four concurrent runs."
+   ],
+   "example": {
+    "who": "Ramp (Inspect)",
+    "what": "Ramp runs agent sessions in cloud sandboxes restored from snapshots so many can start in seconds, and engineers start them from Slack, web or a Chrome extension.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "Vendor background agents": {
+   "do_it": [
+    "Pick one low-risk repo and one task type.",
+    "Connect it to a hosted agent and set a per-repo token.",
+    "Keep acceptance checks in the ticket.",
+    "Review output as a PR and track pass rate.",
+    "Record the host in the routing registry as vendor."
+   ],
+   "pitfalls": [
+    "Less visibility into what ran.",
+    "Gates you keep at user level will not travel to the vendor's runtime."
+   ],
+   "example": null
+  }
+ },
+ "environment.agent-runtime-panes": {
+  "Agent-aware pane manager": {
+   "do_it": [
+    "Install a multiplexer that knows agent state (working, waiting, idle) and run one tab per workstream.",
+    "Write one wrapper command with start, send, check, ledger and close.",
+    "Have the wrapper take a worktree lock, add timeouts and clean up on SIGTERM.",
+    "Show elapsed time and model in the sidebar.",
+    "Never treat idle as done; check the output against the acceptance checks."
+   ],
+   "pitfalls": [
+    "Panes started outside the manager are invisible to it.",
+    "Pane output is not a durable record; write results to a run file."
+   ],
+   "example": null
+  },
+  "Plain tmux or screen": {
+   "do_it": [
+    "Start one tmux session per task and name it after the task id.",
+    "Use a small shell script to start the agent and log its output to a file.",
+    "Check sessions with tmux ls and attach to read.",
+    "Add a notification on exit (a message or push).",
+    "Move to an agent-aware manager when you run more than three at once."
+   ],
+   "pitfalls": [
+    "No agent state, so a waiting prompt looks like a running agent.",
+    "Easy to forget sessions and leave them running."
+   ],
+   "example": null
+  },
+  "Headless runs with log files": {
+   "do_it": [
+    "Call the agent CLI in headless mode from a script with a spec file and a budget.",
+    "Write stdout and the exit code to a per-run log.",
+    "Run it from a scheduler or queue.",
+    "Check the log or exit code for the acceptance result.",
+    "Add a timeout so a hung run is killed."
+   ],
+   "pitfalls": [
+    "No way to answer a permission question mid-run; it just stalls.",
+    "Logs are long; add a summary line at the end."
+   ],
+   "example": null
+  },
+  "IDE-integrated agents": {
+   "do_it": [
+    "Use the editor's agent panel for small, interactive tasks.",
+    "Open each task in its own window and worktree.",
+    "Keep a written task note so you can recover context.",
+    "Do not use for unattended work."
+   ],
+   "pitfalls": [
+    "Tied to your open window; no background runs.",
+    "Hard to audit or count what ran."
+   ],
+   "example": null
+  }
+ },
+ "environment.cloud-agent-runners": {
+  "Do not use cloud yet": {
+   "do_it": [
+    "Write down the trigger that would change this, as a command you can run (for example more than three concurrent runs).",
+    "Check the trigger in a weekly job.",
+    "List the repo-level gates needed to run safely off-box (committed deny rules, gate hook).",
+    "Keep scheduled jobs on your own host until the trigger fires."
+   ],
+   "pitfalls": [
+    "Jobs skip when the laptop sleeps.",
+    "Gates registered at user level do not travel to a cloud runner."
+   ],
+   "example": null
+  },
+  "Vendor hosted background agent": {
+   "do_it": [
+    "Choose one low-risk repo and one task type.",
+    "Connect with a repo-scoped token; require a PR.",
+    "Put committed deny rules and the gate script in the repo so they travel.",
+    "Write the ticket with acceptance checks, then review the PR.",
+    "Compare cost and pass rate with the build host before using it more."
+   ],
+   "pitfalls": [
+    "The runtime does not see your local hooks.",
+    "Costs per run can be hard to cap."
+   ],
+   "example": null
+  },
+  "CI-triggered agent": {
+   "do_it": [
+    "Add the agent action to a GitHub workflow triggered by an issue comment or label.",
+    "Store the API key as a repo secret with a spending limit.",
+    "Limit permissions to contents and pull requests.",
+    "Set a timeout and max turns in the workflow.",
+    "Require human review of every resulting PR."
+   ],
+   "pitfalls": [
+    "Actions minutes and API cost on every trigger; guard the trigger by label or author.",
+    "A public repo lets outsiders trigger runs; restrict who can."
+   ],
+   "example": {
+    "who": "Anthropic (Claude Code GitHub Actions)",
+    "what": "The action lets an @claude mention on an issue or PR start a Claude Code run in a workflow, which can open a PR, and it supports event and scheduled triggers.",
+    "url": "https://code.claude.com/docs/en/github-actions"
+   }
+  },
+  "Scheduled cloud routine": {
+   "do_it": [
+    "Pick one low-risk, read-mostly job such as a daily triage proposal.",
+    "Write the prompt and an exit condition in the loop-caps file with a budget.",
+    "Schedule it by cron in the vendor's routine feature.",
+    "Have it write a file or branch only, never merge.",
+    "Check the result for a week before adding more routines."
+   ],
+   "pitfalls": [
+    "The routine cannot reach local files or private hosts.",
+    "A routine that fails silently needs an alert from outside it."
+   ],
+   "example": null
+  }
+ },
+ "environment.concurrency-and-queues": {
+  "Lane caps in executor config": {
+   "do_it": [
+    "Add a lanes section to the executor config: max panes per host and per engine.",
+    "Make the start command count running panes and refuse above the cap with a distinct exit code (for example 75).",
+    "Put judgment-needing work in a lane of two or three and mechanical work in a wider lane.",
+    "Add a retry with backoff and jitter on provider rate limits, in one layer only.",
+    "Log refused starts so you see when caps are too tight."
+   ],
+   "pitfalls": [
+    "Refused work needs somewhere to wait; the lead has to retry it.",
+    "Counting panes by name breaks if panes start outside the wrapper."
+   ],
+   "example": null
+  },
+  "Real task queue": {
+   "do_it": [
+    "Choose a queue (a database table or a queue service) with priority and status.",
+    "Write workers that take a task, run it in a worktree and report back.",
+    "Add per-host and per-engine concurrency limits to the workers.",
+    "Use idempotency keys so a retried task does not run twice.",
+    "Expose queue depth in your status view."
+   ],
+   "pitfalls": [
+    "More moving parts than a small team needs below four or five parallel runs.",
+    "Needs crash handling: a worker that dies must release its task."
+   ],
+   "example": {
+    "who": "Gas Town",
+    "what": "Gas Town keeps work items in git and a database so state survives agent crashes, with named roles that dispatch and watch the workers. Adjacent: it is a multi-agent framework, not a plain queue.",
+    "url": "https://gastown.dev/docs/research/w-gc-004-agent-framework-survey"
+   }
+  },
+  "Prompt-level limits": {
+   "do_it": [
+    "Write the cap in the lead's instructions, for example run at most two agents that need review.",
+    "Pick the number from your review capacity, not your compute.",
+    "Back it with at least one counter in code as soon as you can.",
+    "Watch for cases where the lead ignores it and note them."
+   ],
+   "pitfalls": [
+    "The model can forget or ignore it; this is the weakest cap.",
+    "It gives no back-pressure when providers rate limit."
+   ],
+   "example": null
+  },
+  "Workflow-level cap only": {
+   "do_it": [
+    "Make every workflow declare MAX_AGENTS.",
+    "Launch agents only via a wrapper that counts them.",
+    "Refuse workflows that lack the constant with a hook.",
+    "Add a global limit in settings for concurrent subagents and depth."
+   ],
+   "pitfalls": [
+    "Caps are per workflow, not per host; two workflows together can overload the box.",
+    "Does not cover agents started by hand."
+   ],
+   "example": null
+  }
+ },
+ "environment.cost-and-rate-caps": {
+  "Budgets in a loop-caps file, enforced by the runner": {
+   "do_it": [
+    "Add budget_usd, max_iterations and wall_clock_min to each loop entry.",
+    "Have the runner read the file and meter cost from the transcript token counter.",
+    "Stop the pane when any limit is reached and write exit: budget to the ledger.",
+    "Make a parent budget cover retries and delegates so child limits cannot multiply it.",
+    "Send a daily total to alerts.log."
+   ],
+   "pitfalls": [
+    "Token counters estimate dollars; keep a margin.",
+    "If cost cannot be estimated, set a token or tool-call limit and mark it as uncalibrated."
+   ],
+   "example": {
+    "who": "Uber",
+    "what": "Cost per session down 52% from its June peak with the model held fixed, found by measuring per-session cost.",
+    "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+   }
+  },
+  "Metering proxy with a single key": {
+   "do_it": [
+    "Run a small proxy that holds the only provider key.",
+    "Give agents a dummy key pointing at the proxy.",
+    "Have the proxy reserve cost per call and refuse when a run or day budget is gone.",
+    "Log every call with run id.",
+    "Rotate the real key on a schedule."
+   ],
+   "pitfalls": [
+    "A new service to keep running; if it is down, runs fail.",
+    "Subscription seats do not go through a proxy."
+   ],
+   "example": null
+  },
+  "Provider-side credit limit only": {
+   "do_it": [
+    "Create a separate provider key for unattended jobs.",
+    "Set a monthly credit limit on it in the provider console.",
+    "Alert at 50 and 80 percent of the limit.",
+    "Rotate it with a hidden-prompt script."
+   ],
+   "pitfalls": [
+    "It stops spend only at the key limit; one run can use the whole month.",
+    "No per-loop or per-run view."
+   ],
+   "example": null
+  },
+  "Prompt instruction to be frugal": {
+   "do_it": [
+    "Add a line to the lead prompt about using the cheapest model that works.",
+    "Pair it with model routing in code.",
+    "Record spend per run to see if it works.",
+    "Replace it with a code cap when spend surprises you."
+   ],
+   "pitfalls": [
+    "The model cannot see its own spend; the instruction is a wish.",
+    "Cheap calls with retries can cost more overall."
+   ],
+   "example": null
+  }
+ },
+ "environment.agent-secrets": {
+  "Env files outside repos plus scoped tokens": {
+   "do_it": [
+    "Store secrets in files outside every repo, directory mode 700 and file mode 600.",
+    "Write them with a hidden-prompt script that never puts the secret on argv or in chat.",
+    "Give each unattended pane only a scoped per-run token, not a person's full login.",
+    "Add a secret-scan step to the commit gate.",
+    "Add an egress allowlist on the host that runs unattended work.",
+    "Rotate keys on a schedule."
+   ],
+   "pitfalls": [
+    "Panes that inherit a person's full login get more than they need.",
+    "Scans miss new secret formats; keep the scanner updated."
+   ],
+   "example": null
+  },
+  "Proxy holds keys": {
+   "do_it": [
+    "Run a proxy outside the sandbox that holds the real credentials.",
+    "Give the agent a dummy key and the proxy URL.",
+    "Let the proxy enforce allowed hosts and budgets.",
+    "Log calls by run id.",
+    "Test that the sandbox cannot read the proxy's key file."
+   ],
+   "pitfalls": [
+    "Proxy is itself a target; keep it small.",
+    "Extra latency and a single point of failure."
+   ],
+   "example": null
+  },
+  "Vault with short-lived tokens": {
+   "do_it": [
+    "Choose a vault that issues dynamic credentials.",
+    "Issue a token per task with the least scope and a short life.",
+    "Revoke on task end.",
+    "Audit issuance per run."
+   ],
+   "pitfalls": [
+    "Heavy to run for a small team.",
+    "Expiry mid-run breaks long tasks."
+   ],
+   "example": null
+  },
+  "Secrets in the prompt or repo": {
+   "do_it": [
+    "Use only for a throwaway key on a disposable host with a low credit limit.",
+    "Rotate the key right after.",
+    "Never use it for a personal login token or production key.",
+    "Prefer an env file outside the repo, which costs one more step."
+   ],
+   "pitfalls": [
+    "Prompts and repos persist in transcripts and history; a leaked key lives on.",
+    "Easy to commit by accident."
+   ],
+   "example": null
+  }
+ },
+ "environment.agent-observability": {
+  "Extend the existing event and fleet tooling": {
+   "do_it": [
+    "List what you already emit: event stream, task rows, pane status, alerts file.",
+    "Add cost-so-far to the pane status from the transcript token counter.",
+    "Add a staleness alert when an analytics file is older than 48 hours while a sibling is fresh.",
+    "Write a per-run trace file with tool calls, tokens and cost per subagent.",
+    "Notify once per event, not repeatedly."
+   ],
+   "pitfalls": [
+    "Several emitters can go stale unnoticed, which you only see by checking.",
+    "No single view joins events, cost and status until you build one."
+   ],
+   "example": null
+  },
+  "Hosted LLM observability platform": {
+   "do_it": [
+    "Choose a platform and send traces from the agent runs.",
+    "Tag each trace with run id, task and model.",
+    "Build one dashboard of cost, failures and duration.",
+    "Set alerts on cost per run and error rate.",
+    "Check what code and prompts leave your machine."
+   ],
+   "pitfalls": [
+    "Data leaves your machine; check what is in traces.",
+    "One more account and cost; adds little for a single person."
+   ],
+   "example": {
+    "who": "Spotify (Honk)",
+    "what": "Spotify's background coding agent records MLflow traces and uses an LLM judge on each diff. Adjacent: MLflow is an experiment tracker they run, not a hosted vendor platform.",
+    "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+   }
+  },
+  "Logs only": {
+   "do_it": [
+    "Write each run's output and exit code to a dated log.",
+    "Add a one-line summary at the end of each run.",
+    "Grep logs when something looks wrong.",
+    "Move to status and alerts when you run more than a few panes."
+   ],
+   "pitfalls": [
+    "Problems are found late and by chance.",
+    "Logs do not show cost."
+   ],
+   "example": null
+  },
+  "Notify on completion only": {
+   "do_it": [
+    "Send one message when each run ends, with status, duration and a link to output.",
+    "Send a second message on failure or timeout.",
+    "Add a stall alert so a hung run does not stay silent.",
+    "Keep the messages short."
+   ],
+   "pitfalls": [
+    "Silence while running hides stuck or expensive runs.",
+    "Message fatigue if every run pings."
+   ],
+   "example": null
+  }
+ },
+ "environment.parallel-harness-hygiene": {
+  "Trust agent prose": {
+   "do_it": [
+    "Describe the rules in each brief.",
+    "Hope parallel steps do not collide."
+   ],
+   "pitfalls": [
+    "Prose is not enforced by the harness."
+   ],
+   "example": {
+    "who": "Claude Code docs",
+    "what": "Rules are enforced by the harness in a fixed precedence, not by what a brief says.",
+    "url": "https://code.claude.com/docs/en/permissions"
+   }
+  },
+  "Lint the harness rules in scripts and templates": {
+   "do_it": [
+    "Narrow broad denies to destructive forms or ship the broad deny as an owner-relaxed install step.",
+    "Add 'echo exit=$?' to every check template and fail lint on a brief without it.",
+    "Add an optional shared: line per step; lint fails when two unordered steps name the same value unless it contains the step id.",
+    "Fill the Co-Authored-By trailer from the step's model.",
+    "Write the checklist to a file when no task tool exists.",
+    "Fail a doc check on backticked paths that no longer exist."
+   ],
+   "pitfalls": [
+    "A broad deny blocks a Publish step the plan approved.",
+    "Worktrees isolate files only.",
+    "A hard-coded trailer misstates which model committed."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "Their harness post separates the agent harness from what the model does and keeps checks in code the agent cannot rewrite.",
+    "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+   }
+  }
+ }
+}

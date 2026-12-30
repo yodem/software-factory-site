@@ -1,0 +1,1416 @@
+{
+  "leaves": [
+    {
+      "id": "baseline.current-state-inventory",
+      "component": "baseline",
+      "name": "Current-state inventory",
+      "summary": "Before changing anything, record what exists per repo and environment: tools, docs, CI, tests, skills, hooks and how work flows today.",
+      "prerequisites": [],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: write one short table per repo and environment with the columns tool, version, owner, where it is configured and how you checked it. Walk the real repo, not memory: list the agent tools in use, the docs an agent can read, the CI jobs, the test commands and whether they pass today, the skills and hooks in place, and the path a ticket takes from idea to merge. Date the table. Typical starting point for a team just adopting agents: a few people use agents on their own, nothing is written down.",
+      "maturity": "none",
+      "explanation": "An inventory is a dated list of what exists today, written before you change anything. Without it you cannot say later whether a change helped, and you cannot tell which repos are ready for agents and which are not.\n\nRecord one row per repo and per environment. For each row note the facts an agent depends on: where the code lives, whether CI exists, the command that runs the tests, whether a `CLAUDE.md` or `AGENTS.md` map exists, which skills and hooks touch it, and how a piece of work flows from idea to merge.\n\nGenerate the list with a script, not by hand. Counts and statuses drift the moment you type them. Also write down which check produced each field. An inventory entry that says 'arm64' proves the chip, not the memory or the disk, and a reader should know that.\n\nRerun the script weekly so the file is always a live record, and keep dated copies when you take a baseline.",
+      "diagram": {
+        "title": "Inventory is generated, dated and per repo",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "repo list + agent settings + git",
+            "kind": "store"
+          },
+          {
+            "id": "s",
+            "label": "inventory script",
+            "kind": "step"
+          },
+          {
+            "id": "i",
+            "label": "factory/inventory.json (dated)",
+            "kind": "artifact"
+          },
+          {
+            "id": "g",
+            "label": "fields checked? nulls named",
+            "kind": "gate"
+          },
+          {
+            "id": "r",
+            "label": "weekly rerun (scheduler)",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "p",
+            "s",
+            "reads"
+          ],
+          [
+            "s",
+            "g"
+          ],
+          [
+            "g",
+            "i",
+            "ok"
+          ],
+          [
+            "g",
+            "s",
+            "unknown field"
+          ],
+          [
+            "i",
+            "r",
+            "freshness"
+          ],
+          [
+            "r",
+            "s",
+            "rerun"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Hand-written inventory page",
+          "what": "One markdown page describing each repo, edited by a person.",
+          "pros": [
+            "Fast to start",
+            "Can hold judgment and history"
+          ],
+          "cons": [
+            "Drifts within days",
+            "Counts and statuses are wrong later"
+          ],
+          "fits_when": "Two or three repos and no one else reads it.",
+          "recommended": false,
+          "sources": [],
+          "against": [
+            {
+              "claim": "A baseline taken once goes stale within weeks; it has to be measured continuously.",
+              "source": "https://thesoftwarefactory.site/playbook/set-a-baseline/"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Generated inventory file (recommended)",
+          "what": "A script reads your repo list, agent settings and git, and writes a dated JSON file per repo and environment.",
+          "pros": [
+            "Always current",
+            "Diffable between dates",
+            "Feeds the metrics catalog directly"
+          ],
+          "cons": [
+            "Script to maintain",
+            "Only captures what it can detect"
+          ],
+          "fits_when": "You have more than a handful of repos or run agents unattended.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Spotify background coding agent, part 1",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A generated file only holds what a script can read; judgment facts such as why a repo is paused still need a human line.",
+              "source": "https://openai.com/index/harness-engineering/"
+            }
+          ]
+        },
+        {
+          "name": "Survey by an agent each time",
+          "what": "Ask a model to explore the repos and describe them.",
+          "pros": [
+            "No code to write",
+            "Finds odd corners"
+          ],
+          "cons": [
+            "Not repeatable",
+            "Different answer each run",
+            "Costs tokens each time"
+          ],
+          "fits_when": "A one-off look at a repo you have never seen.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Thoughtworks Radar: agent instruction bloat",
+              "url_or_ref": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat",
+              "type": "personal-blog"
+            }
+          ],
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "Write one script that emits `factory/inventory.json` from your repo list, your agent settings files and git, per repo: remote, CI present, test command, map file present, skills used, hooks registered. Date it, name the check behind every field, and rerun weekly. This is a proposal; start from the repos you have today. Reason: a generated file stays true at no recurring cost, which is what the harness and fleet teams that run many repos rely on.",
+      "example": "Run `inventory.py` on a chosen date. For a service repo it records: remote present, CI none, test command `pytest` in `tests/`, `CLAUDE.md` present, 26 hook entries in the agent settings. For a marketing-site repo it records CI unknown and test command null with the reason 'no test script found'. The file is dated and committed. The next week's run shows a diff: a library repo gained an `AGENTS.md`. That diff is the first piece of evidence that a factory change landed, and the nulls become the todo list for the next sprint.",
+      "pitfalls": [
+        "Writing counts by hand; they are stale in a week.",
+        "Recording a field without saying which check covered it.",
+        "Listing tools installed instead of how work actually flows.",
+        "Treating the inventory as the plan; it only states facts."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One page for all repos. 30 minutes. Include which agent tool and model you use and how often you accept its output unchanged."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "One table per repo, one flow trace of a real ticket, reviewed together in one meeting. Owner per row."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Per-repo tables aggregated into a catalog; a script collects CI, test and agent-config facts; each team lead signs off their rows."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Inventory coverage",
+          "what_it_tells": "Share of repos and environments that have a dated inventory",
+          "how_measured": "Repos with an inventory younger than 90 days divided by all active repos",
+          "baseline": "0%",
+          "target": "100%"
+        },
+        {
+          "name": "Fields verified by a check",
+          "what_it_tells": "How much of the table is checked rather than recalled",
+          "how_measured": "Rows with a non-empty 'how checked' cell divided by all rows",
+          "baseline": "0%",
+          "target": "90%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "Spotify background coding agent, part 1",
+          "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        },
+        {
+          "title": "Thoughtworks Radar: agent instruction bloat",
+          "ref": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat"
+        }
+      ],
+      "why": "An inventory is only useful if it is true today, and a hand-kept page rots within weeks. OpenAI's harness team treats the repo as the record and Spotify drives its agent from a fleet-wide view, so a generated, dated file fits any team with more than a handful of repos that cannot re-survey by hand. A hand-written page is better only for the few facts no script can read, such as why a repo is idle.",
+      "who_does_it": [
+        {
+          "who": "OpenAI Codex harness team",
+          "what": "Repository as the system of record for the agent; about 1,500 PRs by 3 to 7 engineers over five months.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Spotify",
+          "what": "Fleet Management gives one view of every repo that its background agent acts on; more than 1,500 merged agent PRs.",
+          "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        }
+      ],
+      "combines": [
+        [
+          "Generated inventory file (recommended)",
+          "Hand-written inventory page",
+          "Script holds the facts; a short page holds the why behind each exception."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Generated inventory file (recommended)",
+          "Survey by an agent each time",
+          "The survey repeats work the script already does and adds model cost and variance."
+        ]
+      ]
+    },
+    {
+      "id": "baseline.metrics-catalog",
+      "component": "baseline",
+      "name": "Metrics catalog",
+      "summary": "One list of every metric the factory needs, one or more per station, each with a definition, a source and an owner.",
+      "prerequisites": [
+        "baseline.current-state-inventory"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: list every number someone already looks at (velocity, cycle time, build time, bug counts, token bills) and where it comes from. Mark which ones are measured and which are guessed. Typical starting point: build time and ticket counts exist; nothing about agent runs, cost per change or review wait.",
+      "maturity": "partial",
+      "explanation": "A metrics catalog is one list of every number the factory uses. Each row has a name, a plain definition, the file or system the number comes from, and an owner. Without it two people compute 'cycle time' two ways and nobody trusts the board.\n\nStart small. Pick three north-star numbers: your minutes per merged PR, the share of merges reverted within 14 days, and dollars per merged PR. Add a few station metrics only where an emitter already exists, such as review fix rate or eval pass rate.\n\nA metric without a source file is a wish. A metric without an owner is not maintained. Mark vendor numbers as directional: Augment reports revert rate falling from 1.9% to 0.4%, which is one vendor's figure.\n\nThe catalog also matters because people misjudge their own speed. METR found experienced developers were off by about 40 points, so judge from git, tickets and journals, not memory.",
+      "diagram": {
+        "title": "One row per metric: definition, source, owner",
+        "nodes": [
+          {
+            "id": "m",
+            "label": "metric idea",
+            "kind": "actor"
+          },
+          {
+            "id": "c",
+            "label": "metrics-catalog.yaml",
+            "kind": "artifact"
+          },
+          {
+            "id": "g",
+            "label": "has source and owner?",
+            "kind": "gate"
+          },
+          {
+            "id": "l",
+            "label": "ledgers, git, tracker",
+            "kind": "store"
+          },
+          {
+            "id": "b",
+            "label": "weekly board",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "m",
+            "g"
+          ],
+          [
+            "g",
+            "c",
+            "yes"
+          ],
+          [
+            "g",
+            "m",
+            "no: drop or fix"
+          ],
+          [
+            "l",
+            "c",
+            "source path"
+          ],
+          [
+            "c",
+            "b",
+            "computed from"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Three north-star numbers only",
+          "what": "Track minutes per merged PR, 14-day revert rate, dollars per merged PR.",
+          "pros": [
+            "Focus",
+            "Easy to explain",
+            "Hard to game all three"
+          ],
+          "cons": [
+            "Misses station health",
+            "Needs a PR-level join that does not exist yet"
+          ],
+          "fits_when": "You start from nothing and want one board.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Augment Code: how we built our software factory (vendor self-report)",
+              "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The Software Factory playbook: set a baseline, keep measuring",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/set-a-baseline/",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Full DORA-style set",
+          "what": "Lead time, deploy frequency, change failure rate, time to restore.",
+          "pros": [
+            "Widely understood",
+            "Benchmarks exist"
+          ],
+          "cons": [
+            "Built for teams with deploys",
+            "Many numbers for a small team"
+          ],
+          "fits_when": "You run a deployed service with many contributors.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "DORA: State of AI-assisted Software Development 2025",
+              "url_or_ref": "https://dora.dev/dora-report-2025/",
+              "type": "paper"
+            },
+            {
+              "title": "DX podcast: DORA's 2025 research on the impact of AI",
+              "url_or_ref": "https://getdx.com/podcast/doras-2025-research-on-the-impact-of-ai/",
+              "type": "podcast"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A full set needs telemetry that a small team does not have, and DORA itself frames AI as an amplifier of organisational systems, not of a few repos.",
+              "source": "https://dora.dev/dora-report-2025/"
+            }
+          ]
+        },
+        {
+          "name": "Spend as the only number",
+          "what": "Watch token spend alone.",
+          "pros": [
+            "Trivial to read",
+            "Already in ledgers"
+          ],
+          "cons": [
+            "Says nothing about quality or speed",
+            "Rewards doing less"
+          ],
+          "fits_when": "Early days, only as a guardrail.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "PostHog: how we caught our AI agent embezzling tokens (cost telemetry)",
+              "url_or_ref": "https://posthog.com/blog/optimizing-agent-cost",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Throughput and spend can rise while bugs, incidents and rework rise faster.",
+              "source": "https://www.faros.ai/research/ai-acceleration-whiplash"
+            },
+            {
+              "claim": "Tokens used and 'feels faster' are not an answer to what the money bought.",
+              "source": "https://thesoftwarefactory.site/playbook/set-a-baseline/"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Create `factory/metrics-catalog.yaml` with rows (id, station, definition, source path, owner, bar). Seed it with the three north-star numbers plus the rows that already have an emitter, and mark each source as present, stale or missing. This is a proposal; agree which three numbers and which baseline period before you adopt it. Reason: three numbers can be computed weekly from existing records by one owner, and the evidence says outcomes plus cost beat either alone.",
+      "example": "Row `north.minutes_per_pr`: definition 'active minutes between ticket In Progress and PR merge'; source `journal.jsonl` plus tracker timestamps; owner the tech lead; bar 'down 30% in 8 weeks'. Row `review.fix_rate`: share of review findings with disposition fixed; source present; owner the reviewer lead. Row `cost.usd_per_pr`: the token ledger covers scheduled jobs only, so status 'missing for interactive sessions'. The catalog now shows what is ready, what is stale and what must be built before the baseline.",
+      "pitfalls": [
+        "Metrics defined in code comments only.",
+        "Counting hours saved from self-report.",
+        "Adding a metric with no emitter and then never computing it.",
+        "Treating one vendor's percentage as a target."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Three numbers in a text file, filled from git log once a week."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "A shared sheet or page with definition, source and owner per row; review it in the weekly meeting."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "A governed catalog with versioned definitions, a data owner per row, and a rule that dashboards only show catalog metrics."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Metrics with owner and source",
+          "what_it_tells": "Whether each metric is actually maintained",
+          "how_measured": "Rows with both fields filled divided by all rows",
+          "baseline": "0%",
+          "target": "100%"
+        },
+        {
+          "name": "Metrics that changed a decision",
+          "what_it_tells": "Whether the catalog is used",
+          "how_measured": "Count of decisions in the last quarter that cite a catalog metric",
+          "baseline": "0",
+          "target": "4 or more"
+        }
+      ],
+      "sources": [
+        {
+          "title": "METR early-2025 experienced-developer study",
+          "ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+        },
+        {
+          "title": "DORA Report 2025",
+          "ref": "https://dora.dev/dora-report-2025/"
+        },
+        {
+          "title": "Distributed Task Reliability (Google SRE rate quotes)",
+          "ref": "Distributed Task Reliability, p.5"
+        },
+        {
+          "title": "Augment Code software factory (vendor numbers, directional)",
+          "ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        }
+      ],
+      "why": "The software-factory playbook says to pick three numbers the business already cares about and look at them weekly; Augment reports its factory through a few before and after figures such as the 14-day revert rate. A small team cannot maintain a full DORA set at the start, and spend alone says nothing about quality. Choose the broader set only once several teams share the board.",
+      "who_does_it": [
+        {
+          "who": "Augment Code",
+          "what": "Reports 14-day revert rate falling from 1.9% to 0.4% over nine months of factory changes (vendor self-report).",
+          "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        },
+        {
+          "who": "Uber",
+          "what": "Tracks cost per session and per 1,000 requests with the model held fixed; cost per session down 52% from its June peak.",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        }
+      ],
+      "combines": [
+        [
+          "Three north-star numbers only",
+          "Full DORA-style set",
+          "Keep three on the board; compute the DORA set underneath when a team joins."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Three north-star numbers only",
+          "Spend as the only number",
+          "Spend with no outcome number hides quality loss."
+        ]
+      ]
+    },
+    {
+      "id": "baseline.instrumentation",
+      "component": "baseline",
+      "name": "Instrumentation",
+      "summary": "The hooks, ledgers and CI exports that emit the events every metric is computed from.",
+      "prerequisites": [
+        "baseline.metrics-catalog"
+      ],
+      "depends_on": [
+        "run_records.journal"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: list which events your current tools already emit (git, CI, tracker, agent logs) and which metrics in the catalog cannot yet be computed. The gap list is your instrumentation backlog. Typical starting point: git and CI data exist; agent runs leave only terminal scrollback.",
+      "maturity": "none",
+      "explanation": "Instrumentation is the set of hooks and files that record what happened, so metrics can be computed later instead of remembered. The rule is: emit an event at the moment something happens, write it as one JSON line, and put an id on it that joins to a ticket.\n\nThe core emitter is a per-run journal. One row per stage with the ticket id, stage, model, tokens, duration, verdict and the number of human interventions. Hooks and exit codes write it, not prose instructions, because a prompt can forget and a hook cannot.\n\nTreat every human intervention as a bug report on the factory and log it. Log every skill and tool call too: a new model can silently stop using a tool, and the only sign is a usage drop.\n\nAlso check the emitters. A ledger that stopped writing weeks ago looks like good news. Add a staleness check that writes to `alerts.log`.",
+      "diagram": {
+        "title": "Hooks write events; a journal joins them by ticket id",
+        "nodes": [
+          {
+            "id": "h",
+            "label": "hooks and scripts",
+            "kind": "actor"
+          },
+          {
+            "id": "j",
+            "label": "journal.jsonl per run",
+            "kind": "store"
+          },
+          {
+            "id": "t",
+            "label": "ticket id on every row",
+            "kind": "gate"
+          },
+          {
+            "id": "l",
+            "label": "existing ledgers",
+            "kind": "store"
+          },
+          {
+            "id": "s",
+            "label": "staleness check",
+            "kind": "step"
+          },
+          {
+            "id": "a",
+            "label": "alerts.log",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "h",
+            "t"
+          ],
+          [
+            "t",
+            "j",
+            "tagged"
+          ],
+          [
+            "l",
+            "t",
+            "retag"
+          ],
+          [
+            "j",
+            "s"
+          ],
+          [
+            "s",
+            "a",
+            "stale emitter"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Journal per run in analytics (recommended)",
+          "what": "`journal.jsonl` appended by the workflow, one row per stage, stored outside repos in a shared analytics folder.",
+          "pros": [
+            "Private",
+            "Joins by ticket id",
+            "No repo noise"
+          ],
+          "cons": [
+            "Not versioned with the branch",
+            "Lost if the folder is wiped"
+          ],
+          "fits_when": "Early factory, privacy matters, one owner of the machine or a shared analytics store.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Spotify background coding agent, part 1",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "OpenTelemetry: generative AI semantic conventions",
+              "url_or_ref": "https://opentelemetry.io/docs/specs/semconv/gen-ai/",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "Journal committed on the branch",
+          "what": "`.runs/<ticket>/journal.jsonl` committed with the work.",
+          "pros": [
+            "Travels with the PR",
+            "Reviewable"
+          ],
+          "cons": [
+            "Noise in diffs",
+            "May leak session detail"
+          ],
+          "fits_when": "Team repos where the record is part of review.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Anthropic: effective harnesses for long-running agents (progress files across sessions)",
+              "url_or_ref": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Geoffrey Huntley: Ralph Wiggum as a software engineer",
+              "url_or_ref": "https://ghuntley.com/ralph/",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Run rows committed to repos add noise to history and cannot be aggregated across many repos without extra tooling.",
+              "source": "https://opentelemetry.io/docs/specs/semconv/gen-ai/"
+            }
+          ]
+        },
+        {
+          "name": "Session capture tool only",
+          "what": "Use a recorder for transcripts and tool calls.",
+          "pros": [
+            "Rich traces",
+            "Little code"
+          ],
+          "cons": [
+            "Hard to compute metrics from",
+            "Another dependency"
+          ],
+          "fits_when": "You want debugging traces beyond metrics.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Claude Code docs: monitoring usage (OpenTelemetry)",
+              "url_or_ref": "https://code.claude.com/docs/en/monitoring-usage",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Langfuse documentation (LLM observability)",
+              "url_or_ref": "https://langfuse.com/docs",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Add a `journal.jsonl` writer to your agent workflow (one row per stage, keyed by the ticket id), tag existing task and ledger rows with the ticket, and add a staleness check that writes to an alerts file. Keep journals outside repos while the work is exploratory; this is a proposal, and whether team repos should commit them is an open choice. Reason: structured run rows are what every cited team measures from, and keeping them outside repos is cheapest to start.",
+      "example": "A run for ticket 42 writes four rows: `plan` (large model, 38k tokens, 4 min, verdict approved, interventions 1), `build` (mid-size model, 210k tokens, 19 min), `verify` (pass), `review` (second model family, 3 findings). Summing the file gives dollars per ticket. The nightly staleness check finds a hook-timing file unchanged for weeks and writes a line to the alerts file, so the dead emitter is repaired or retired instead of silently trusted.",
+      "pitfalls": [
+        "Instrumenting everything and reading nothing.",
+        "Cost fields left empty in every ledger row.",
+        "No ticket id, so rows never join to a merged PR.",
+        "Letting the model write its own metrics; use hooks."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One shell hook that appends a line per run to a local file; back it up."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Shared schema in the repo, hooks in the template, CI exports pushed to one folder or table."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Central event pipeline, schema registry, retention policy, and access controls on run data (prompts can contain secrets)."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Metric completeness",
+          "what_it_tells": "Share of catalog metrics that can be computed automatically",
+          "how_measured": "Computable metrics divided by catalog rows",
+          "baseline": "20%",
+          "target": "90%"
+        },
+        {
+          "name": "Runs with a journal record",
+          "what_it_tells": "Whether instrumentation covers real work",
+          "how_measured": "Journal records divided by runs counted in the host or CI logs",
+          "baseline": "0%",
+          "target": "99%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic Playbook, p.2 (append-only session event log)",
+          "ref": "Anthropic Playbook, p.2"
+        },
+        {
+          "title": "Spotify background coding agent, part 1",
+          "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        },
+        {
+          "title": "OpenTelemetry: generative AI semantic conventions",
+          "ref": "https://opentelemetry.io/docs/specs/semconv/gen-ai/"
+        }
+      ],
+      "why": "Without a per-run record there is nothing to baseline or compare. OpenTelemetry's GenAI conventions and Spotify's trace-based loop show the pattern: one structured row per run, keyed to the ticket. Keeping it outside the repos avoids polluting them with run noise; Anthropic's progress-file pattern fits when the journal must travel with the branch.",
+      "who_does_it": [
+        {
+          "who": "Spotify",
+          "what": "Traces and a judge on every background-agent session; the judge vetoes about a quarter of sessions.",
+          "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "who": "PostHog",
+          "what": "Records telemetry on its own agent's tool calls (63M calls) and found token waste from it.",
+          "url": "https://posthog.com/blog/how-ai-agents-behave"
+        }
+      ],
+      "combines": [
+        [
+          "Journal per run in analytics (recommended)",
+          "Session capture tool only",
+          "Session capture can feed the journal; it should not be the journal."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Journal per run in analytics (recommended)",
+          "Journal committed on the branch",
+          "Two homes for one record drift apart; pick one source of truth."
+        ]
+      ]
+    },
+    {
+      "id": "baseline.baseline-snapshot",
+      "component": "baseline",
+      "name": "Baseline snapshot",
+      "summary": "A dated record of every metric's value before the first factory change, so later steps compare against it.",
+      "prerequisites": [
+        "baseline.instrumentation"
+      ],
+      "depends_on": [],
+      "deep_dive": "feedback",
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: pick a window (the last 8 weeks of git history is a sensible default), compute every catalog metric for it, and store the result in a dated file. For metrics you cannot compute yet, write 'unmeasured' rather than a guess. Typical starting point: there is no snapshot; people remember feeling slow.",
+      "maturity": "none",
+      "explanation": "A baseline snapshot is a dated record of every metric's value before you change the factory. Later you compare against it. Without one, every improvement is an impression.\n\nTake it from records, not memory. Use git history, ticket timestamps and journals, because people misjudge their own speed. A good default is the last 8 weeks of git history. Where a number cannot be computed, record null and write the reason, such as 'cost field empty'. A null is information; a guess is not.\n\nFreeze the file. Date it, commit it and never edit it. Re-run it as a new dated file after every model release, because a new model can change behavior without any error.\n\nLock the scoring code too. If the agent can edit the grader, the baseline means nothing. Pre-register the bars you will judge against before you look at results.",
+      "diagram": {
+        "title": "Snapshot is taken once, frozen, then compared",
+        "nodes": [
+          {
+            "id": "g",
+            "label": "git log, tracker, ledgers",
+            "kind": "store"
+          },
+          {
+            "id": "s",
+            "label": "snapshot script",
+            "kind": "step"
+          },
+          {
+            "id": "f",
+            "label": "baseline-DATE.json (frozen)",
+            "kind": "artifact"
+          },
+          {
+            "id": "n",
+            "label": "nulls with reasons",
+            "kind": "artifact"
+          },
+          {
+            "id": "c",
+            "label": "later comparison",
+            "kind": "gate"
+          }
+        ],
+        "edges": [
+          [
+            "g",
+            "s",
+            "replay"
+          ],
+          [
+            "s",
+            "f"
+          ],
+          [
+            "s",
+            "n",
+            "unknown"
+          ],
+          [
+            "f",
+            "c",
+            "before"
+          ],
+          [
+            "c",
+            "s",
+            "new dated run"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Replay 8 weeks of history (recommended)",
+          "what": "Script computes metrics from git, your tracker and ledgers for the last 8 weeks and freezes the result. Window: at least 8 weeks or 30 merged changes, whichever is longer, the figure from the baseline study (DORA and METR based); flag a smaller sample as low-n.",
+          "pros": [
+            "Real data",
+            "Available today",
+            "Honest nulls"
+          ],
+          "cons": [
+            "Cost and time gaps",
+            "Past may not represent the future"
+          ],
+          "fits_when": "No prior instrumentation exists.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "The Software Factory playbook: set a baseline, keep measuring",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/set-a-baseline/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Faros: AI acceleration whiplash (telemetry from 22K developers, vendor research)",
+              "url_or_ref": "https://www.faros.ai/research/ai-acceleration-whiplash",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Replayed history lacks timestamps and token counts for runs before instrumentation, so some fields will be null.",
+              "source": "https://thesoftwarefactory.site/playbook/set-a-baseline/"
+            }
+          ]
+        },
+        {
+          "name": "Instrument first, then wait 8 weeks",
+          "what": "Add the journal and measure going forward.",
+          "pros": [
+            "Cleaner data",
+            "Complete fields"
+          ],
+          "cons": [
+            "Delays all work",
+            "Seasonality"
+          ],
+          "fits_when": "You can afford to wait a month.",
+          "recommended": false,
+          "sources": [],
+          "against": [
+            {
+              "claim": "Delays every decision that needs a baseline by a month.",
+              "source": "https://thesoftwarefactory.site/playbook/set-a-baseline/"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Self-reported estimate",
+          "what": "Write down how long you think things take.",
+          "pros": [
+            "Instant"
+          ],
+          "cons": [
+            "Wrong by about 40 points (METR)",
+            "Unrepeatable"
+          ],
+          "fits_when": "Never as the baseline; only as a sanity check.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "METR: early-2025 AI and experienced open-source developers study",
+              "url_or_ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
+              "type": "paper"
+            },
+            {
+              "title": "Coldtea: you are the worst possible judge of whether AI makes you faster",
+              "url_or_ref": "https://www.coldtea.ai/blog/verification-bottleneck",
+              "type": "personal-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Run a one-off script over git log, your tracker and the ledgers for the last 8 weeks and commit `factory/baseline-DATE.json`: merged PRs per week, minutes per merged PR where timestamps exist, 14-day revert rate, dollars per PR where tokens exist, intervention count. Record nulls with reasons, then freeze it. Proposal; pre-register the bars before reading results. Reason: recorded history is immediate and beats memory, which the METR study showed to be unreliable.",
+      "example": "The snapshot shows: 11 merged PRs per week across the active repos (illustrative), revert rate 0 of 31 within 14 days, minutes per PR null (no start timestamp before the journal existed), dollars per PR null for interactive sessions. Because nulls are explicit, the first factory change is to add timestamps and tags. Eight weeks later the same script runs again as a new dated file and the diff against the frozen file is the honest answer to 'did it work'.",
+      "pitfalls": [
+        "Editing the baseline file after seeing results.",
+        "Filling nulls with plausible guesses.",
+        "Letting the agent that is being measured edit the grader.",
+        "Baseline taken from a quiet month."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A single dated JSON or markdown file; 8 weeks of git log is enough."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Snapshot committed in a metrics folder, reviewed in a retro, repeated monthly."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Per-team snapshots rolled into an org view; a data owner signs off; segments by repo type to avoid mixing greenfield and legacy."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Snapshot age",
+          "what_it_tells": "How stale the comparison base is",
+          "how_measured": "Days since the last dated snapshot",
+          "baseline": "none",
+          "target": "30 days or less"
+        },
+        {
+          "name": "Metrics with measured baseline",
+          "what_it_tells": "How many numbers are real",
+          "how_measured": "Measured metrics divided by catalog rows",
+          "baseline": "0%",
+          "target": "80%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "METR early-2025 experienced-developer study",
+          "ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+        },
+        {
+          "title": "The Software Factory playbook: set a baseline, keep measuring",
+          "ref": "https://thesoftwarefactory.site/playbook/set-a-baseline/"
+        },
+        {
+          "title": "Faros: AI acceleration whiplash (telemetry from 22K developers, vendor research)",
+          "ref": "https://www.faros.ai/research/ai-acceleration-whiplash"
+        }
+      ],
+      "why": "METR found developers misjudged their own speed, and the playbook warns a baseline taken once goes stale, so the figure must come from records. Faros shows telemetry replay across two years is practical. Replaying 8 weeks of git, tickets and ledgers gives a number in a day, where waiting 8 weeks delays every decision that needs it.",
+      "who_does_it": [
+        {
+          "who": "Faros (vendor research)",
+          "what": "Telemetry from 22K developers across 4K teams over two years, built by replaying history.",
+          "url": "https://www.faros.ai/research/ai-acceleration-whiplash"
+        },
+        {
+          "who": "METR",
+          "what": "Measured experienced developers on real tasks instead of trusting their estimates.",
+          "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+        }
+      ],
+      "combines": [
+        [
+          "Replay 8 weeks of history (recommended)",
+          "Instrument first, then wait 8 weeks",
+          "Replay now, then re-take the snapshot after the journal has 8 weeks of real rows."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Replay 8 weeks of history (recommended)",
+          "Self-reported estimate",
+          "An estimate cannot be the baseline the scorecard is judged against."
+        ]
+      ]
+    },
+    {
+      "id": "baseline.improvement-scorecard",
+      "component": "baseline",
+      "name": "Improvement scorecard",
+      "summary": "Each factory step is a trial with a keep-if rule, scored against the baseline before it is kept.",
+      "prerequisites": [
+        "baseline.baseline-snapshot"
+      ],
+      "depends_on": [
+        "metrics.north-star-numbers"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: list the changes you plan or have already made to the factory, and write a keep-if rule for each one now. Typical starting point: tools are added because they seem good, nothing is ever removed, and no one can say which change helped.",
+      "maturity": "none",
+      "explanation": "A scorecard treats each factory change as a small trial. Before the change you write a keep-if rule: the number that must move and by how much. After a fixed period you compare to the baseline and either keep, drop or extend the trial.\n\nThe rule must be written first. 'Blocks 100% of ten test cases and zero false blocks in a week, else drop' cannot be argued with afterward. Complexity is added in order, and each step must beat the simpler design it replaced.\n\nUse two kinds of evidence. A trial check measures the change itself. The baseline numbers measure whether the factory got better overall. Many teams have the first and not the second, so a kept change has no before and after on the north-star numbers.\n\nRun a shared end-to-end eval before and after any architecture change, including a task for every must-not-break rule, and read which tasks flipped, not only the score. Name the current bottleneck on the page.",
+      "diagram": {
+        "title": "Each change is a trial scored against the baseline",
+        "nodes": [
+          {
+            "id": "c",
+            "label": "proposed change",
+            "kind": "actor"
+          },
+          {
+            "id": "k",
+            "label": "keep-if rule written first",
+            "kind": "artifact"
+          },
+          {
+            "id": "t",
+            "label": "trial period",
+            "kind": "step"
+          },
+          {
+            "id": "b",
+            "label": "baseline snapshot",
+            "kind": "store"
+          },
+          {
+            "id": "v",
+            "label": "verdict",
+            "kind": "gate"
+          },
+          {
+            "id": "p",
+            "label": "scorecard page",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "c",
+            "k"
+          ],
+          [
+            "k",
+            "t"
+          ],
+          [
+            "t",
+            "v",
+            "measure"
+          ],
+          [
+            "b",
+            "v",
+            "compare"
+          ],
+          [
+            "v",
+            "p",
+            "keep, drop, extend"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Trials with baseline delta (recommended)",
+          "what": "Add `baseline_metric` and `delta_bar` to each entry in the trial register; render one scorecard page.",
+          "pros": [
+            "Reuses existing trials",
+            "Ties to north-star numbers"
+          ],
+          "cons": [
+            "Needs the baseline first",
+            "Some changes have no metric"
+          ],
+          "fits_when": "A trial register already exists or is easy to start.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Augment Code: how we built our software factory (vendor self-report)",
+              "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The Software Factory playbook: set a baseline, keep measuring",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/set-a-baseline/",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Evals only",
+          "what": "Judge changes by golden-case pass rate.",
+          "pros": [
+            "Repeatable",
+            "Locked graders"
+          ],
+          "cons": [
+            "Covers only three skills",
+            "Does not show effect on delivery"
+          ],
+          "fits_when": "The change affects one skill's behavior.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Intercom: announcing Evals and Releases for Fin",
+              "url_or_ref": "https://www.intercom.com/blog/announcing-evals-and-releases",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Spotify background coding agent, part 3: feedback loops, judge and verifiers",
+              "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Offline evals do not show effects on cost, review load or revert rate.",
+              "source": "https://www.faros.ai/research/ai-acceleration-whiplash"
+            }
+          ]
+        },
+        {
+          "name": "Gut feel at the weekly review",
+          "what": "Decide in the weekly review.",
+          "pros": [
+            "No setup"
+          ],
+          "cons": [
+            "Self-report bias",
+            "Rules accrete"
+          ],
+          "fits_when": "Throwaway experiments only.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "METR: changing our developer productivity experiment design (Feb 2026)",
+              "url_or_ref": "https://metr.org/blog/2026-02-24-uplift-update/",
+              "type": "paper"
+            },
+            {
+              "title": "Coldtea: you are the worst possible judge of whether AI makes you faster",
+              "url_or_ref": "https://www.coldtea.ai/blog/verification-bottleneck",
+              "type": "personal-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Add `baseline_metric` and `delta_bar` to every trial in your trial register and render a one-page scorecard (trial, keep-if, baseline value, current value, verdict) once the baseline snapshot exists. Treat the factory as the product and put the current bottleneck at the top. Proposal; scale back autonomy on evidence, never on vendor claims. Reason: a baseline delta is what turns a change into a decision, and the external evidence shows teams that report deltas, not impressions.",
+      "example": "A trial for a lead-only hook has keep-if 'blocks 100% of 10 test cases and 0 false blocks in a week'. With the new fields it also records `baseline_metric: interventions_per_pr`, baseline 2.4 (illustrative), delta bar 'down 25%'. On the review date the scorecard row reads: check passed, intervention rate 1.7, delta 29%, verdict keep. A second trial passes its own check but moves nothing on the north-star numbers, so it is dropped as scaffolding the next model may make obsolete.",
+      "pitfalls": [
+        "Scoring a trial only against its own check.",
+        "Moving the bar after seeing data.",
+        "Keeping scaffolding the next model makes unnecessary.",
+        "Ignoring that the bottleneck shifts: judgment of what to build at small scale, review and verification at larger scale."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A markdown table in the repo; three to five trials a quarter."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Scorecard reviewed in the weekly meeting; one owner per trial."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Central register, a shared end-to-end evaluation owned by a platform team plus small per-skill sets, and a change board for risky trials."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Trials with keep-if rule written first",
+          "what_it_tells": "Whether decisions are evidence-based",
+          "how_measured": "Trials with a rule dated before the start divided by all trials",
+          "baseline": "0%",
+          "target": "100%"
+        },
+        {
+          "name": "Trials dropped",
+          "what_it_tells": "Whether you retire what does not work",
+          "how_measured": "Dropped trials divided by finished trials",
+          "baseline": "0%",
+          "target": "10-40% (a healthy range, not a goal)"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic Playbook, p.2 (scaffolding became dead code after a model upgrade)",
+          "ref": "Anthropic Playbook, p.2"
+        },
+        {
+          "title": "Faros and DORA on review as bottleneck (vendor numbers, directional)",
+          "ref": "https://dora.dev/dora-report-2025/"
+        }
+      ],
+      "why": "Augment reports its factory as before and after numbers on its own prior baseline, and the playbook says every change should show up against what came before. For a small team, a trial with a stated baseline and keep-if bar is the cheapest honest test. Evals alone miss end-to-end effects, and gut feel is what METR showed to be unreliable.",
+      "who_does_it": [
+        {
+          "who": "Augment Code",
+          "what": "Reports factory effects as deltas on its own earlier figures, such as the 14-day revert rate (vendor self-report).",
+          "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        },
+        {
+          "who": "Intercom",
+          "what": "Runs Fin changes as Evals then A/B releases against current configuration, measured on resolution and escalation rates.",
+          "url": "https://www.intercom.com/blog/announcing-evals-and-releases"
+        }
+      ],
+      "combines": [
+        [
+          "Trials with baseline delta (recommended)",
+          "Evals only",
+          "Evals are one input; the scorecard also holds cost and intervention counts."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Trials with baseline delta (recommended)",
+          "Gut feel at the weekly review",
+          "Impressions replace the number the scorecard exists to show."
+        ]
+      ]
+    },
+    {
+      "id": "baseline.repo-coverage",
+      "component": "baseline",
+      "name": "Repo coverage: where the factory starts",
+      "summary": "Which repos the factory covers first: one pilot repo, repos in waves by readiness, or every active repo at once.",
+      "prerequisites": [
+        "baseline.current-state-inventory"
+      ],
+      "depends_on": [
+        "baseline.baseline-snapshot"
+      ],
+      "deep_dive": null,
+      "phase": "Stage 0: measure first",
+      "current_state": "How to capture it: list every repo the team works in, with how often it changes, whether CI and tests run green today, and whether a baseline snapshot exists for it. Mark which repos agents already touch. Typical starting point: agents are used ad hoc in whichever repo someone happens to open, and nobody has decided where the factory should prove itself first.",
+      "maturity": "none",
+      "explanation": "Coverage is the list of repos the factory is allowed to run in, written down before the first run. It decides where you learn and where a mistake lands.\n\nA pilot repo gives you one place where the baseline, the gates and the run records are all in place, so a before and after comparison means something. Rolling out to every repo at once spreads the same effort thin: each repo needs its own map file, test command, preview and baseline, and a gap in any of them shows up as a factory failure.\n\nPick the pilot by readiness, not by importance: green CI, a test command that finishes in minutes, steady change volume and an owner who will read the run records. Add the next repos in waves, each one entering only after it passes the same readiness check.",
+      "diagram": {
+        "title": "Coverage grows in waves gated by readiness",
+        "nodes": [
+          {
+            "id": "inv",
+            "label": "repo inventory",
+            "kind": "store"
+          },
+          {
+            "id": "chk",
+            "label": "readiness check (CI green, tests, baseline)",
+            "kind": "gate"
+          },
+          {
+            "id": "pil",
+            "label": "pilot repo",
+            "kind": "artifact"
+          },
+          {
+            "id": "run",
+            "label": "factory runs + records",
+            "kind": "step"
+          },
+          {
+            "id": "wav",
+            "label": "next wave of repos",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "inv",
+            "chk"
+          ],
+          [
+            "chk",
+            "pil",
+            "first pass"
+          ],
+          [
+            "pil",
+            "run"
+          ],
+          [
+            "run",
+            "chk",
+            "lessons"
+          ],
+          [
+            "chk",
+            "wav",
+            "ready"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "One pilot repo first (recommended)",
+          "what": "Run the factory in one ready repo until its scorecard is stable, then add others.",
+          "pros": [
+            "A clean before and after comparison",
+            "One place to fix the harness",
+            "Small blast radius"
+          ],
+          "cons": [
+            "Other repos wait",
+            "The pilot may not represent harder repos"
+          ],
+          "fits_when": "You are adopting agents for the first time or the harness is still changing weekly.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "DORA 2025: AI capabilities model (small batches, platform quality)",
+              "url_or_ref": "https://services.google.com/fh/files/misc/2025_dora_ai_capabilities_model.pdf",
+              "type": "paper"
+            },
+            {
+              "title": "METR: changing our developer productivity experiment design (Feb 2026)",
+              "url_or_ref": "https://metr.org/blog/2026-02-24-uplift-update/",
+              "type": "paper"
+            }
+          ]
+        },
+        {
+          "name": "Repos in waves by readiness",
+          "what": "Group repos by a readiness check and add a wave at a time, each with its own baseline.",
+          "pros": [
+            "Scales past one repo without a big bang",
+            "Readiness gaps are fixed before agents arrive"
+          ],
+          "cons": [
+            "Needs a written readiness check",
+            "Several baselines to keep"
+          ],
+          "fits_when": "The pilot is stable and more teams want in.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Rolling out AI code-review agents across an enterprise: four gates and the eight-week numbers (Lamplit Labs)",
+              "url_or_ref": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Accelerating large-scale test migration with LLMs (Airbnb)",
+              "url_or_ref": "https://airbnb.tech/infrastructure/accelerating-large-scale-test-migration-with-llms/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Every active repo at once",
+          "what": "Turn the factory on everywhere from day one, with one shared configuration.",
+          "pros": [
+            "Fast coverage",
+            "One configuration to maintain"
+          ],
+          "cons": [
+            "No clean comparison",
+            "Every unready repo shows up as a factory failure",
+            "Hard to tell harness bugs from repo gaps"
+          ],
+          "fits_when": "A platform team already runs fleet-wide automated changes with mature CI everywhere.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Spotify background coding agent, part 1",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Uber: running a software factory efficiently at scale",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Start with one pilot repo that passes a readiness check (green CI, a fast test command, a baseline snapshot, an owner who reads the records). Keep the coverage list in a file the factory reads, and refuse runs in repos not on it. Add repos in waves once the pilot's scorecard holds for a few weeks.",
+      "example": "A team owns six repos. The inventory shows two with green CI and test commands under five minutes. They pick the web app repo as the pilot, take its baseline, and write coverage.yml with one entry. A run started in another repo stops with 'repo not in coverage'. After six weeks the pilot's scorecard shows shorter cycle time with no rise in change fail rate, so they run the readiness check on the next two repos and add the one that passes.",
+      "pitfalls": [
+        "Picking the most important repo instead of the most ready one.",
+        "No written coverage list, so runs drift into unready repos.",
+        "Comparing a pilot against repos that never had a baseline.",
+        "Declaring the pilot done before the harness stops changing."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One repo is the pilot; the coverage file is still worth having so runs elsewhere are deliberate."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "One pilot, then one wave per month, each gated by the readiness check."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "A pilot per team or platform, waves by readiness, coverage list owned by the platform team."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Repos covered vs ready",
+          "what_it_tells": "Whether coverage outruns readiness.",
+          "how_measured": "Repos in the coverage file that fail the readiness check.",
+          "baseline": "Not measured",
+          "target": "0"
+        },
+        {
+          "name": "Runs outside coverage",
+          "what_it_tells": "Whether the coverage list is enforced.",
+          "how_measured": "Runs refused or logged for a repo not on the list.",
+          "baseline": "Not measured",
+          "target": "0 unrefused"
+        }
+      ],
+      "sources": [
+        {
+          "title": "DORA 2025: AI capabilities model",
+          "ref": "https://services.google.com/fh/files/misc/2025_dora_ai_capabilities_model.pdf"
+        },
+        {
+          "title": "METR: uplift study design update",
+          "ref": "https://metr.org/blog/2026-02-24-uplift-update/"
+        }
+      ],
+      "why": "A factory is measured by before and after numbers, and those only mean something where a baseline exists and the harness stays still. DORA's research describes AI as an amplifier of the platform underneath it, so an unready repo turns factory runs into noise about CI and tests rather than evidence about agents. One ready pilot gives a clean comparison and one place to fix the harness; waves keep that discipline as coverage grows.",
+      "who_does_it": [
+        {
+          "who": "Spotify",
+          "what": "A background coding agent rolled out on top of an existing fleet-change platform.",
+          "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        },
+        {
+          "who": "Airbnb",
+          "what": "A large LLM-driven test migration run in steps with validation per batch.",
+          "url": "https://airbnb.tech/infrastructure/accelerating-large-scale-test-migration-with-llms/"
+        }
+      ],
+      "combines": []
+    }
+  ]
+}

@@ -1,0 +1,1233 @@
+{
+ "leaves": [
+  {
+   "id": "run_records.run-folder",
+   "component": "run_records",
+   "name": "Run folder",
+   "summary": "Every run writes a .runs/ folder with prompts, plan, decisions, costs and outcome.",
+   "prerequisites": [
+    "environment.worktree-per-task"
+   ],
+   "depends_on": [],
+   "deep_dive": "feedback",
+   "phase": "Stage 0: measure first",
+   "explanation": "A run record is what remains after an agent has finished: what it was asked, what it planned, what it decided and why, what it cost and how it ended. Without it, a finished run is a black box. You cannot interrogate it, and a later bug cannot be traced to its cause.\n\nThe recommended light version is one folder per ticket: `.runs/<ticket-id>/`. A suggested layout is `prompt.md`, `spec.md`, `plan.md`, `decisions.md`, `journal.jsonl`, `failures.md` and `outcome.md`. The podcast names the spec chain and the journal; the prompt, tool-call, cost and model fields come from a proposed schema, so they are a proposal, not a field standard.\n\nWhy bother? A sub-agent can read why a decision was made, a retro can read what went wrong, and metrics (cost per PR, minutes per merge) have a source. The folder should be written by code, at the end of each stage, not by an agent's memory.\n\nWhen a live agent misbehaves, the answer sits in one of three places: the raw message log, the reasoning trace, or the runtime logs. Diagnose by category before touching a prompt: missing tool, missing context, missing constraint or unclear task. Grade runs by tool calls and files left on disk, never by the agent's own description. The sources suggest a trace layer before autonomy; for Claude Code sessions, native OpenTelemetry export is a useful first step. Source claims here are single-source and unmeasured.",
+   "diagram": {
+    "title": "One folder per ticket",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "Ticket <id>",
+      "kind": "artifact"
+     },
+     {
+      "id": "stg",
+      "label": "Each pipeline stage",
+      "kind": "step"
+     },
+     {
+      "id": "wr",
+      "label": "Writer script",
+      "kind": "gate"
+     },
+     {
+      "id": "fold",
+      "label": ".runs/<ticket>/",
+      "kind": "store"
+     },
+     {
+      "id": "files",
+      "label": "prompt, plan, decisions, failures, outcome",
+      "kind": "artifact"
+     },
+     {
+      "id": "jr",
+      "label": "journal.jsonl",
+      "kind": "store"
+     },
+     {
+      "id": "use",
+      "label": "Retro, metrics, sub-agents",
+      "kind": "actor"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "stg"
+     ],
+     [
+      "stg",
+      "wr",
+      "emits"
+     ],
+     [
+      "wr",
+      "fold"
+     ],
+     [
+      "fold",
+      "files"
+     ],
+     [
+      "fold",
+      "jr"
+     ],
+     [
+      "files",
+      "use",
+      "read by"
+     ],
+     [
+      "jr",
+      "use"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Per-ticket folder plus journal",
+     "what": "A `.runs/<ticket>/` folder with fixed files and a JSONL journal, written by a script at each stage.",
+     "pros": [
+      "Everything about a run in one place",
+      "Readable by agents and humans",
+      "Light"
+     ],
+     "cons": [
+      "Needs a writer in the pipeline",
+      "Folder per run to store"
+     ],
+     "fits_when": "You have tickets and a pipeline that emits stages.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Vercel docs: software factories",
+       "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Anthropic: effective harnesses for long-running agents (snippet)",
+       "url_or_ref": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Global ledgers only",
+     "what": "Append to shared JSONL ledgers (pipeline runs, tokens, model use, handoffs).",
+     "pros": [
+      "Exists today",
+      "Easy aggregate queries"
+     ],
+     "cons": [
+      "No per-run story; decisions and plan are elsewhere"
+     ],
+     "fits_when": "Only totals matter.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code monitoring (OpenTelemetry usage metrics)",
+       "url_or_ref": "https://code.claude.com/docs/en/monitoring-usage",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Transcripts only",
+     "what": "Keep raw sessions and search them.",
+     "pros": [
+      "Nothing to build"
+     ],
+     "cons": [
+      "Hard to query; why-decisions buried"
+     ],
+     "fits_when": "Early exploration.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    },
+    {
+     "name": "Full traces before autonomy",
+     "what": "OpenTelemetry-style traces per agent, tool call and sub-agent.",
+     "pros": [
+      "Deep diagnosis"
+     ],
+     "cons": [
+      "Heavier; unmeasured value"
+     ],
+     "fits_when": "Multi-agent runs you cannot explain.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spotify background coding agent, part 1",
+       "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Closing the loop: coding agents, telemetry and self-improving software (Arize)",
+       "url_or_ref": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Proposal: keep the global usage ledgers and add one generated run summary per run, keyed by the ticket id and built by a script from the plan, the ledger rows and the handoff notes, not written by an agent. Reason: Vercel and Anthropic both persist run state outside the ephemeral session, and a per-ticket folder is the unit a human can actually review.",
+   "example": "Ticket 142 asks for a CSV export. The run creates `.runs/142/` with `prompt.md` (the task as given), `spec.md`, `plan.md`, and `decisions.md` ('Chose streaming over buffering; reports can hold a million rows'). `journal.jsonl` gets a line per stage. When the export fails on a huge report three weeks later, the on-call engineer opens `decisions.md`, sees the streaming decision and the 'out of scope: pagination' note, and finds the cause in ten minutes. `failures.md` records that the first attempt timed out and the category: missing constraint, the plan never stated a size limit.",
+   "pitfalls": [
+    "Letting the agent write its own record; it describes what it intended, not what happened.",
+    "Records without a ticket key, so nothing links to a PR.",
+    "Collecting everything and reading nothing.",
+    "Wrong diagnosis place: reading the reasoning trace when the runtime never ran.",
+    "Calling a prompt problem what is really a missing tool or context."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A `.runs/<ticket>/` folder with prompt, plan and outcome written by a skill at the end of each run."
+    },
+    {
+     "scope": "Small team",
+     "note": "Standard layout, journal lines per stage, and OpenTelemetry export for the agent sessions."
+    },
+    {
+     "scope": "Org",
+     "note": "Central store of journals, trace backend per agent and per run, access controls and retention policy for run data."
+    }
+   ],
+   "current_state": "Most teams start with scattered records: CI logs, chat history and token dashboards. A finished agent run leaves no folder that says what it was asked, what it decided and how it ended.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Runs fully recorded",
+     "what_it_tells": "Whether you can explain a run afterwards",
+     "how_measured": "Runs with all required files divided by all runs",
+     "baseline": "Near 0%",
+     "target": "95% or more"
+    },
+    {
+     "name": "Time to root cause",
+     "what_it_tells": "How useful the records are in practice",
+     "how_measured": "Minutes from failure report to categorized cause",
+     "baseline": "Unknown",
+     "target": "Under 30 minutes"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Building Agents in Production (black box, three places to look, diagnose by category)",
+     "ref": "Building Agents in Production, p.8"
+    },
+    {
+     "title": "Agentic QA: Rule 11.1 (grade files and tool calls)",
+     "ref": "Agentic QA, p.15"
+    }
+   ],
+   "why": "Global ledgers answer how much was spent but not what happened on one ticket. Vercel's factory docs persist repo, issue, base commit and check results per run, and Anthropic's long-running-agent harness relies on a progress file that outlives the session. A generated per-ticket folder gives that at low cost for a small team. Full tracing as in Spotify's MLflow setup pays off only once agents run unattended at volume.",
+   "who_does_it": [
+    {
+     "who": "Vercel",
+     "what": "Persists run metadata (repo, issue, base commit, branch, stage, checks) outside the execution sandbox.",
+     "url": "https://vercel.com/docs/agent-resources/software-factory"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Long-running agent harness keeps progress files across sessions.",
+     "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "who": "Spotify",
+     "what": "Background coding agent traces sessions in MLflow and applies an LLM judge to diffs.",
+     "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+    }
+   ],
+   "combines": [
+    [
+     "Per-ticket folder plus journal",
+     "Global ledgers only",
+     "Ledgers stay as the cross-project rollup."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Transcripts only",
+     "Per-ticket folder plus journal",
+     "Raw transcripts alone do not group by ticket."
+    ]
+   ]
+  },
+  {
+   "id": "run_records.journal",
+   "component": "run_records",
+   "name": "Journal",
+   "summary": "A timestamped line is appended for every loop, review and piece of human feedback.",
+   "prerequisites": [
+    "run_records.run-folder"
+   ],
+   "depends_on": [],
+   "deep_dive": "feedback",
+   "phase": "Stage 0: measure first",
+   "explanation": "The journal is the thin timeline inside the run record. Every loop, every review round and every piece of human feedback adds **one timestamped line**. It is append-only: you never rewrite history, you add to it.\n\nA suggested line has these fields: timestamp, stage, actor, model, event, tool calls, tokens, cost, duration, verdict and human feedback. Corrections are recorded as `event: human_feedback`, and moments where you step in as `event: intervention`. Executors should append their own status, tokens and cost when they exit, and not only the orchestrating stage.\n\nWhy it matters: it feeds the learning loop (which corrections repeat), the metrics (minutes per merge, cost per PR, how often a human intervened) and the graduation of unattended merge, which counts clean runs from it.\n\nThree rules keep it honest. Quotes appear only when a person or source really said them; never manufacture a quote. A check whose premise does not hold writes no row and is reported as not applicable, never as a pass. And for experiment-style ledgers, a config hash of prompts, skill text and thresholds must be recorded when the scored run starts, so that \"did that change help?\" has an answer.",
+   "diagram": {
+    "title": "Everything appends to one timeline",
+    "nodes": [
+     {
+      "id": "hook",
+      "label": "Hooks on prompts and lifecycle events",
+      "kind": "step"
+     },
+     {
+      "id": "exe",
+      "label": "Executor exit",
+      "kind": "step"
+     },
+     {
+      "id": "hum",
+      "label": "Human feedback or intervention",
+      "kind": "actor"
+     },
+     {
+      "id": "ap",
+      "label": "Append-only writer",
+      "kind": "gate"
+     },
+     {
+      "id": "jr",
+      "label": "journal.jsonl",
+      "kind": "store"
+     },
+     {
+      "id": "ret",
+      "label": "Retro, metrics, graduation",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "hook",
+      "ap"
+     ],
+     [
+      "exe",
+      "ap"
+     ],
+     [
+      "hum",
+      "ap",
+      "tagged"
+     ],
+     [
+      "ap",
+      "jr",
+      "one line"
+     ],
+     [
+      "jr",
+      "ret",
+      "read by"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "JSONL journal per run, keyed by ticket",
+     "what": "Append-only lines with stage, actor, model, event, cost, verdict and human feedback, plus the existing hooks feeding it.",
+     "pros": [
+      "Simple",
+      "Feeds metrics, retros and graduation"
+     ],
+     "cons": [
+      "Needs the ticket key on every line"
+     ],
+     "fits_when": "You already have lifecycle hooks and ledgers.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "How to keep an audit log of every command and tool call a coding agent runs (V. Schmalbach, snippet)",
+       "url_or_ref": "https://www.vincentschmalbach.com/how-to-keep-an-audit-log-of-every-command-and-tool-call-a-coding-agent-runs/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Anthropic: effective harnesses for long-running agents (snippet)",
+       "url_or_ref": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Global event log",
+     "what": "One big log of all events across runs.",
+     "pros": [
+      "Often exists already (hook logs, event streams, usage ledgers)"
+     ],
+     "cons": [
+      "Not per run; hard to read one run"
+     ],
+     "fits_when": "Aggregate trends only.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code monitoring (OpenTelemetry usage metrics)",
+       "url_or_ref": "https://code.claude.com/docs/en/monitoring-usage",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "You can't debug what you can't see: observability for Claude Code sessions (R. Kumar, snippet)",
+       "url_or_ref": "https://ranjankumar.in/claude-code-observability-debugging",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Structured history in the plan file",
+     "what": "History events inside the plan with actor, quote, previous and new value.",
+     "pros": [
+      "Plan and history stay together",
+      "Quotes only when real"
+     ],
+     "cons": [
+      "Only covers planning events"
+     ],
+     "fits_when": "Plan-centred work.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Spec-driven development with AI: Spec Kit (GitHub blog)",
+       "url_or_ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Manual notes",
+     "what": "Write what happened afterwards.",
+     "pros": [
+      "Flexible"
+     ],
+     "cons": [
+      "Forgotten, unreliable"
+     ],
+     "fits_when": "Never as the only source.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: keep any existing hooks and logs, add the ticket key to every entry, and record human corrections as human_feedback events. Reason: append-only, per-run lines let you group and audit what happened without a new system, a pattern coding-agent audit-log guides converge on.",
+   "example": "A run appends these lines to `journal.jsonl`: `{\"ts\":\"2026-03-02T10:14:09Z\",\"stage\":\"implement\",\"actor\":\"agent\",\"model\":\"model-a\",\"event\":\"stage_end\",\"tokens\":48211,\"cost_usd\":0.62,\"duration_s\":412,\"verdict\":\"pass\"}` and later `{\"ts\":\"2026-03-02T10:31:44Z\",\"stage\":\"review\",\"actor\":\"human\",\"event\":\"human_feedback\",\"note\":\"Rename the endpoint; we never use verbs in paths\"}`. At month end a script sums cost per stage and counts the human_feedback lines by theme. 'Rename or style' tops the list, which becomes a lint rule instead of a repeated review comment. The same month the cost sum shows planning used 40 percent of tokens, so the team tries a cheaper model for that stage and logs the experiment with the config hash.",
+   "pitfalls": [
+    "Lines with no ticket key.",
+    "Marking a non-applicable check as pass.",
+    "Invented quotes in feedback lines.",
+    "Only recording orchestrator stages; executor runs and cost go missing.",
+    "No config hash, so an experiment cannot be tied to the prompt version."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "One JSONL file per ticket; log stage, model, tokens and your corrections."
+    },
+    {
+     "scope": "Small team",
+     "note": "Schema file and a validation script in CI; weekly summary of cost and feedback themes."
+    },
+    {
+     "scope": "Org",
+     "note": "Central event store with retention, shared schema versions, and dashboards for cost, time and intervention rate."
+    }
+   ],
+   "current_state": "Most teams start with logs that are not per run: CI logs, a token dashboard, chat transcripts. Human corrections are not recorded as events, and nothing joins the lines of one run.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Journal coverage",
+     "what_it_tells": "Whether events are really captured",
+     "how_measured": "Stages with at least one line divided by all stages",
+     "baseline": "0%",
+     "target": "98% or more"
+    },
+    {
+     "name": "Interventions logged",
+     "what_it_tells": "Whether human corrections are visible",
+     "how_measured": "Human feedback lines per run versus corrections found in a sample audit",
+     "baseline": "Unknown",
+     "target": "Matches audit within 10%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Agentic QA (grade tool calls and files)",
+     "ref": "Agentic QA, p.15"
+    },
+    {
+     "title": "How to keep an audit log of every command and tool call a coding agent runs (V. Schmalbach, snippet)",
+     "ref": "https://www.vincentschmalbach.com/how-to-keep-an-audit-log-of-every-command-and-tool-call-a-coding-agent-runs/"
+    }
+   ],
+   "why": "Most teams already log events somewhere; the missing part is the join key. Audit-log guides for coding agents recommend append-only JSONL with one line per tool call or decision, and Anthropic's harness keeps a progress record so a later session knows what happened. Keying lines by ticket makes them groupable per run. Putting history inside a plan file suits spec-driven repos such as Spec Kit, but mixes two lifetimes in one file.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Long-running harness keeps a progress file and git history as session memory.",
+     "url": "https://www.anthropic.com/research/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "who": "OpenAI Codex team",
+     "what": "Repository knowledge and logs treated as the system of record for agents.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Vercel",
+     "what": "Run state persisted per run for audit.",
+     "url": "https://vercel.com/docs/agent-resources/software-factory"
+    }
+   ],
+   "combines": [
+    [
+     "JSONL journal per run, keyed by ticket",
+     "Global event log",
+     "The global log stays; the per-run journal is a keyed view of it."
+    ]
+   ],
+   "conflicts": [
+    [
+     "JSONL journal per run, keyed by ticket",
+     "Structured history in the plan file",
+     "Two homes for the same history."
+    ]
+   ]
+  },
+  {
+   "id": "run_records.branch-commit-policy",
+   "component": "run_records",
+   "name": "Run record commit policy",
+   "summary": "Run records are committed on the branch with a rule for stripping or keeping them at merge.",
+   "prerequisites": [
+    "run_records.run-folder"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Stage 0: measure first",
+   "explanation": "Once runs leave records, you must decide where those records live. The question is simple: do run records go into git on the feature branch, or stay outside the repo?\n\nCommitting them has a clear benefit: the record travels with the work, so a later reader sees the plan and decisions next to the code. Anthropic treats the commit chain itself as an audit trail. Per-ticket folders avoid long-term merge conflicts because no two branches touch the same folder. The downside is noise in the history, size, and exposure: a run record can hold prompts, private text and secrets.\n\nOne option is a per-repo policy of one line in the repo's CLAUDE.md: `.runs: keep` or `.runs: strip-on-merge`. With strip-on-merge, copy the journal to a central store before removing the folder, so metrics survive. This is an open decision, with no evidence either way beyond convenience.\n\nThink about privacy first. For repos with private content some records should never reach a remote, and keeping records in a central store outside the repo is safe and fine. The one thing that is often missing is writing the decision down, so every agent knows the rule without asking.",
+   "diagram": {
+    "title": "Where a run record ends up",
+    "nodes": [
+     {
+      "id": "run",
+      "label": "Run folder",
+      "kind": "artifact"
+     },
+     {
+      "id": "pol",
+      "label": "Repo policy line in CLAUDE.md",
+      "kind": "gate"
+     },
+     {
+      "id": "ext",
+      "label": "External central store",
+      "kind": "store"
+     },
+     {
+      "id": "br",
+      "label": "Committed on branch",
+      "kind": "store"
+     },
+     {
+      "id": "mg",
+      "label": "Merge: keep or strip",
+      "kind": "step"
+     },
+     {
+      "id": "cen",
+      "label": "Journal copied to central store",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "run",
+      "pol"
+     ],
+     [
+      "pol",
+      "ext",
+      "external"
+     ],
+     [
+      "pol",
+      "br",
+      "commit"
+     ],
+     [
+      "br",
+      "mg"
+     ],
+     [
+      "mg",
+      "cen",
+      "strip: copy first"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Keep records external, say so in CLAUDE.md",
+     "what": "Records stay in a central store outside the repo; each repo's agent instructions file has one line stating it.",
+     "pros": [
+      "Private by default",
+      "No history noise",
+      "What exists today"
+     ],
+     "cons": [
+      "Record does not travel with the branch"
+     ],
+     "fits_when": "Repos with private content, or where records are high-volume.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Vercel docs: software factories",
+       "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Commit on branch, strip on merge",
+     "what": "Commit `.runs/<ticket>/` on the branch; remove at merge after copying the journal.",
+     "pros": [
+      "Reviewers see decisions with the diff",
+      "Clean main"
+     ],
+     "cons": [
+      "Needs a merge step",
+      "Risk of leaking private text"
+     ],
+     "fits_when": "Public tooling repos where decisions help reviewers.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Commit and keep forever",
+     "what": "Records stay in history.",
+     "pros": [
+      "Full audit trail"
+     ],
+     "cons": [
+      "Noise; size; privacy"
+     ],
+     "fits_when": "Regulated work; not this one.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Architectural Decision Records (ADR GitHub organization)",
+       "url_or_ref": "https://adr.github.io/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "No policy",
+     "what": "Decide per run.",
+     "pros": [
+      "None"
+     ],
+     "cons": [
+      "Inconsistent; agents guess"
+     ],
+     "fits_when": "Never.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: keep run records external, in a central store outside the repo, and say so in one line of each repo's agent instructions; revisit commit-and-strip per repo where reviewers would read the run summary. Reason: run records are high-volume and may hold private text, while committed records suit reviewed decisions, which is why ADR practice keeps only decisions in the repo.",
+   "example": "A repo's agent instructions contain the line `.runs policy: strip-on-merge`. A merge hook runs when PR 88 merges: it uploads `.runs/142/journal.jsonl` and `outcome.md` to a storage bucket under `runs/2026/03/142/`, removes the folder in a follow-up commit, and writes the storage path into the PR comment. A secret scanner ran on the folder before the PR opened and found a pasted API token in `failures.md`; the run was blocked, the token rotated, and the file cleaned before merge.",
+   "pitfalls": [
+    "Committing records that hold private details to a remote.",
+    "Stripping the folder without copying the journal.",
+    "Leaving the policy implicit so each agent guesses.",
+    "Treating a convenience argument as evidence."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Keep the folder in the repo; revisit when it grows."
+    },
+    {
+     "scope": "Small team",
+     "note": "One written policy per repo, strip on merge with a script that archives the journal."
+    },
+    {
+     "scope": "Org",
+     "note": "Policy by data classification, automated secret scanning, retention schedule for the central store."
+    }
+   ],
+   "current_state": "Most teams start with no stated policy: some run records end up committed by accident, others stay on a laptop, and each agent decides for itself.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Records archived",
+     "what_it_tells": "Whether stripping loses data",
+     "how_measured": "Merged PRs with a central journal copy divided by all merged PRs",
+     "baseline": "0%",
+     "target": "100%"
+    },
+    {
+     "name": "Run folder size",
+     "what_it_tells": "Repo cost of keeping records",
+     "how_measured": "Total size of `.runs` in main",
+     "baseline": "Unknown",
+     "target": "Under 1% of repo size"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Vercel docs: software factories",
+     "ref": "https://vercel.com/docs/agent-resources/software-factory"
+    },
+    {
+     "title": "Joe Paravisini: building a software factory",
+     "ref": "https://joeparavisini.com/writing/building-a-software-factory/"
+    }
+   ],
+   "why": "Committing every run record bloats history and mixes noisy operational data with source. Practice that does commit knowledge to the repo, such as ADRs and OpenAI's repo-as-system-of-record, commits curated decisions, not raw logs. For a small team, external records plus a one-line policy remove ambiguity at no cost. Revisit committing only for repos where a reviewer would read the run summary, using strip-on-merge.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Codex team",
+     "what": "Repository docs are the system of record, curated rather than raw logs.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "ADR community",
+     "what": "Records one decision per file beside the code, not run logs.",
+     "url": "https://adr.github.io/"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Plan RFC with a validation contract is reviewed as a PR in his factory.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    }
+   ],
+   "combines": [
+    [
+     "Keep records external, say so in CLAUDE.md",
+     "Commit on branch, strip on merge",
+     "External by default, committed only where a reviewer needs it."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Commit and keep forever",
+     "Commit on branch, strip on merge",
+     "Keep or strip, not both."
+    ],
+    [
+     "Keep records external, say so in CLAUDE.md",
+     "No policy",
+     "One states the rule, the other has none."
+    ]
+   ]
+  },
+  {
+   "id": "run_records.prompt-experiment-log",
+   "component": "run_records",
+   "name": "Prompt and model experiment log",
+   "summary": "Every prompt or model change is logged with what it was meant to improve.",
+   "prerequisites": [
+    "run_records.journal"
+   ],
+   "depends_on": [],
+   "deep_dive": "feedback",
+   "phase": "Stage 0: measure first",
+   "explanation": "A prompt is code that nobody can read the failure of. When you change a prompt, a skill, a rule or the model behind them, you need a record of **what you changed and what you hoped it would improve**. Otherwise a month later you cannot say whether things got better or merely different.\n\nThe basic form is one row per experiment: setup, results, the prompt change, what it gave, and status. A file such as `evals/experiments.md` is enough. The origin is one practitioner's habit of re-tuning and logging on every model release; the same speaker says formal evals are overkill for a small skill and a sanity check is the minimum.\n\nIf you want more rigour, three rules help. Run every candidate wording through the **same case file**. Report two variants per case, with the case count and \"single run\" beside the result; drop results without both. Keep losing wordings in the suite, so a later edit cannot bring one back unnoticed. Record a config hash of prompts and thresholds when the scored run starts.\n\nRemember that prompts are model-specific: a wording that works on one model can fail on another, so log the model with every row. And a skill edit that is not logged is the most common gap.",
+   "diagram": {
+    "title": "Change, run, record",
+    "nodes": [
+     {
+      "id": "ch",
+      "label": "Edit a skill or prompt, or switch model",
+      "kind": "step"
+     },
+     {
+      "id": "hook",
+      "label": "CI check or hook: entry required",
+      "kind": "gate"
+     },
+     {
+      "id": "cases",
+      "label": "Same case file, two variants",
+      "kind": "store"
+     },
+     {
+      "id": "run",
+      "label": "Scored run with config hash",
+      "kind": "step"
+     },
+     {
+      "id": "log",
+      "label": "Experiment row: goal, result, status",
+      "kind": "artifact"
+     },
+     {
+      "id": "keep",
+      "label": "Keep or revert",
+      "kind": "actor"
+     }
+    ],
+    "edges": [
+     [
+      "ch",
+      "hook"
+     ],
+     [
+      "hook",
+      "cases",
+      "entry made"
+     ],
+     [
+      "cases",
+      "run"
+     ],
+     [
+      "run",
+      "log"
+     ],
+     [
+      "log",
+      "keep"
+     ],
+     [
+      "keep",
+      "ch",
+      "iterate"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Trial entry required on every skill edit",
+     "what": "Extend a CI check or hook so editing a skill or prompt file needs a trial entry (goal, expected gain, status).",
+     "pros": [
+      "Closes the biggest gap",
+      "Uses ledgers you already have"
+     ],
+     "cons": [
+      "Small friction per edit"
+     ],
+     "fits_when": "Many skills edited by agents.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Building a better Bugbot (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/building-bugbot",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Golden-case evals with a calibrated judge",
+     "what": "Code graders first, then a judge calibrated on your labels, exit 1 on regression.",
+     "pros": [
+      "Catches regressions",
+      "Exists for core skills"
+     ],
+     "cons": [
+      "Costs to build per skill"
+     ],
+     "fits_when": "Core skills the whole team relies on.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spotify background coding agent, part 3: feedback loops",
+       "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How we built our multi-agent research system (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/research/multi-agent-research-system",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Same-family review is inflated; agents claim reviews they never did; trust only mechanical checks outside the LLM.",
+       "source": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+      }
+     ]
+    },
+    {
+     "name": "experiments.md by hand",
+     "what": "One table row per experiment.",
+     "pros": [
+      "Zero tooling"
+     ],
+     "cons": [
+      "Forgotten under pressure"
+     ],
+     "fits_when": "Small, low-stakes skills.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    },
+    {
+     "name": "No log",
+     "what": "Change and hope.",
+     "pros": [
+      "Fast"
+     ],
+     "cons": [
+      "Cannot tell what helped"
+     ],
+     "fits_when": "Never.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: require a trial entry (goal, expected gain, status, model) whenever a prompt or skill file is edited, check it in CI or a hook, and run golden-case evals for the core skills only, logging the model in every row. Reason: Cursor's Bugbot work found many changes regressed the metric, so edits need a measured trial, and the judge must not be of the same family as the author.",
+   "example": "A team changes the planning prompt to ask for explicit non-goals. The log row reads: `2026-03-05 | planning skill v7 | add non-goals section | hypothesis: fewer scope-creep review comments | 12 cases, both variants, single run | v6: 5 cases with scope creep, v7: 2 | kept | config_hash 9ac1`. Two weeks later a different change drops non-goals wording; the case file includes the old failing cases, so the suite catches the regression before release and the change is reverted.",
+   "pitfalls": [
+    "Results without both variants or the case count.",
+    "Changing two things at once, then claiming one caused the gain.",
+    "Not logging the model.",
+    "Formal evals for every small skill; a sanity check is enough for small ones.",
+    "Dropping losing wordings so they come back."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A markdown table with five columns and a ten-case file per skill."
+    },
+    {
+     "scope": "Small team",
+     "note": "Shared case files in the repo, experiments linked to journal config hashes, review of rows in the weekly retro."
+    },
+    {
+     "scope": "Org",
+     "note": "Versioned datasets, eval platform, mandatory experiment rows for shared prompts, and per-vendor prompt variants."
+    }
+   ],
+   "current_state": "Most teams start with no log: prompts and skills are edited in place, the model changes underneath them, and nobody can say whether last month's edit helped.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Prompt changes with a logged experiment",
+     "what_it_tells": "Whether changes are traceable",
+     "how_measured": "Shared prompt changes with a row divided by all changes",
+     "baseline": "0%",
+     "target": "100%"
+    },
+    {
+     "name": "Reverted experiments",
+     "what_it_tells": "Whether you learn from losing changes",
+     "how_measured": "Count of reverted rows per quarter",
+     "baseline": "None logged",
+     "target": "Visible and tracked"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Agentic QA: Rules 11.2, 11.3, 11.5 (same case file, two variants, keep losing wordings)",
+     "ref": "Agentic QA, p.15"
+    },
+    {
+     "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+     "ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+    }
+   ],
+   "why": "Prompt and skill edits are model-specific and often regress quietly. Cursor ran about 40 major experiments to lift Bugbot resolution rate and saw many changes hurt, and Goossaert reports that same-family review inflates scores and only mechanical checks held up. So log every edit as a trial, and use golden-case evals only where the skill is core and a case file exists. Anthropic's research system shows LLM judges are workable when calibrated.",
+   "who_does_it": [
+    {
+     "who": "Cursor",
+     "what": "Ran about 40 major experiments on Bugbot, resolution rate 52 percent to over 70 percent, many changes regressed.",
+     "url": "https://cursor.com/blog/building-bugbot"
+    },
+    {
+     "who": "Spotify",
+     "what": "LLM judge on diffs vetoes about a quarter of sessions.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Multi-agent research system evaluated with LLM-judge rubrics plus human checks.",
+     "url": "https://www.anthropic.com/research/multi-agent-research-system"
+    }
+   ],
+   "combines": [
+    [
+     "Trial entry required on every skill edit",
+     "Golden-case evals with a calibrated judge",
+     "Every edit gets a trial row; core skills also get the eval."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Trial entry required on every skill edit",
+     "No log",
+     "Logging or not logging."
+    ]
+   ]
+  },
+  {
+   "id": "run_records.session-archive-mining",
+   "component": "run_records",
+   "name": "Session archive mining",
+   "summary": "Sessions are kept and mined for repeated corrections and patterns.",
+   "prerequisites": [
+    "run_records.run-folder"
+   ],
+   "depends_on": [],
+   "deep_dive": "feedback",
+   "phase": "Stage 0: measure first",
+   "explanation": "Every session you have with an agent contains corrections: you say \"not like that\", \"use the shared helper\", \"ask first\". If those sessions are thrown away, you give the same correction again next month. **Session archive mining** keeps the sessions and reads them in bulk to find repeated corrections and patterns.\n\nThe basic move: raise retention so past sessions survive, then have an agent read them and describe how you think, operate and solve things. Use the result to shape planning templates, rules and skills. A second move is a background writer agent that proposes edits to shared knowledge from sessions; it proposes, and the owner approves.\n\nWhy not rely on error logs? Because drift is a slope, not an event. In one example the share of outputs accepted without rewriting fell from about 8 of 10 to 1 or 2 of 10 with no incident at all. A periodic review agent that reads recent traces and then asks the humans what they correct can see this. Manual transcript review still has a place: it builds your sense of failure modes, but it does not scale.\n\nKeep it role-aware: an agent working in one role must not rewrite another role's document. Mining results go to rules, skills or the backlog, never only to context that compaction will erase.",
+   "diagram": {
+    "title": "From sessions to rules",
+    "nodes": [
+     {
+      "id": "ses",
+      "label": "Sessions and raw archive records",
+      "kind": "store"
+     },
+     {
+      "id": "ret",
+      "label": "Retention kept",
+      "kind": "gate"
+     },
+     {
+      "id": "min",
+      "label": "Weekly mining agent",
+      "kind": "actor"
+     },
+     {
+      "id": "pat",
+      "label": "Repeated corrections and drift",
+      "kind": "artifact"
+     },
+     {
+      "id": "rev",
+      "label": "Human approves",
+      "kind": "gate"
+     },
+     {
+      "id": "rule",
+      "label": "Rule, skill note or backlog item",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "ses",
+      "ret"
+     ],
+     [
+      "ret",
+      "min"
+     ],
+     [
+      "min",
+      "pat",
+      "finds"
+     ],
+     [
+      "pat",
+      "rev"
+     ],
+     [
+      "rev",
+      "rule",
+      "approved"
+     ],
+     [
+      "rule",
+      "ses",
+      "shapes new sessions"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Weekly review section: repeated corrections",
+     "what": "The weekly review reads archived sessions and the journal, clusters repeated corrections and proposes rules.",
+     "pros": [
+      "Uses the weekly loop you have",
+      "Owner approves"
+     ],
+     "cons": [
+      "Clustering quality unproven"
+     ],
+     "fits_when": "You already keep raw session records.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Ivo Kund: loops, graphs and harnesses",
+       "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Background-agent proposals to shared knowledge pages",
+     "what": "A background agent proposes edits to shared knowledge from sessions; owners approve.",
+     "pros": [
+      "Knowledge stays fresh"
+     ],
+     "cons": [
+      "Needs role rules and owner review"
+     ],
+     "fits_when": "Shared knowledge with owners.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Self-Improving Coding Agents: how software factories learn from their own mistakes (Entelligence; vendor self-report)",
+       "url_or_ref": "https://entelligence.ai/research/self-improving-coding-agents",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Closing the loop: coding agents, telemetry and self-improving software (Arize)",
+       "url_or_ref": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Periodic review agent plus asking the human",
+     "what": "An agent reads recent traces, then asks what you correct.",
+     "pros": [
+      "Finds slow drift"
+     ],
+     "cons": [
+      "Costs your attention"
+     ],
+     "fits_when": "Production-style agents.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "AI Agents podcast ep.34: building an AI SDLC toward a software factory (Hebrew)",
+       "url_or_ref": "https://www.youtube.com/watch?v=cb3McELKZfI",
+       "type": "podcast"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Manual transcript review",
+     "what": "Read sessions yourself.",
+     "pros": [
+      "Builds intuition"
+     ],
+     "cons": [
+      "Does not scale"
+     ],
+     "fits_when": "Occasionally, to calibrate.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: add a weekly review section that lists repeated corrections from archived sessions and the journal's human_feedback events, ranked by count, each with a proposed rule that the owner answers apply, trial or reject. Reason: Entelligence traced 94 percent of review comments to agent-context failures, so the repeated corrections are where the rules are.",
+   "example": "A monthly job reads 200 archived sessions with secrets redacted and writes a report: 'Top repeated correction (31 sessions): the agent forgets to run the formatter before committing. Second (22): the agent edits generated files. Acceptance rate without rewrite: 71 percent, down from 78.' The team adds a pre-commit hook for the first, a rule excluding generated paths for the second, and a ticket to investigate the drop. The proposals go to the rule owner as suggestions; none are applied automatically.",
+   "pitfalls": [
+    "Mining without approval; agents rewriting rules alone.",
+    "Only looking at incidents; drift has none.",
+    "Findings left in context instead of a rule or backlog item.",
+    "Role crossover: one agent rewriting another role's document.",
+    "Treating a cluster count as proof of a good rule."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Extend retention and ask an agent once a month to summarize your repeated corrections."
+    },
+    {
+     "scope": "Small team",
+     "note": "Monthly mining job, redaction step, suggestions go to a doc owner."
+    },
+    {
+     "scope": "Org",
+     "note": "Role-based access to archives, retention policy, automated background-writer proposals, acceptance-rate dashboards per team."
+    }
+   ],
+   "current_state": "Most teams start with sessions that are discarded or kept for a few weeks. Nobody reads them in bulk, so repeated corrections are only noticed when someone happens to remember them.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Repeated corrections",
+     "what_it_tells": "What the factory keeps failing to learn",
+     "how_measured": "Count of corrections seen in 3 or more sessions per month",
+     "baseline": "Unknown",
+     "target": "Falling month over month"
+    },
+    {
+     "name": "Acceptance rate",
+     "what_it_tells": "Whether output quality is drifting",
+     "how_measured": "Outputs accepted without rewriting divided by outputs",
+     "baseline": "Measure first",
+     "target": "Stable or rising"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Building Agents in Production (periodic review agent, drift is a slope)",
+     "ref": "Building Agents in Production, p.8"
+    },
+    {
+     "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure: manual transcript review builds intuition",
+     "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p.15"
+    }
+   ],
+   "why": "A team's session archive and journal already hold the corrections; nobody counts them. Entelligence's eight-week study traced most review comments back to specific agent context failures and reported fewer comments after injecting rules, and Paravisini's compound stage feeds lessons back after each ship. A weekly ranked list keeps a human in the decision and costs one report. A background agent that writes into shared pages is stronger but needs a trusted source of truth first.",
+   "who_does_it": [
+    {
+     "who": "Entelligence",
+     "what": "Eight-week deployment: review comments traced to agent turns, clustered into rules, then injected; vendor-reported 53 percent fewer comments.",
+     "url": "https://entelligence.ai/research/self-improving-coding-agents"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Compound stage after ship turns outcomes into factory improvements.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    },
+    {
+     "who": "Ivo Kund",
+     "what": "Fix the factory, not the output; humans own outer-loop fixes.",
+     "url": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/"
+    }
+   ],
+   "combines": [
+    [
+     "Weekly review section: repeated corrections",
+     "Background-agent proposals to shared knowledge pages",
+     "The weekly review ranks; the background agent drafts the entry once the owner approves."
+    ]
+   ]
+  }
+ ]
+}

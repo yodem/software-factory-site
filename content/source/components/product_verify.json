@@ -1,0 +1,602 @@
+{
+  "leaves": [
+    {
+      "id": "product_verify.accessibility",
+      "component": "product_verify",
+      "name": "Accessibility checks",
+      "summary": "Check every user-facing change for accessibility problems with automated tests and a short manual pass.",
+      "prerequisites": [],
+      "depends_on": [
+        "verification.verify-entrypoint",
+        "product.design-system"
+      ],
+      "deep_dive": null,
+      "phase": "Build and verify",
+      "explanation": "**Accessibility** means people using keyboards, screen readers or zoom can use the page. Automated tools such as **axe** find a share of problems cheaply in CI. Deque's study of 13,000 pages and 2,000+ audits reports that axe finds 57% of issues by volume, but that is a vendor study from 2021, and independent sources say automation cannot replace a manual pass.\n\nSo the sources describe four answers: **automated checks only**, **automated plus a short manual pass** (GOV.UK's approach to what tools miss), an **AI review agent** on pull requests (GitHub's pilot reviewed 3,535 PRs with a 68% resolution rate), or **nothing**. Agents write UI fast, so an unchecked gap grows fast.",
+      "diagram": {
+        "title": "Accessibility check path on a UI change",
+        "nodes": [
+          {
+            "id": "pr",
+            "label": "UI change / PR",
+            "kind": "artifact"
+          },
+          {
+            "id": "ax",
+            "label": "Automated check in CI (axe)",
+            "kind": "step"
+          },
+          {
+            "id": "ag",
+            "label": "A11y review agent",
+            "kind": "step"
+          },
+          {
+            "id": "m",
+            "label": "Manual pass: keyboard + screen reader",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "Violations = 0?",
+            "kind": "gate"
+          },
+          {
+            "id": "ok",
+            "label": "Verified",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "pr",
+            "ax"
+          ],
+          [
+            "pr",
+            "ag",
+            "optional"
+          ],
+          [
+            "ax",
+            "g"
+          ],
+          [
+            "ag",
+            "g"
+          ],
+          [
+            "g",
+            "m",
+            "yes"
+          ],
+          [
+            "g",
+            "pr",
+            "no"
+          ],
+          [
+            "m",
+            "ok"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Automated checks only (axe in CI)",
+          "what": "Run axe-core against key pages in CI; fail the build on serious violations.",
+          "pros": [
+            "Cheap and repeatable",
+            "Catches the common mechanical problems"
+          ],
+          "cons": [
+            "Misses what automation cannot see",
+            "Pass gives false comfort"
+          ],
+          "fits_when": "Any web UI with pages that can be loaded in CI.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Automated Testing Identifies 57% of Accessibility Issues (Deque; vendor study, 2021)",
+              "url_or_ref": "https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "axe-core issue: what percentage does axe find (snippet only)",
+              "url_or_ref": "https://github.com/dequelabs/axe-core/issues/4415",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Automated tools each missed many seeded failures on the world's least-accessible page.",
+              "source": "https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/"
+            }
+          ],
+          "used_by": "Deque (axe-core, 13,000 pages and 2,000+ audits; vendor study, 2021).",
+          "fails_when": "A passing run is read as 'accessible'."
+        },
+        {
+          "name": "Automated checks plus a short manual pass",
+          "what": "Run axe in CI, then a five-minute manual pass on each release: keyboard only, a screen reader on the main flow, zoom to 200%. GOV.UK and the UK IC design system say automation misses much.",
+          "pros": [
+            "Covers what tools miss",
+            "Small cost for one person"
+          ],
+          "cons": [
+            "Manual time per release",
+            "Depends on discipline"
+          ],
+          "fits_when": "A solo builder shipping public pages.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "What we found when we tested tools on the world's least-accessible webpage (GOV.UK; snippet only)",
+              "url_or_ref": "https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Limitations of automated testing (UK IC Design System; snippet only)",
+              "url_or_ref": "https://design.sis.gov.uk/accessibility/testing/automated-testing-limitation/",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A manual pass does not scale with agent-speed releases.",
+              "source": "https://github.blog/ai-and-ml/github-copilot/building-a-general-purpose-accessibility-agent-and-what-we-learned-in-the-process/"
+            }
+          ],
+          "used_by": "GOV.UK (tested tools on a deliberately broken page); UK IC Design System (limits of automated testing).",
+          "fails_when": "The manual pass is skipped on busy weeks."
+        },
+        {
+          "name": "AI accessibility review agent on pull requests",
+          "what": "An agent reviews front-end PRs for accessibility problems and proposes fixes. GitHub's pilot reviewed 3,535 PRs with a 68% resolution rate.",
+          "pros": [
+            "Scales with PR volume",
+            "Explains the problem"
+          ],
+          "cons": [
+            "Pilot, not a standard",
+            "Needs a design-system source to be accurate"
+          ],
+          "fits_when": "Many front-end PRs a week.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Building a general-purpose accessibility agent (GitHub)",
+              "url_or_ref": "https://github.blog/ai-and-ml/github-copilot/building-a-general-purpose-accessibility-agent-and-what-we-learned-in-the-process/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Design system annotations part 1 (GitHub; snippet only)",
+              "url_or_ref": "https://github.blog/engineering/user-experience/design-system-annotations-part-1-how-accessibility-gets-left-out-of-components/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A pilot's resolution rate says problems were closed, not that the pages work for assistive technology.",
+              "source": "https://design.sis.gov.uk/accessibility/testing/automated-testing-limitation/"
+            }
+          ],
+          "used_by": "GitHub (pilot agent; accessibility lost between design and component code).",
+          "fails_when": "The agent's fixes are accepted without a check."
+        },
+        {
+          "name": "No accessibility check",
+          "what": "Accessibility is left to defaults of the component library.",
+          "pros": [
+            "No cost"
+          ],
+          "cons": [
+            "Regressions go unseen",
+            "Excludes users"
+          ],
+          "fits_when": "Private tools only you use.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "A page goes public.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Run axe in CI on public-facing apps, and add a three-line manual pass (keyboard, screen reader, zoom) to the release step. Try a review agent only after the basics exist. The 57% figure is a vendor study; say so when you quote it.",
+      "why": "Automation is cheap and catches the mechanical problems; the GOV.UK and UK IC sources show it cannot catch everything, so a short manual pass is the honest complement. The Deque figure of 57% is a vendor study, and GitHub's agent is a pilot, so neither is a standard. For one builder a five-minute manual pass costs little and matches agent-speed releases.",
+      "who_does_it": [
+        {
+          "who": "Deque",
+          "what": "axe-core; vendor study on 13,000 pages.",
+          "url": "https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/"
+        },
+        {
+          "who": "GOV.UK",
+          "what": "Tested accessibility tools on a seeded-failure page.",
+          "url": "https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/"
+        },
+        {
+          "who": "GitHub",
+          "what": "Accessibility agent pilot: 3,535 PRs reviewed, 68% resolution.",
+          "url": "https://github.blog/ai-and-ml/github-copilot/building-a-general-purpose-accessibility-agent-and-what-we-learned-in-the-process/"
+        }
+      ],
+      "combines": [
+        [
+          "Automated checks only (axe in CI)",
+          "Automated checks plus a short manual pass",
+          "The manual pass sits on top of the automated one."
+        ],
+        [
+          "Automated checks plus a short manual pass",
+          "AI accessibility review agent on pull requests",
+          "The agent can pre-screen before the manual pass."
+        ]
+      ],
+      "conflicts": [
+        [
+          "No accessibility check",
+          "Automated checks only (axe in CI)",
+          "Either the check runs or it does not."
+        ]
+      ],
+      "current_state": "Most teams start with no automated accessibility check and a manual pass before big launches, if at all. Agent-written UI code is not checked for keyboard use, labels or contrast.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Accessibility violations per release",
+          "what_it_tells": "Whether UI quality holds",
+          "how_measured": "axe serious and critical findings on the release build",
+          "baseline": "Not measured",
+          "target": "Zero serious or critical"
+        },
+        {
+          "name": "Releases with a manual pass",
+          "what_it_tells": "Whether the manual step happens",
+          "how_measured": "Releases with a checked manual list, divided by releases",
+          "baseline": "Not measured",
+          "target": "All public releases"
+        }
+      ],
+      "example": "A study app gets a new quiz page. In CI, axe flags a button with no accessible name; the agent adds a label and the run passes. At release, a five-minute pass finds that the focus does not move to the result after submitting, which axe cannot see. The fix is added before the release is marked verified.",
+      "pitfalls": [
+        "Reading a passing axe run as 'accessible'.",
+        "Quoting the 57% vendor figure as general.",
+        "Skipping the manual pass in a busy week.",
+        "Letting an agent's fix pass unchecked."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Run an automated checker (axe) in CI on public pages and a three-line manual pass at release."
+        },
+        {
+          "scope": "Small team",
+          "note": "The automated check gates the release build; the manual pass is a checklist in the release ticket."
+        },
+        {
+          "scope": "Org",
+          "note": "A shared accessibility test suite, an owner for exceptions and a periodic audit by a specialist."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Automated Testing Identifies 57% of Accessibility Issues (Deque; vendor study, 2021)",
+          "ref": "https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/"
+        },
+        {
+          "title": "axe-core issue: what percentage does axe find (snippet only)",
+          "ref": "https://github.com/dequelabs/axe-core/issues/4415"
+        },
+        {
+          "title": "What we found when we tested tools on the world's least-accessible webpage (GOV.UK; snippet only)",
+          "ref": "https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/"
+        },
+        {
+          "title": "Limitations of automated testing (UK IC Design System; snippet only)",
+          "ref": "https://design.sis.gov.uk/accessibility/testing/automated-testing-limitation/"
+        },
+        {
+          "title": "Building a general-purpose accessibility agent (GitHub)",
+          "ref": "https://github.blog/ai-and-ml/github-copilot/building-a-general-purpose-accessibility-agent-and-what-we-learned-in-the-process/"
+        },
+        {
+          "title": "Design system annotations part 1 (GitHub; snippet only)",
+          "ref": "https://github.blog/engineering/user-experience/design-system-annotations-part-1-how-accessibility-gets-left-out-of-components/"
+        }
+      ]
+    },
+    {
+      "id": "product_verify.visual-check",
+      "component": "product_verify",
+      "name": "Visual check",
+      "summary": "Show the rendered result of a UI change, at several screen sizes, before the diff is reviewed.",
+      "prerequisites": [],
+      "depends_on": [
+        "verification.e2e-proof",
+        "product.design-system"
+      ],
+      "deep_dive": null,
+      "phase": "Build and verify",
+      "explanation": "A **visual check** gives the reviewer, human or agent, the rendered page instead of only code. Four answers exist. **Screenshots at breakpoints attached to the PR** are taken by a headless browser (Firecrawl's factory blog; Uber's Slate compares them with Figma). **Pixel diffs against stored baselines** use Playwright snapshots or Storybook tools. **The agent sees the image first** (OpenAI's guidance is to look at the rendered result before reading the diff). **Eyeball the preview** is the manual default.\n\nThe evidence for false-positive rates on agent-written UI is thin: the sources describe the practice but publish no numbers.",
+      "diagram": {
+        "title": "Rendered result before the diff",
+        "nodes": [
+          {
+            "id": "c",
+            "label": "UI change",
+            "kind": "artifact"
+          },
+          {
+            "id": "h",
+            "label": "Headless browser at breakpoints",
+            "kind": "step"
+          },
+          {
+            "id": "s",
+            "label": "Screenshots on the PR",
+            "kind": "artifact"
+          },
+          {
+            "id": "d",
+            "label": "Diff vs baseline",
+            "kind": "gate"
+          },
+          {
+            "id": "r",
+            "label": "Reviewer: look first, then read diff",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "c",
+            "h"
+          ],
+          [
+            "h",
+            "s"
+          ],
+          [
+            "s",
+            "r"
+          ],
+          [
+            "h",
+            "d",
+            "optional"
+          ],
+          [
+            "d",
+            "r",
+            "changes flagged"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Headless screenshots at breakpoints attached to the PR",
+          "what": "After each UI change a headless browser renders the page at phone, tablet and desktop widths and attaches the images to the PR. Firecrawl's blog and Uber's Slate describe this as the visual feedback for agents.",
+          "pros": [
+            "Easy to add",
+            "Reviewer sees the result first",
+            "No baselines to maintain"
+          ],
+          "cons": [
+            "Does not flag change by itself",
+            "Needs a preview or local build"
+          ],
+          "fits_when": "Any UI work where the page can be rendered in CI or locally.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "AI software factory (Firecrawl blog)",
+              "url_or_ref": "https://www.firecrawl.dev/blog/ai-software-factory",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Uber's efficient software factory (Uber engineering)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A screenshot shows one state; error and slow states are not covered.",
+              "source": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+            }
+          ],
+          "used_by": "Firecrawl (blog on its factory); Uber (Slate screenshots compared with Figma on web, iOS and Android, secondary).",
+          "fails_when": "Images are attached but nobody looks."
+        },
+        {
+          "name": "Pixel diff against stored baselines (Playwright, Storybook tools)",
+          "what": "Store approved screenshots and fail the check when pixels change beyond a threshold. Playwright has built-in snapshots; Netlify runs Storybook visual regression.",
+          "pros": [
+            "Flags every change",
+            "Automatable"
+          ],
+          "cons": [
+            "Baselines to maintain",
+            "Flaky from fonts and animation"
+          ],
+          "fits_when": "A stable UI with many components.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Visual comparisons (Playwright docs; snippet only)",
+              "url_or_ref": "https://playwright.dev/docs/test-snapshots",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "How Netlify Uses Storybook for Visual Regression Testing (snippet only)",
+              "url_or_ref": "https://www.netlify.com/blog/storybook-visual-regression-testing/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "No public source gives false-positive rates for pixel diffs on agent-written UI.",
+              "source": "https://playwright.dev/docs/test-snapshots"
+            }
+          ],
+          "used_by": "Microsoft Playwright (snapshots); Netlify (Storybook visual regression).",
+          "fails_when": "Every PR needs a baseline update, so people approve without looking."
+        },
+        {
+          "name": "Agent looks at the rendered image before the diff",
+          "what": "The reviewing agent is given the screenshot first and asked what is wrong before it reads the code. OpenAI's guidance, from the Lenny's Podcast transcript, is to see the image first; Ramp gives its agent a browser it can look at.",
+          "pros": [
+            "Catches visual flaws code review misses",
+            "Cheap"
+          ],
+          "cons": [
+            "Model vision errors",
+            "Needs the image step in place"
+          ],
+          "fits_when": "Any agent reviewer that has vision.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Lenny's Podcast, OpenAI: D7 retention, see the image first",
+              "url_or_ref": "Lenny's Podcast: OpenAI episode",
+              "type": "podcast"
+            },
+            {
+              "title": "Ramp Inspect: background coding agent infrastructure (wavect, secondary account of Ramp)",
+              "url_or_ref": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/",
+              "type": "personal-blog"
+            }
+          ],
+          "used_by": "OpenAI (Lenny's Podcast); Ramp (Inspect with a browser, secondary).",
+          "fails_when": "The agent says 'looks fine' without a stated expectation."
+        },
+        {
+          "name": "Eyeball the preview yourself",
+          "what": "No automation; you open the preview before merge.",
+          "pros": [
+            "No setup"
+          ],
+          "cons": [
+            "Does not scale",
+            "Easy to skip"
+          ],
+          "fits_when": "One-off changes.",
+          "recommended": false,
+          "sources": [],
+          "used_by": "Today's default.",
+          "fails_when": "Several repos and many changes a week.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Attach headless screenshots at three widths, including the error and slow states from the brief, to every UI PR, and read them before the diff. Add pixel-diff baselines only for stable pages. False-positive evidence is thin, so keep the diff check advisory.",
+      "why": "Screenshots are the cheapest way to put the rendered result in front of a reviewer, and the sources agree on seeing the image before the diff. Pixel baselines add flags but bring maintenance cost and have no published false-positive figures for agent-written UI. For one builder, a three-width screenshot on the PR is enough.",
+      "who_does_it": [
+        {
+          "who": "Firecrawl",
+          "what": "Headless screenshots at breakpoints attached to the PR.",
+          "url": "https://www.firecrawl.dev/blog/ai-software-factory"
+        },
+        {
+          "who": "Uber",
+          "what": "Slate compares screenshots with Figma (secondary).",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "who": "Ramp",
+          "what": "Inspect gives the agent a browser to see its output (secondary).",
+          "url": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/"
+        },
+        {
+          "who": "Netlify",
+          "what": "Visual regression on Storybook.",
+          "url": "https://www.netlify.com/blog/storybook-visual-regression-testing/"
+        }
+      ],
+      "combines": [
+        [
+          "Headless screenshots at breakpoints attached to the PR",
+          "Agent looks at the rendered image before the diff",
+          "The agent reads the same images the PR carries."
+        ],
+        [
+          "Headless screenshots at breakpoints attached to the PR",
+          "Pixel diff against stored baselines (Playwright, Storybook tools)",
+          "Screenshots are the source of the baselines."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Eyeball the preview yourself",
+          "Pixel diff against stored baselines (Playwright, Storybook tools)",
+          "Manual preview and baselines cover the same ground."
+        ]
+      ],
+      "current_state": "Most teams start with a reviewer reading the diff and opening the branch by hand to see the result, or no visual check at all. Layout regressions are found after merge.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "UI PRs with screenshots",
+          "what_it_tells": "Whether the visual evidence is attached",
+          "how_measured": "UI PRs with three-width images, divided by UI PRs",
+          "baseline": "Not measured",
+          "target": "All of them"
+        },
+        {
+          "name": "Visual regressions found after merge",
+          "what_it_tells": "Whether the check misses",
+          "how_measured": "Count of visual bugs reported after merge, per month",
+          "baseline": "Not measured",
+          "target": "Falling month over month"
+        }
+      ],
+      "example": "A change to a budgeting app's summary card goes up as a PR with three screenshots (390, 768, 1280 pixels) and one for the empty-account state. The reviewer agent looks at the images first and flags that the amount overflows at 390 pixels. The fix lands before the code review reads the diff.",
+      "pitfalls": [
+        "Capturing only the happy path.",
+        "Approving baseline changes in bulk.",
+        "Assuming pixel diffs have low false-positive rates.",
+        "Attaching images that nobody looks at."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Headless screenshots at three widths attached to every UI PR."
+        },
+        {
+          "scope": "Small team",
+          "note": "Screenshots include the error and slow states from the brief; pixel-diff baselines only for stable pages, advisory."
+        },
+        {
+          "scope": "Org",
+          "note": "A visual-testing service per product with baseline ownership and a review queue for diffs."
+        }
+      ],
+      "sources": [
+        {
+          "title": "AI software factory (Firecrawl blog)",
+          "ref": "https://www.firecrawl.dev/blog/ai-software-factory"
+        },
+        {
+          "title": "Uber's efficient software factory (Uber engineering)",
+          "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "title": "Visual comparisons (Playwright docs; snippet only)",
+          "ref": "https://playwright.dev/docs/test-snapshots"
+        },
+        {
+          "title": "How Netlify Uses Storybook for Visual Regression Testing (snippet only)",
+          "ref": "https://www.netlify.com/blog/storybook-visual-regression-testing/"
+        },
+        {
+          "title": "Lenny's Podcast, OpenAI: D7 retention, see the image first",
+          "ref": "Lenny's Podcast: OpenAI episode"
+        },
+        {
+          "title": "Ramp Inspect: background coding agent infrastructure (wavect, secondary account of Ramp)",
+          "ref": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1219 @@
+{
+  "leaves": [
+    {
+      "id": "learning.intervention-as-bug",
+      "component": "learning",
+      "name": "Interventions as bugs",
+      "summary": "Every time a human steps in, a bug report on the factory is filed.",
+      "prerequisites": [
+        "run_records.journal"
+      ],
+      "depends_on": [],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "An **intervention** is any moment a human has to step in: you fix an agent's output by hand, rewrite a plan, re-run a stuck step, or say \"no, not like that\". Most people treat each one as a small chore and move on. The factory view is different: every intervention shows that the line was missing something, so it is a **bug report on the factory**, not on the output.\n\nStart with the basics. Mark each intervention in the run journal as an event (for example `event: intervention`) with one line on what you changed and why. Then sort it by cause: a missing tool, missing context, a missing constraint, or an unclear task. The cause tells you where the fix lives.\n\nThe advanced step is the fix itself. Fix the factory first (a doc line, a skill edit, a lint, a hook) and add a regression case so the same miss is caught next time. Fixing the output directly is allowed only when no outer-loop fix is possible. Give each new guard an owner and a review date so it does not harden after its assumptions change.\n\nEvidence is thin: the sources are practitioner reports, and the one measured series (closures reopened for missing evidence fell from 24 to 1 once a weekly verifier enforced the rule) is a single T2 data point.",
+      "diagram": {
+        "title": "From a human fix to a factory fix",
+        "nodes": [
+          {
+            "id": "h",
+            "label": "You step in",
+            "kind": "actor"
+          },
+          {
+            "id": "j",
+            "label": "Journal event: intervention",
+            "kind": "artifact"
+          },
+          {
+            "id": "c",
+            "label": "Classify cause",
+            "kind": "gate"
+          },
+          {
+            "id": "t",
+            "label": "Ticket on the factory",
+            "kind": "artifact"
+          },
+          {
+            "id": "f",
+            "label": "Fix: doc, skill, lint or hook",
+            "kind": "step"
+          },
+          {
+            "id": "e",
+            "label": "Regression case",
+            "kind": "store"
+          }
+        ],
+        "edges": [
+          [
+            "h",
+            "j",
+            "log"
+          ],
+          [
+            "j",
+            "c"
+          ],
+          [
+            "c",
+            "t",
+            "file"
+          ],
+          [
+            "t",
+            "f"
+          ],
+          [
+            "f",
+            "e",
+            "guard"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Manual note at close",
+          "what": "At task end the engineer writes the correction into a guidance-file line, a memory file or a skill note.",
+          "pros": [
+            "Zero new tooling",
+            "Already your habit"
+          ],
+          "cons": [
+            "Nothing is counted",
+            "Easy to skip when tired",
+            "No regression case"
+          ],
+          "fits_when": "You have a handful of corrections a week.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Auto-ticket per intervention",
+          "what": "A close-out step extracts every correction from the session and files a ticket against the factory project, tagged with a cause category.",
+          "pros": [
+            "Every miss becomes visible work",
+            "Counts feed the intervention-rate metric",
+            "Same queue as product work"
+          ],
+          "cons": [
+            "Noisy tickets if extraction is loose",
+            "Needs a dedupe step"
+          ],
+          "fits_when": "You already have the journal and /ticket and want the loop closed.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Ivo Kund: loops, graphs and harnesses",
+              "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Self-Improving Coding Agents: how software factories learn from their own mistakes (Entelligence; vendor self-report)",
+              "url_or_ref": "https://entelligence.ai/research/self-improving-coding-agents",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Practitioner evidence is thin and vendor self-reported; loose extraction can flood the tracker.",
+              "source": "https://entelligence.ai/research/self-improving-coding-agents"
+            }
+          ]
+        },
+        {
+          "name": "Weekly batch from the weekly review",
+          "what": "A weekly audit scans the week's sessions and proposes the interventions in one list.",
+          "pros": [
+            "Pattern visible over time",
+            "Cheap"
+          ],
+          "cons": [
+            "Temporal drift: details are lost by the end of the week",
+            "Not tied to the run"
+          ],
+          "fits_when": "As a backstop beside the per-run option.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "What are agile retrospectives? (Atlassian)",
+              "url_or_ref": "https://www.atlassian.com/agile/scrum/retrospectives",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Proposal: at the end of each task, a close-out step files one ticket per correction against the factory project, with a cause tag (tool, context, constraint, task) and a session link, and the weekly review dedupes. Reason: Kund's principle is to fix the factory rather than the output, and Entelligence shows each correction can be traced to a specific agent turn; a ticket makes that miss countable work.",
+      "example": "A team notices the agent keeps importing a deprecated date library. A developer replaces it by hand, then tags the journal: `intervention, missing constraint, deprecated date lib`. The weekly review sees three such tags. The fix is a lint rule that bans the import, a one-line note in the repo docs, and a golden case that fails if the import returns. Next week the tag count for that reason is zero. The same pattern is described by Anthropic's code-review team, who fix repeated reviewer flags at the source (a rules file, a skill, a lint rule) and ask what the model did not have in front of it when a review misses something.",
+      "pitfalls": [
+        "Counting interventions as a person metric instead of a factory metric.",
+        "Filing tickets with no cause tag, so no one knows which layer to fix.",
+        "Fixing the output and forgetting the factory change.",
+        "A guard with no owner or review date that later blocks good work."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A text file or journal line per intervention; review it once a week for five minutes."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Shared journal with a reason code; one person owns the weekly count and files the factory tickets."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Interventions flow into the factory backlog with owners; guardrail changes need independent approval and a regression run."
+        }
+      ],
+      "current_state": "Most teams start with corrections that stay in the chat or the pull request where they were made. Nothing counts them, so the same miss recurs, and the fix, if any, is a person remembering to update a doc.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Interventions per merged PR",
+          "what_it_tells": "How often the line still needs a person.",
+          "how_measured": "Tagged intervention events divided by merged PRs, weekly.",
+          "baseline": "Unknown until you count one week",
+          "target": "Falling trend over 8 weeks"
+        },
+        {
+          "name": "Interventions with a factory fix",
+          "what_it_tells": "Whether bugs are closed at the source.",
+          "how_measured": "Tagged interventions that link to a merged factory change, last 30 days.",
+          "baseline": "Near 0%",
+          "target": "80% of repeated causes fixed"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Building Agents in Production, p. 8",
+          "ref": "Building Agents in Production, p. 8"
+        },
+        {
+          "title": "סוכני הבינה AI-SDLC episode (podcast analysis)",
+          "ref": "סוכני הבינה AI-SDLC episode"
+        }
+      ],
+      "why": "Corrections usually go into chat or notes and are never counted, so the same miss recurs. Kund argues the unit of improvement is the factory, and Entelligence links each review comment to the exact agent turn. A ticket per intervention turns misses into a queue with a cause tag. It adds noise if extraction is loose, so keep the weekly review as the dedupe pass and the manual note as the fallback.",
+      "who_does_it": [
+        {
+          "who": "Ivo Kund",
+          "what": "Separates planning and execution loops; humans fix the outer loop and the factory when output is wrong.",
+          "url": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/"
+        },
+        {
+          "who": "Entelligence",
+          "what": "Links review comments to the exact agent turn and aggregates them into rules.",
+          "url": "https://entelligence.ai/research/self-improving-coding-agents"
+        },
+        {
+          "who": "Joe Paravisini",
+          "what": "Compound stage; andon-cord style revocation of autonomy on failures.",
+          "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+        }
+      ],
+      "combines": [
+        [
+          "Auto-ticket per intervention",
+          "Weekly batch from the weekly review",
+          "Tickets per run, the weekly review as the dedupe and pattern pass."
+        ]
+      ]
+    },
+    {
+      "id": "learning.retro-agent",
+      "component": "learning",
+      "name": "Retro agent",
+      "summary": "After each approved PR a retro agent reads the run and proposes factory fixes.",
+      "prerequisites": [
+        "run_records.journal",
+        "review.findings-as-data"
+      ],
+      "depends_on": [
+        "learning.intervention-as-bug",
+        "context.repo-docs-and-adrs",
+        "context.external-store",
+        "run_records.session-archive-mining"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "A **retro agent** is a short, separate agent run that happens after a human approves a pull request. It does not write product code. It reads the run record and asks four questions: what did the human tell the agent, where did that feedback expose a gap in its context, which assumptions were wrong, and what change would prevent it next time.\n\nIts output is a set of **proposed diffs**: a CLAUDE.md line, a doc fix, a skill edit, a REVIEW.md rule, or a new check. It opens them as pull requests for the owner to approve. Both talks behind this design call it the part most companies miss.\n\nTwo rules keep it safe. First, it is **propose-only**: a human curates, and changes to the factory itself are never autonomous. Second, watch its habits: such agents tend to be too verbose, can over-rotate on one loud complaint, and cost real tokens.\n\nA retro cannot be real time. Looking back after some distance makes patterns visible, but the details drift. The open decision is whether to run one per PR or batch them weekly, and where it may write without asking (nowhere, docs only, or docs plus checks).",
+      "diagram": {
+        "title": "Retro after approval",
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Human approves PR",
+            "kind": "actor"
+          },
+          {
+            "id": "r",
+            "label": "Retro agent (Haiku)",
+            "kind": "step"
+          },
+          {
+            "id": "j",
+            "label": "Run journal",
+            "kind": "store"
+          },
+          {
+            "id": "p",
+            "label": "Proposed diffs",
+            "kind": "artifact"
+          },
+          {
+            "id": "g",
+            "label": "Human curates",
+            "kind": "gate"
+          },
+          {
+            "id": "f",
+            "label": "Factory change merged",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "a",
+            "r",
+            "trigger"
+          ],
+          [
+            "j",
+            "r",
+            "reads"
+          ],
+          [
+            "r",
+            "p"
+          ],
+          [
+            "p",
+            "g"
+          ],
+          [
+            "g",
+            "f",
+            "yes"
+          ],
+          [
+            "g",
+            "r",
+            "no, refine"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Weekly audit only",
+          "what": "A weekly audit proposes changes in one batch.",
+          "pros": [
+            "Already running",
+            "Pattern visible across runs",
+            "Low token cost"
+          ],
+          "cons": [
+            "Drift: details gone by the end of the week",
+            "Not tied to a specific PR"
+          ],
+          "fits_when": "Low run volume.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "What are agile retrospectives? (Atlassian)",
+              "url_or_ref": "https://www.atlassian.com/agile/scrum/retrospectives",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Architectural retrospectives: the key to getting better at architecting (InfoQ, snippet)",
+              "url_or_ref": "https://www.infoq.com/articles/architectural-retrospectives/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Per-PR Haiku retro",
+          "what": "After code review closes a PR, a cheap retro reads the run journal and proposes diffs, applied only on a human yes.",
+          "pros": [
+            "Fresh context",
+            "Each proposal links to one run",
+            "Cheap model is enough"
+          ],
+          "cons": [
+            "Many small proposals",
+            "Needs the journal to exist",
+            "Risk of verbose output"
+          ],
+          "fits_when": "You have a journal per run and want the loop per PR.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "AI Agents podcast ep.34: building an AI SDLC toward a software factory (Hebrew)",
+              "url_or_ref": "https://www.youtube.com/watch?v=cb3McELKZfI",
+              "type": "podcast"
+            },
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Autonomous retro that writes docs",
+          "what": "The retro edits docs and the guidance file directly.",
+          "pros": [
+            "No human time"
+          ],
+          "cons": [
+            "Stale or wrong docs mislead agents",
+            "Changes the factory without review"
+          ],
+          "fits_when": "Never for factory changes; at most for scratch notes.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Using AI to delete code: agentic tech debt cleanup at Uber (snippet)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/ai-code-cleanup/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Factory self-changes should never be autonomous; propose and let a human accept.",
+              "source": "https://joeparavisini.com/writing/building-a-software-factory/"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Proposal: run a small-model retro after each PR closes over the run journal, propose only, cap at three proposals per run, and let the weekly review dedupe. Reason: a retro agent on PR approval is a pattern in practice (an AI-SDLC podcast episode), while autonomous doc-writing is the riskier step that Paravisini rules out for factory self-changes.",
+      "example": "After a team's agent opens eight approved PRs in a week, the weekly retro reads the eight run journals. It finds that in five of them a reviewer wrote the same comment: tests must not depend on the order of the database rows. It opens two pull requests: one adds that line to the testing doc, one proposes a lint check. Each carries the five PR links as evidence. The owner merges the lint check and rejects the doc line as redundant. The retro records the rejection, so it will not propose the same line again. Anthropic teams describe a similar pattern: each team keeps a rules file in git recording mistakes, and an action appends learnings during review.",
+      "pitfalls": [
+        "Retro that over-rotates on one loud complaint and adds a rule for a one-off.",
+        "Letting it edit the factory unreviewed.",
+        "Docs written by the retro that grow large and stale.",
+        "No cap, so every run produces ten proposals nobody reads."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A weekly prompt that reads your journal and prints three proposals; you apply them by hand."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A scheduled retro agent that opens PRs against the docs and checks; one owner approves."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Per-repo retro PRs plus one factory-repo PR; owners per area approve; track proposal acceptance rate."
+        }
+      ],
+      "current_state": "Most teams start with human retro meetings, if any, that look at product delivery. No agent looks back at a finished run, and lessons rarely reach the docs or checks.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Retro proposals accepted",
+          "what_it_tells": "Whether the retro adds value or noise.",
+          "how_measured": "Merged retro PRs divided by opened retro PRs, monthly.",
+          "baseline": "Not tracked",
+          "target": "Above 50%"
+        },
+        {
+          "name": "Repeat review comments",
+          "what_it_tells": "Whether lessons stick.",
+          "how_measured": "Count of the same review comment appearing in 2 or more PRs in 30 days.",
+          "baseline": "Count one month of comments",
+          "target": "Halved in 3 months"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Building Agents in Production, p. 8",
+          "ref": "Building Agents in Production, p. 8"
+        },
+        {
+          "title": "Anthropic Engineering Playbook, 'Collective Learning via CLAUDE.md', p. 16",
+          "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p. 16"
+        },
+        {
+          "title": "סוכני הבינה AI-SDLC episode (podcast analysis)",
+          "ref": "סוכני הבינה AI-SDLC episode"
+        },
+        {
+          "title": "Overcut webinar: measuring software factory impact (Yotpo, Dec 2026)",
+          "ref": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "why": "A weekly audit is cheap but loses detail by the end of the week. A per-PR retro keeps the context fresh, and a small cheap model is enough to extract and propose lessons. Keeping it propose-only matches Paravisini's rule that factory self-changes are never autonomous, whereas OpenAI's doc-gardening agents and Uber's maintenance agents run autonomously at much higher scale and trust. Choose autonomy only after proposals prove consistently right.",
+      "who_does_it": [
+        {
+          "who": "AI Agents podcast ep.34 practitioners",
+          "what": "Retrospective agent triggers on PR approval and opens retro PRs for context files.",
+          "url": "https://www.youtube.com/watch?v=cb3McELKZfI"
+        },
+        {
+          "who": "OpenAI Codex team",
+          "what": "Doc-gardening agents keep the docs tree current.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Uber",
+          "what": "Maintenance agents run scheduled cleanup sweeps.",
+          "url": "https://www.uber.com/us/en/blog/ai-code-cleanup/"
+        },
+        {
+          "who": "Overcut",
+          "what": "A retro runs after every 10 executions of a workflow, reads impact numbers, online eval scores and run logs, writes memories that stay tentative until seen twice and then decay, and suggests workflow changes a person accepts or declines.",
+          "url": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "combines": [
+        [
+          "Per-PR Haiku retro",
+          "Weekly audit only",
+          "Per-PR proposals, weekly dedupe and trend pass."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Per-PR Haiku retro",
+          "Autonomous retro that writes docs",
+          "Propose-only or self-writing."
+        ]
+      ]
+    },
+    {
+      "id": "learning.rules-from-findings",
+      "component": "learning",
+      "name": "Rules from findings",
+      "summary": "Repeated findings become rules placed at the lowest layer of the constraint pyramid.",
+      "prerequisites": [
+        "learning.retro-agent",
+        "context.enforcement"
+      ],
+      "depends_on": [
+        "review.team-review-book",
+        "context.map-file"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "A review finding that appears once is noise. A finding that appears again and again is a missing **rule**. This leaf turns repeated findings into rules, and the key question is where each rule lives.\n\nThink of a **constraint pyramid**. At the bottom, strongest and cheapest: structure and types. Then lints, tests and CI. Then agent self-checks. Then prose in CLAUDE.md. At the top and weakest: human review. Push each rule as low as it will go. If a rule has no exceptions, it belongs in a hook or a permission, not in prose. Ask of every CLAUDE.md line: could this be a lint, a test or a hook?\n\nTwo ways to find rules: mine review comments and reverts (a pattern counts only if it appears in at least two PRs and can be seen in a diff, with a human approving), or replay reviewers on incident PRs; if at least two reviewers find the bug it is detectable, otherwise the miss is a gap worth a rule.\n\nKeep the rule set healthy. Give each rule an owner, an expiry or review date and the incident behind it. Read rules from the base branch so the diff under review cannot edit its own rules. Prune routinely, because rule files only grow otherwise.",
+      "diagram": {
+        "title": "A finding becomes a rule at the lowest layer",
+        "nodes": [
+          {
+            "id": "f",
+            "label": "Repeated finding (2+ PRs)",
+            "kind": "artifact"
+          },
+          {
+            "id": "m",
+            "label": "Mine reviews and reverts",
+            "kind": "step"
+          },
+          {
+            "id": "l",
+            "label": "Choose layer",
+            "kind": "gate"
+          },
+          {
+            "id": "h",
+            "label": "Hook or permission",
+            "kind": "store"
+          },
+          {
+            "id": "t",
+            "label": "Lint or test",
+            "kind": "store"
+          },
+          {
+            "id": "p",
+            "label": "Prose line",
+            "kind": "store"
+          },
+          {
+            "id": "x",
+            "label": "Expiry and owner",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "f",
+            "m"
+          ],
+          [
+            "m",
+            "l"
+          ],
+          [
+            "l",
+            "h",
+            "no exceptions"
+          ],
+          [
+            "l",
+            "t",
+            "checkable"
+          ],
+          [
+            "l",
+            "p",
+            "judgment"
+          ],
+          [
+            "h",
+            "x"
+          ],
+          [
+            "t",
+            "x"
+          ],
+          [
+            "p",
+            "x"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Prose rules in CLAUDE.md",
+          "what": "Every lesson becomes a line.",
+          "pros": [
+            "Fast",
+            "Readable"
+          ],
+          "cons": [
+            "Weakest layer",
+            "Files grow without bound",
+            "Agents may skip them"
+          ],
+          "fits_when": "Judgment calls that cannot be mechanical.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "AGENTS.md outperforms skills in our agent evals (Vercel)",
+              "url_or_ref": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Every kind of context file raised cost by over 20 percent in a 138-task study.",
+              "source": "https://arxiv.org/abs/2602.11988"
+            },
+            {
+              "claim": "Repeatable rules belong in code, not prompts; every new failure should improve all future runs through a check.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        },
+        {
+          "name": "Layered placement with suggestion",
+          "what": "A script proposes, for each repeated finding, the lowest feasible layer (hook, test, lint or prose) and the evidence; a person approves.",
+          "pros": [
+            "Rules land where they are enforced",
+            "Evidence attached",
+            "Matches the audit rule 'would removing this cause a mistake?'"
+          ],
+          "cons": [
+            "Layer choice is judgment today",
+            "Needs a pruning habit"
+          ],
+          "fits_when": "You already have the findings ledger.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Spotify background coding agent, part 3: feedback loops",
+              "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Triggered rule book",
+          "what": "Each rule carries a path glob or diff regex; only matching rules are shown to a reviewer.",
+          "pros": [
+            "Short briefs",
+            "Scales to many rules"
+          ],
+          "cons": [
+            "Not proven",
+            "Trigger upkeep"
+          ],
+          "fits_when": "The rule count passes a few dozen.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Self-Improving Coding Agents: how software factories learn from their own mistakes (Entelligence; vendor self-report)",
+              "url_or_ref": "https://entelligence.ai/research/self-improving-coding-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Make the wrong code impossible (M. Stepanek)",
+              "url_or_ref": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg",
+              "type": "personal-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Proposal: turn each repeated finding into a rule with a suggested enforcement layer (hook, test, lint or prose), an owner, a review date and its evidence, and prune the set on a schedule. Reason: OpenAI and Spotify both moved enforcement from prose into lints and verifiers, and a controlled study found extra prose files raise cost, so each rule must name the layer that enforces it.",
+      "example": "A reviewer flags the same issue in three PRs: a new endpoint was added without an authorization check. The team does not add a sentence to the rules file. They write a test helper that walks every route and fails if one lacks an authorization decorator, add it to CI, and register the rule with an owner and a six-month review date. A prose line is added only for the one case the test cannot see. The following quarter the review comment disappears from the record. A related rule for flaky tests: the agent may not skip, add sleeps or retry until green; it finds the cause or deletes the test and writes down why.",
+      "pitfalls": [
+        "Rules as prose that agents quietly ignore.",
+        "Rules without expiry that block good work after the model improves.",
+        "The reviewed diff editing its own rules.",
+        "Adding rules and never pruning."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One file of rules; promote any rule you break twice into a lint or test."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A rule register in the repo, a CI job per mechanical rule, quarterly prune."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Central rule library with triggers; guardrail changes need independent approval; owners per rule."
+        }
+      ],
+      "current_state": "Most teams start with rules as prose in a guidance file that only grows. A few mechanical checks exist (lint, tests), but nobody records which finding each rule came from, who owns it, or when to review it.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Rules enforced mechanically",
+          "what_it_tells": "How much of the rule set cannot be ignored.",
+          "how_measured": "Rules backed by a lint, test or hook divided by all rules.",
+          "baseline": "Count the first list",
+          "target": "Above 60%"
+        },
+        {
+          "name": "Stale rules",
+          "what_it_tells": "Rules past their review date.",
+          "how_measured": "Rules with an overdue review date.",
+          "baseline": "Unknown",
+          "target": "Zero overdue"
+        }
+      ],
+      "sources": [
+        {
+          "title": "סוכני הבינה AI-SDLC episode (podcast analysis)",
+          "ref": "סוכני הבינה AI-SDLC episode"
+        },
+        {
+          "title": "Best practices for Claude Code",
+          "ref": "https://code.claude.com/docs/en/best-practices"
+        }
+      ],
+      "why": "Rules that live only as prose in CLAUDE.md grow until the file is long and ignored. OpenAI uses custom lints whose error messages carry the fix, and Spotify's verifiers block bad PRs outright, so findings are best placed in the cheapest enforcing layer. The 138-task ETH study found context files raise cost. Prose stays right for judgment rules; triggered rule books pay off only once the layered placement is working.",
+      "who_does_it": [
+        {
+          "who": "OpenAI Codex team",
+          "what": "Custom lints with remediation messages enforce architecture rules.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Spotify",
+          "what": "Independent verifiers and a stop hook block failing PRs before they open.",
+          "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "who": "Entelligence",
+          "what": "Path-scoped lessons served by MCP with pre-edit hooks.",
+          "url": "https://entelligence.ai/research/self-improving-coding-agents"
+        }
+      ],
+      "combines": [
+        [
+          "Layered placement with suggestion",
+          "Triggered rule book",
+          "Layering decides the home; triggers load the rule only when relevant."
+        ]
+      ]
+    },
+    {
+      "id": "learning.factory-backlog",
+      "component": "learning",
+      "name": "Factory improvement backlog",
+      "summary": "Retro and intervention outputs enter intake as tickets against the factory itself.",
+      "prerequisites": [
+        "learning.intervention-as-bug",
+        "intake.ticket-template"
+      ],
+      "depends_on": [
+        "learning.retro-agent",
+        "intake.source-connectors"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "Improvements to the factory itself need a home. If they live in chat or in your head they never compete fairly with product work. The **factory backlog** is simply a set of tickets against the factory, in the same tracker and the same queue as every other ticket.\n\nThe inputs are the outputs of the other learning leaves: interventions, retro proposals and accepted retro items each become a ticket. Keep them in the usual shape: problem, idea, direction, with no implementation inside the ticket.\n\nTwo habits matter. Judge the factory by **clean merged PRs**, not open ones. And decide where each fix lives: facts that never change go in a frozen template, person-specific preferences in memory, and slow divergence is caught by scheduled review.\n\nBe honest about the evidence. No source measured before and after improvement from a factory backlog. The closest data point is the reopen-rate series in one practitioner report. The design principle behind it is that the agent proposes and the human disposes; that is the design, not temporary scaffolding.",
+      "diagram": {
+        "title": "Everything lands in one queue",
+        "nodes": [
+          {
+            "id": "i",
+            "label": "Intervention ticket",
+            "kind": "artifact"
+          },
+          {
+            "id": "r",
+            "label": "Retro proposal",
+            "kind": "artifact"
+          },
+          {
+            "id": "m",
+            "label": "Accepted retro item",
+            "kind": "artifact"
+          },
+          {
+            "id": "q",
+            "label": "Intake: /ticket",
+            "kind": "gate"
+          },
+          {
+            "id": "b",
+            "label": "Factory backlog (tracker)",
+            "kind": "store"
+          },
+          {
+            "id": "d",
+            "label": "Build run",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "i",
+            "q"
+          ],
+          [
+            "r",
+            "q"
+          ],
+          [
+            "m",
+            "q"
+          ],
+          [
+            "q",
+            "b"
+          ],
+          [
+            "b",
+            "d",
+            "next up"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Separate improvement list",
+          "what": "A notes file or radar backlog for factory ideas.",
+          "pros": [
+            "Easy",
+            "No tracker noise"
+          ],
+          "cons": [
+            "Never competes with product work",
+            "No cap, grows forever"
+          ],
+          "fits_when": "Early days.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Ivo Kund: loops, graphs and harnesses",
+              "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+              "type": "personal-blog"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Same tracker, factory project",
+          "what": "Tickets go to a factory project or label in the team's tracker, filed by the retro or close-out step, with a cap on open items.",
+          "pros": [
+            "One queue",
+            "Visible lead time",
+            "Reuses /ticket"
+          ],
+          "cons": [
+            "Needs automation to avoid manual copying"
+          ],
+          "fits_when": "You already use an issue tracker for product work.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Symphony: open-source spec for Codex orchestration (OpenAI)",
+              "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How we built Augment's software factory",
+              "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Fully automatic fixes",
+          "what": "The factory fixes itself from findings.",
+          "pros": [
+            "No human time"
+          ],
+          "cons": [
+            "Factory changes unreviewed",
+            "Against the propose-only rule"
+          ],
+          "fits_when": "Not recommended.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Sentry Seer Autofix docs",
+              "url_or_ref": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Using AI to delete code: agentic tech debt cleanup at Uber (snippet)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/ai-code-cleanup/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Factory self-changes should never be autonomous.",
+              "source": "https://joeparavisini.com/writing/building-a-software-factory/"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Proposal: use the team's existing tracker as the factory backlog: a factory label or project, accepted retro proposals and interventions filed as tickets in the usual Problem, Idea, Direction shape, a cap on open items, and the oldest items reviewed weekly. Reason: OpenAI's Symphony and Augment both treat the issue tracker as the control plane, so improvements compete in the same visible queue as product work.",
+      "example": "A two-person team keeps a single tracker. Each Friday the retro output becomes three tickets labelled `factory`: add a lint for a repeated import mistake, shorten the build doc, add a preview check for a broken route. Each has a problem sentence, an idea and a direction, nothing more. They take one into each week's plan. After a month they compare the intervention count before and after: the lint ticket removed the most. They also stop one ticket because the numbers show it would not have reduced anything. The backlog is judged by merged clean PRs per week, not by how many tickets were opened.",
+      "pitfalls": [
+        "A backlog with no cap that becomes a graveyard.",
+        "Implementation detail inside tickets.",
+        "Counting open PRs as progress.",
+        "Improvements that never get scheduled because product work always wins."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A `factory` label in the tracker or a heading in your notes."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "One shared board, one weekly slot, one person who triages the factory label."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Factory owner role, quarterly capacity share, dashboards of factory ticket age and cycle time."
+        }
+      ],
+      "current_state": "Most teams start with improvement ideas scattered across chat, retro notes and personal lists. The factory has no backlog, so fixes compete poorly with product tickets and are rarely tracked.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Factory ticket cycle time",
+          "what_it_tells": "How fast improvements ship.",
+          "how_measured": "Days from factory ticket opened to merged.",
+          "baseline": "Not tracked",
+          "target": "Under 14 days"
+        },
+        {
+          "name": "Share of capacity on the factory",
+          "what_it_tells": "Whether the loop is funded.",
+          "how_measured": "Factory tickets done divided by all tickets done, monthly.",
+          "baseline": "Near 0%",
+          "target": "10 to 20%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Building Agents in Production, p. 8",
+          "ref": "Building Agents in Production, p. 8"
+        },
+        {
+          "title": "סוכני הבינה AI-SDLC episode (podcast analysis)",
+          "ref": "סוכני הבינה AI-SDLC episode"
+        }
+      ],
+      "why": "A separate improvement list is the one that quietly dies. OpenAI's Symphony and Augment's factory run work from the issue tracker, so factory fixes sit beside product work and get prioritized. If the tracker already exists, the plumbing exists. Fully automatic fixes (as in Sentry Autofix or Uber's cleanup) fit well-bounded defect classes, not changes to the factory itself.",
+      "who_does_it": [
+        {
+          "who": "OpenAI",
+          "what": "Symphony uses Linear as the control plane, one agent per open task.",
+          "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+        },
+        {
+          "who": "Augment Code",
+          "what": "Work flows Requirements, Ticket, PR, Prod through Linear and GitHub.",
+          "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        },
+        {
+          "who": "Sentry",
+          "what": "Seer Autofix drafts fixes from error issues automatically.",
+          "url": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+        }
+      ],
+      "combines": [
+        [
+          "Same tracker, factory project",
+          "Fully automatic fixes",
+          "Automate only the bounded fix classes inside the same tracker."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Separate improvement list",
+          "Same tracker, factory project",
+          "One home for improvements, not two."
+        ]
+      ]
+    },
+    {
+      "id": "learning.retro-context-prs",
+      "component": "learning",
+      "name": "Retro station: corrections become context PRs",
+      "summary": "After approved work a retro step turns what the human corrected into reviewable changes to the files agents read, each with a check, applied only on a yes.",
+      "prerequisites": [
+        "learning.retro-agent"
+      ],
+      "depends_on": [
+        "learning.intervention-as-bug",
+        "context.repo-docs-and-adrs"
+      ],
+      "deep_dive": "feedback",
+      "explanation": "A **retro station** runs after a piece of work is approved. It asks what the human corrected, which assumption was wrong and what context would have prevented it, then proposes the fix as a reviewable change to the files agents read: the agent instructions file, review rules, skill notes and tests. A person approves each change and nothing is written without that approval.\n\nIt reads the run journal and a corrections queue, not the whole chat. Each queued correction gets an id and a status, so a promoted one is marked and never re-flagged. Each proposal names its target (instructions file, review rule, skill note or test), carries the diff text and a mandatory `check:` command or an explicit `no-check:` reason. A size-capped instructions file means every addition names the line it displaces.\n\nInstruction files are context, not enforcement, so anything that must hold should also become a hook, lint or test. Start per run for features and refactors and batch the rest into a weekly review.",
+      "diagram": {
+        "title": "Correction to context change",
+        "nodes": [
+          {
+            "id": "h",
+            "label": "Human corrects the agent",
+            "kind": "actor"
+          },
+          {
+            "id": "q",
+            "label": "Corrections queue with ids",
+            "kind": "store"
+          },
+          {
+            "id": "j",
+            "label": "Run journal: fix rounds, findings",
+            "kind": "store"
+          },
+          {
+            "id": "r",
+            "label": "Retro step writes proposals",
+            "kind": "step"
+          },
+          {
+            "id": "a",
+            "label": "Owner approves each",
+            "kind": "gate"
+          },
+          {
+            "id": "c",
+            "label": "Context change plus check, in a normal diff",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "h",
+            "q"
+          ],
+          [
+            "q",
+            "r"
+          ],
+          [
+            "j",
+            "r"
+          ],
+          [
+            "r",
+            "a"
+          ],
+          [
+            "a",
+            "c",
+            "yes"
+          ],
+          [
+            "c",
+            "q",
+            "mark promoted"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Fix the output only",
+          "what": "Patch the result and move on.",
+          "pros": [
+            "Fast"
+          ],
+          "cons": [
+            "The same mistake returns next run"
+          ],
+          "fits_when": "A one-off task.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Queue, propose and approve context PRs",
+          "what": "A corrections queue with ids, a retro step that writes proposals with checks, and owner approval before any context file changes.",
+          "pros": [
+            "Next run starts better",
+            "Every promoted rule carries a check",
+            "Owner stays in control"
+          ],
+          "cons": [
+            "Another step at close",
+            "Needs a size cap discipline"
+          ],
+          "fits_when": "Teams that correct agents repeatedly.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "claude-reflect: queue corrections by hook, apply on a keypress",
+              "url_or_ref": "https://github.com/BayramAnnakov/claude-reflect",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Self-improving agents (Addy Osmani)",
+              "url_or_ref": "https://addyosmani.com/blog/self-improving-agents/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Claude Code memory docs",
+              "url_or_ref": "https://code.claude.com/docs/en/memory",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Instruction files are context, not enforcement; a rule that matters must become a hook or test.",
+              "source": "https://code.claude.com/docs/en/memory"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Run a retro step that only writes proposals and applies them on the owner's yes. Give corrections ids and a promoted status, route each to a target, require a check or a stated reason, and cap the instruction file so every addition displaces a line. Start per run for features and refactors, batch the rest weekly. Why: Claude Code treats instruction files as context, and prior art such as claude-reflect already queues corrections and writes only on a keypress.",
+      "example": "A reviewer corrects an agent three times in one week for using the wrong test command. The corrections queue shows the same text three times with ids. At close the retro step writes retro.md: target instructions file, a one-line diff, check `grep -q 'pytest -q' AGENTS.md`, and the displaced line. The owner accepts it; the builder edits the file in a normal diff that goes through review; the rows are marked promoted and stop appearing. Another proposal is a lint rule because the instruction alone would not hold.",
+      "pitfalls": [
+        "Proposals that edit files directly.",
+        "No id, so promoted corrections are flagged again.",
+        "A rule without a check.",
+        "An instructions file that only grows."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A corrections file and a retro prompt run at close."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Corrections queue with ids, retro step, owner approval in review."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Per-team targets, retros batched weekly, an owner per context file."
+        }
+      ],
+      "current_state": "Capture what exists: list the last ten corrections you made to an agent. How many reached a context file or test? Check whether corrections have ids and a promoted status.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Corrections promoted to a rule with a check",
+          "what_it_tells": "Whether the retro closes the loop.",
+          "how_measured": "Promoted rows with a check divided by promoted rows.",
+          "baseline": "Not measured",
+          "target": "100%"
+        },
+        {
+          "name": "Repeat corrections",
+          "what_it_tells": "Whether promoted rules work.",
+          "how_measured": "Corrections with matching text after a rule landed.",
+          "baseline": "Not measured",
+          "target": "Trending to 0"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Claude Code memory docs",
+          "ref": "https://code.claude.com/docs/en/memory"
+        },
+        {
+          "title": "claude-reflect",
+          "ref": "https://github.com/BayramAnnakov/claude-reflect"
+        },
+        {
+          "title": "Self-improving agents (Osmani)",
+          "ref": "https://addyosmani.com/blog/self-improving-agents/"
+        }
+      ],
+      "why": "A correction that is only applied to the output returns on the next run. The prior art is consistent: queue corrections as they happen, show them, and write a marked section of the context file only on a human keypress. Claude Code's own docs say to add to the instructions file when a mistake repeats, and that it is context, so anything that must hold also becomes a hook or test. Requiring a check per proposal turns the retro into factory improvement, not a longer instructions file.",
+      "who_does_it": [
+        {
+          "who": "claude-reflect",
+          "what": "Queues corrections by hook and writes CLAUDE.md or AGENTS.md only on a keypress.",
+          "url": "https://github.com/BayramAnnakov/claude-reflect"
+        },
+        {
+          "who": "Addy Osmani",
+          "what": "Ralph-loop pattern: learnings per iteration into a progress file that updates AGENTS.md.",
+          "url": "https://addyosmani.com/blog/self-improving-agents/"
+        },
+        {
+          "who": "Anthropic Claude Code",
+          "what": "Memory guidance: when to add to CLAUDE.md and why hooks enforce.",
+          "url": "https://code.claude.com/docs/en/memory"
+        }
+      ],
+      "combines": [],
+      "phase": "Learn and compound"
+    }
+  ]
+}

@@ -1,0 +1,455 @@
+{
+  "leaves": [
+    {
+      "id": "intake.ticket-template",
+      "component": "intake",
+      "name": "Ticket template",
+      "summary": "Every ticket states the problem, an idea and a direction, and nothing more.",
+      "prerequisites": [],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with requests that arrive in several places as free-form text, with no fixed shape and often a solution already written in. How to capture it: open your last 20 finished tasks and note where each began (tracker, chat, meeting, your own head) and what the first written description looked like. Count how many state a problem, how many state a constraint and how many already prescribe code. Typically, requests arrive in several places in free-form text.",
+      "maturity": "none",
+      "explanation": "A ticket is the unit of work. It states a problem, an idea and a direction, and nothing more. It never says how to build the thing.\n\nThe reason is simple. The ticket is written early, when the writer knows the least about the code. If the ticket prescribes an implementation, the planning agent anchors on it and never explores better designs. The how is produced later, in a planning session that can read the repo.\n\nKeep three headings. Problem: what hurts, in a paragraph. Idea: the rough fix. Direction: constraints and where to look. Add acceptance criteria only as a short count of two to five checkable lines when stakes allow. Match rigor to risk: a small fix needs very little, while access control, data isolation and spend are always spelled out.\n\nFail closed. If the problem cannot be stated honestly, no ticket is created, because a weak ticket makes every downstream agent work from a bad premise.",
+      "diagram": {
+        "title": "A ticket is a short, fixed-shape intent",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "person or agent with an idea",
+            "kind": "actor"
+          },
+          {
+            "id": "t",
+            "label": "ticket: Problem, Idea, Direction",
+            "kind": "artifact"
+          },
+          {
+            "id": "l",
+            "label": "lint: three headings only",
+            "kind": "gate"
+          },
+          {
+            "id": "q",
+            "label": "tracker backlog",
+            "kind": "store"
+          },
+          {
+            "id": "s",
+            "label": "spec drafted later",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "p",
+            "t",
+            "writes"
+          ],
+          [
+            "t",
+            "l"
+          ],
+          [
+            "l",
+            "q",
+            "passes"
+          ],
+          [
+            "l",
+            "p",
+            "rewrite"
+          ],
+          [
+            "q",
+            "s",
+            "next up"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Problem / Idea / Direction (recommended)",
+          "what": "Three headings, no implementation. Enforced by a lint at creation.",
+          "pros": [
+            "Short",
+            "Keeps the how open for the planner",
+            "Fits any tracker's ticket template"
+          ],
+          "cons": [
+            "Needs discipline on acceptance criteria"
+          ],
+          "fits_when": "Any team with a planning step that reads the repo.",
+          "recommended": true,
+          "against": [
+            {
+              "claim": "A rough ticket pushes the detail work onto the agent, and GitHub advises acceptance criteria and file hints in the issue.",
+              "source": "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/best-practices-for-using-copilot-to-work-on-tasks"
+            }
+          ]
+        },
+        {
+          "name": "Full spec in the ticket",
+          "what": "PRD, acceptance criteria and design in the ticket body.",
+          "pros": [
+            "Everything in one place"
+          ],
+          "cons": [
+            "Rots in the tracker",
+            "Locks in early assumptions"
+          ],
+          "fits_when": "Regulated work with a contract before coding.",
+          "recommended": false,
+          "against": [
+            {
+              "claim": "Spec-first detail can become review burden and drift from the code; tool reviews found it heavy for small changes.",
+              "source": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+            }
+          ]
+        },
+        {
+          "name": "Free-form prompt",
+          "what": "Whatever the writer types.",
+          "pros": [
+            "Zero friction"
+          ],
+          "cons": [
+            "No memory or prioritization",
+            "Inconsistent premise"
+          ],
+          "fits_when": "Never as the factory input.",
+          "recommended": false,
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "GitHub's agent guidance says vague issues give weak results.",
+              "source": "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/best-practices-for-using-copilot-to-work-on-tasks"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Use one template for every ticket: three headings (Problem, Idea, Direction), nothing else, plus a refusal when Problem is empty, enforced by a small check at creation. The reason: an agent's output follows the quality of the ticket it is handed, and a problem statement leaves the solution open. Work that touches access, data or spend must say so in one explicit line. Pilot with one team for a month and sample compliance before widening. Answers and one-line fixes stay exempt.",
+      "example": "Ticket FAC-12. Problem: exports time out for accounts with more than 50,000 rows; support has had nine complaints this month. Idea: stream the CSV instead of building it in memory. Direction: see the export module and the load test folder; do not change the file format; must finish by the end of the month. Open questions: should failed exports be retried automatically? Ready: no. The planner agent reads this, asks its questions, and only then drafts the plan.",
+      "pitfalls": [
+        "Tickets that are really specs.",
+        "A second door 'for urgent things'.",
+        "Template enforced only by prose.",
+        "Under-specifying access, data isolation or spend."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A markdown or tracker template with three headings; write the problem before opening the agent."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Tracker template plus a validity check that blocks 'ready' without a problem statement."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Template per work type, required fields enforced by workflow rules, and mandatory spelled-out rules for high-risk categories."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Work with a ticket",
+          "what_it_tells": "How much work enters through the door",
+          "how_measured": "Merged changes with a ticket id divided by all merged changes, last 30 days",
+          "baseline": "unknown (capture it)",
+          "target": "95%"
+        },
+        {
+          "name": "Tickets valid at first submit",
+          "what_it_tells": "Quality of the template",
+          "how_measured": "Tickets marked ready without edits divided by all tickets",
+          "baseline": "unknown",
+          "target": "70%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic AI-native SDLC playbook (intent.md)",
+          "ref": "https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle"
+        },
+        {
+          "title": "Linear method: write issues, not user stories",
+          "ref": "https://linear.app/method"
+        },
+        {
+          "title": "Tovli-skills (planning skills study)",
+          "ref": "https://github.com/Tovli/Tovli-skills"
+        }
+      ],
+      "why": "A ticket that states the problem and points at code, without prescribing the solution, is the cheapest input that still lets an agent plan well. GitHub's own guidance for its coding agent says issue quality drives result quality, and Basecamp's pitch format keeps the problem and the boundaries but leaves the solution rough. A full spec in the ticket moves detail work to the person writing tickets and goes stale. For a team working across several repos, three headings are the only structure that survives daily use. A full spec fits when someone else will own the contract.",
+      "who_does_it": [
+        {
+          "who": "GitHub Copilot coding agent",
+          "what": "Issues are the task input for the cloud agent; docs tell authors to write clear problem statements, acceptance criteria and file hints.",
+          "url": "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/best-practices-for-using-copilot-to-work-on-tasks"
+        },
+        {
+          "who": "Basecamp (Shape Up)",
+          "what": "Pitches state problem, appetite, a rough solution and no-gos; used by Basecamp for every six-week cycle.",
+          "url": "https://basecamp.com/shapeup/1.5-chapter-06"
+        },
+        {
+          "who": "Anthropic",
+          "what": "Its AI-native SDLC playbook treats intent as a durable artifact that starts the flow.",
+          "url": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+        },
+        {
+          "who": "Linear",
+          "what": "Agents are assigned issues inside the backlog the team already keeps.",
+          "url": "https://linear.app/docs/agents-in-linear"
+        }
+      ],
+      "combines": [
+        [
+          "Problem / Idea / Direction (recommended)",
+          "Free-form prompt",
+          "Free-form stays for answers and one-line fixes, which are exempt from the template."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Problem / Idea / Direction (recommended)",
+          "Full spec in the ticket",
+          "A ticket either leaves the solution open or fixes it; picking both gives a long ticket that argues with itself."
+        ]
+      ]
+    },
+    {
+      "id": "intake.source-connectors",
+      "component": "intake",
+      "name": "Source connectors",
+      "summary": "Issues, chat requests and alerts land in one queue as tickets in the standard template.",
+      "prerequisites": [
+        "intake.ticket-template"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with one or two channels connected by copy-paste, and everything else (chat, email, alerts, support) left outside the backlog. How to capture it: list every place work currently starts (chat channels, email, issue trackers, alerts, error trackers, customer support, meetings) and for each note who watches it and how it becomes a ticket. Typically, one or two channels are connected by copy-paste.",
+      "maturity": "none",
+      "explanation": "A source connector moves a request from where it appeared into the one queue as a ticket in the standard shape. Requests arrive in chat, in notes, in alerts and in backlog reviews. If each stays where it was, the factory cannot rank them.\n\nThere are four common shapes. No tracker at all, which has no memory. One tracker as the single backlog, filled by an intake agent. An issue-to-PR trigger such as an @mention that starts a run. And signal-driven intake, where alerts and errors are ingested and triage decides.\n\nKeep the single backlog and add signals gradually. Add the trigger shape only where the factory runs unattended.\n\nTwo safety points. Untrusted text such as a public issue or an alert body must not drive high-privilege actions; a reading agent summarises and a separate agent acts. And filter before you spawn work: deduplicate and require an actionability threshold, or agents burn tokens on noise.",
+      "diagram": {
+        "title": "Many sources, one queue, one door",
+        "nodes": [
+          {
+            "id": "c",
+            "label": "chat request",
+            "kind": "actor"
+          },
+          {
+            "id": "r",
+            "label": "monitoring alert",
+            "kind": "artifact"
+          },
+          {
+            "id": "a",
+            "label": "failed job log",
+            "kind": "artifact"
+          },
+          {
+            "id": "f",
+            "label": "connector: dedupe + threshold",
+            "kind": "gate"
+          },
+          {
+            "id": "t",
+            "label": "ticket via the template",
+            "kind": "step"
+          },
+          {
+            "id": "q",
+            "label": "tracker backlog",
+            "kind": "store"
+          }
+        ],
+        "edges": [
+          [
+            "c",
+            "f"
+          ],
+          [
+            "r",
+            "f"
+          ],
+          [
+            "a",
+            "f"
+          ],
+          [
+            "f",
+            "t",
+            "propose"
+          ],
+          [
+            "t",
+            "q",
+            "human yes at first"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Single backlog plus weekly proposal pass (recommended)",
+          "what": "A weekly job reads alerts and failed-job logs and proposes tickets through the standard template for a human yes.",
+          "pros": [
+            "Fits graduated autonomy",
+            "One queue",
+            "Cheap"
+          ],
+          "cons": [
+            "Weekly delay",
+            "Needs a dedupe rule"
+          ],
+          "fits_when": "One backlog fed by several sources of work.",
+          "recommended": true
+        },
+        {
+          "name": "Chat-first gateway",
+          "what": "A Slack-like agent interviews the requester and opens the ticket.",
+          "pros": [
+            "Low friction"
+          ],
+          "cons": [
+            "Private DMs lose context",
+            "Needs a channel"
+          ],
+          "fits_when": "A team uses a shared channel.",
+          "recommended": false,
+          "thin_evidence": true
+        },
+        {
+          "name": "Signal-driven auto-tickets",
+          "what": "Alerts and errors create tickets automatically after scoring.",
+          "pros": [
+            "No human filing"
+          ],
+          "cons": [
+            "Token drain without filters",
+            "Needs metrics sources"
+          ],
+          "fits_when": "A deployed service emits real signals.",
+          "recommended": false,
+          "against": [
+            {
+              "claim": "Lights-out intake without verification outside the writing loop becomes a trap.",
+              "source": "https://varunbhanot.substack.com/p/harness-engineering-part-4-how-the"
+            }
+          ]
+        },
+        {
+          "name": "Issue-to-PR trigger",
+          "what": "An @mention or label starts a sandboxed run.",
+          "pros": [
+            "Fast"
+          ],
+          "cons": [
+            "Needs queue, HMAC and sandboxes",
+            "Unattended"
+          ],
+          "fits_when": "The factory already runs unattended.",
+          "recommended": false,
+          "against": [
+            {
+              "claim": "A passing-but-wrong PR is the worst failure mode of an automatic issue-to-PR path.",
+              "source": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Keep one tracker as the single backlog and have a weekly pass turn alerts and failed-job logs into proposed tickets through the standard template, each with a person's yes. Reason: Augment's factory adds agents where work piles up, and the evidence for automatic triggers rests on sandboxed, reviewed runs. Do not add trigger-based intake until runs are unattended and sandboxed, and run untrusted text through a summariser first.",
+      "example": "A support person posts 'the export page shows a blank screen' in a public channel. The intake bot replies in the thread, asks which account and browser, writes a ticket in the template (Problem, Idea left blank, Direction: export module) and links it. Separately, an error tracker alert with a repeating stack trace is turned into a ticket only if it has fired more than 20 times in a day. A public example: one large engineering org describes engineers invoking a coding agent from chat to gather requirements into a structured prompt before the background run.",
+      "pitfalls": [
+        "Spawning agents on every alert without a threshold.",
+        "Private DM intake that loses context.",
+        "Letting a public issue text drive a privileged action.",
+        "Two queues 'just for alerts'."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One chat or capture shortcut that appends a ticket; no automation beyond that."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "One chat-to-ticket bot, one alert source, and a daily look at proposals before they enter the backlog."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Multiple connectors behind a gateway with signature checks, a durable queue, rate limits, deduplication, per-source quotas and an audit log."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Tickets from connectors",
+          "what_it_tells": "Share of tickets created without manual copy-in",
+          "how_measured": "Connector-created tickets divided by all tickets",
+          "baseline": "unknown",
+          "target": "60%"
+        },
+        {
+          "name": "Duplicate rate",
+          "what_it_tells": "Whether intake floods the backlog",
+          "how_measured": "Tickets closed as duplicate divided by all tickets, 30 days",
+          "baseline": "unknown",
+          "target": "under 5%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Spotify Honk part 1 (background coding agent intake)",
+          "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        },
+        {
+          "title": "Stripe Minions",
+          "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+        },
+        {
+          "title": "Augment Code: how we built Augment's software factory (vendor blog)",
+          "ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        }
+      ],
+      "why": "Every source of work lands in one queue, and a person says yes before it becomes a ticket. Augment reports its factory worked by adding agents where work piled up, not in lifecycle order, and keeps the tracker as the system of record. Stripe and Ramp accept issue and chat triggers only because their runs are sandboxed and PR-reviewed. Without an unattended sandbox, automatic intake turns noise into agent spend. Revisit when runs are sandboxed and a quarantine step exists.",
+      "who_does_it": [
+        {
+          "who": "Augment",
+          "what": "Requirements, ticket, PR and prod states over Linear, GitHub, Slack and PagerDuty; reports merge time 11.2h to 3.1h (vendor self-report).",
+          "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        },
+        {
+          "who": "Ramp",
+          "what": "Background agent started from Slack, web and Chrome; about half of merged PRs.",
+          "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+        },
+        {
+          "who": "Stripe",
+          "what": "Minions start from tasks and hand back PRs; 1,300+ PRs per week with human review.",
+          "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+        },
+        {
+          "who": "GitHub Next",
+          "what": "Continuous AI runs triage and other agent jobs on repository events.",
+          "url": "https://githubnext.com/projects/continuous-ai/"
+        }
+      ],
+      "combines": [
+        [
+          "Single backlog plus weekly proposal pass (recommended)",
+          "Chat-first gateway",
+          "Chat can be a front end that still writes into the single backlog."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Single backlog plus weekly proposal pass (recommended)",
+          "Signal-driven auto-tickets",
+          "Either a person says yes to each proposed ticket or signals create them directly."
+        ]
+      ]
+    }
+  ]
+}

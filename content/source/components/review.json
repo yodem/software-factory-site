@@ -1,0 +1,1341 @@
+{
+ "leaves": [
+  {
+   "id": "review.lens-library",
+   "component": "review",
+   "name": "Review lens library",
+   "summary": "Narrow review lenses written from your own best practices, one concern each.",
+   "explanation": "A review lens is a reviewer with one concern. One lens looks only at security. Another looks only at data access, another at user interface, another at standards. Narrow reviewers find more than one general reviewer, because each can hold a short checklist in mind.\n\nThe lenses must be **orthogonal**. Two reviewers prompted from the same angle return the same answer in different words. Pick concerns that do not overlap.\n\nWrite the lenses yourself, from your own team's best-practice notes and rules. Off-the-shelf reviewers are tuned for nobody in particular and tend to invent standards. A good lens says what failure looks like in this code, caps nitpicks, lists paths to skip and demands a file and line as evidence. A per-repo `REVIEW.md` holds the top risks and a list of things a human must always read, such as database access, credential passing and new endpoints.\n\nComputed rules should route depth. Code, not the agent, measures the diff and escalates a large or risky change to a dual review.\n\nThere is an open tension: many lenses versus one precision-tuned reviewer. The Claude Code team found that tuning the main reviewer often beats adding a second, costlier one. Measure before you add a lens.",
+   "diagram": {
+    "title": "Lenses fan out from one diff",
+    "nodes": [
+     {
+      "id": "d",
+      "label": "Diff",
+      "kind": "artifact"
+     },
+     {
+      "id": "r",
+      "label": "Depth router (code)",
+      "kind": "gate"
+     },
+     {
+      "id": "bk",
+      "label": "Best-practice notes and REVIEW.md",
+      "kind": "store"
+     },
+     {
+      "id": "l1",
+      "label": "Security lens",
+      "kind": "step"
+     },
+     {
+      "id": "l2",
+      "label": "Data lens",
+      "kind": "step"
+     },
+     {
+      "id": "l3",
+      "label": "Standards lens",
+      "kind": "step"
+     },
+     {
+      "id": "m",
+      "label": "Merge, verify, dedupe",
+      "kind": "step"
+     },
+     {
+      "id": "o",
+      "label": "Ranked findings",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "d",
+      "r"
+     ],
+     [
+      "r",
+      "l1"
+     ],
+     [
+      "r",
+      "l2"
+     ],
+     [
+      "r",
+      "l3"
+     ],
+     [
+      "bk",
+      "l1",
+      "grounds"
+     ],
+     [
+      "bk",
+      "l2",
+      "grounds"
+     ],
+     [
+      "bk",
+      "l3",
+      "grounds"
+     ],
+     [
+      "l1",
+      "m"
+     ],
+     [
+      "l2",
+      "m"
+     ],
+     [
+      "l3",
+      "m"
+     ],
+     [
+      "m",
+      "o"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Five own lenses from your standards",
+     "what": "Compile about five lenses (for example security, data, standards, plan, tests) from your team's engineering-practice notes, one rule format: When, Do, Values, Don't.",
+     "pros": [
+      "Grounded in your own standards",
+      "Small enough to tune"
+     ],
+     "cons": [
+      "Needs upkeep",
+      "Unmeasured until scored"
+     ],
+     "fits_when": "A team with documented engineering practices already.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Orchestrating AI code review at scale (Cloudflare)",
+       "url_or_ref": "https://blog.cloudflare.com/ai-code-review/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "AI is approving our pull requests (Intercom)",
+       "url_or_ref": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Sandro Buetler: the review bottleneck",
+       "url_or_ref": "https://blog.sandrobuetler.com/blog/the-review-bottleneck-ai-made-writing-code-cheap-it-made-trusting-code-expensive/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "One precision-tuned reviewer",
+     "what": "A single reviewer with a funnel: prune, verify, dedupe, comment cap, ghost mode first.",
+     "pros": [
+      "Lowest noise and token cost"
+     ],
+     "cons": [
+      "Less depth per domain"
+     ],
+     "fits_when": "Small diffs, low risk, tight budget.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "A Practical Approach to Verifying Code at Scale (OpenAI): precision over recall",
+       "url_or_ref": "https://openai.com/safety-alignment/scaling-code-verification/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How we built a high-quality AI code review agent (Augment Code)",
+       "url_or_ref": "https://www.augmentcode.com/blog/how-we-built-high-quality-ai-code-review-agent",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Longshort Labs: AI code review bottleneck",
+       "url_or_ref": "https://insights.longshortlabs.com/articles/ai-code-review-bottleneck",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Generic review packs",
+     "what": "Install an off-the-shelf set of reviewers.",
+     "pros": [
+      "Zero writing"
+     ],
+     "cons": [
+      "Bloated, tuned for nobody",
+      "Invents standards"
+     ],
+     "fits_when": "Only as a first experiment.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "More agents, fewer blind spots: inside GitHub Copilot code review (snippet)",
+       "url_or_ref": "https://github.blog/ai-and-ml/github-copilot/more-agents-fewer-blind-spots-inside-github-copilot-code-review/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**Proposal.** Compile five lenses from your engineering-practice notes, each with the When, Do, Values, Don't format and a REVIEW.md per repo. Route depth by code. Keep a lens only if its precision beats a threshold and it catches something the cross-family reviewer missed, a rule worth pre-registering. Why: Cloudflare and Intercom both split review into specialist lenses, and your own lenses carry your rules; keep only lenses whose precision beats a threshold.",
+   "example": "A diff of 620 lines touching `src/auth/token.ts` arrives in a web app repo. The router sees more than 500 lines and a risk-path match, so it sends the diff to the security and data lenses at once. The security lens, grounded in a chapter on token handling, reports `HIGH token.ts:88 token written to log`. The data lens reports nothing. The standards lens is skipped because the change only touches auth. The merge step verifies the one finding against the file, drops two nits over the cap, and returns a single ranked finding with file and line.",
+   "pitfalls": [
+    "Two lenses with the same angle, which return the same finding twice.",
+    "Lenses that invent standards because they are not grounded in books or rules.",
+    "No comment cap, so nits drown the real finding.",
+    "Adding a second costlier reviewer instead of tuning the first.",
+    "Letting the agent decide review depth."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Two or three lenses as prompt files (security, correctness, one for your riskiest area); a `REVIEW.md` in each repo."
+    },
+    {
+     "scope": "Small team",
+     "note": "Four to six lenses run in parallel on every PR, grounded in team rules; one owner per lens; a comment cap."
+    },
+    {
+     "scope": "Org",
+     "note": "Code owners write the lens for their area; lens versions are reviewed like code; routing by risk and cost."
+    }
+   ],
+   "phase": "Review, merge and ship",
+   "current_state": "Capture what exists: list the review comments from the last 50 pull requests and sort them into concerns (security, data, style, bugs). Note which concerns recur, which rules exist only in people's heads, and whether any review prompt or file exists today. Record who reviews and how long it takes.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Finding acceptance rate per lens",
+     "what_it_tells": "Which lenses produce real value.",
+     "how_measured": "Findings accepted or fixed divided by findings raised, per lens, from findings data.",
+     "baseline": "Measure first",
+     "target": "Above 60% per lens"
+    },
+    {
+     "name": "Duplicate finding rate",
+     "what_it_tells": "Whether lenses are orthogonal.",
+     "how_measured": "Findings merged as duplicates divided by raw findings.",
+     "baseline": "Measure first",
+     "target": "Under 15%"
+    },
+    {
+     "name": "Review wait time",
+     "what_it_tells": "Whether review is still the bottleneck.",
+     "how_measured": "Hours from PR open to first useful review, from the repo host.",
+     "baseline": "Measure first",
+     "target": "Under 30 minutes for the automated pass"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Uber Engineering: Running a software factory efficiently at Uber scale",
+     "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    },
+    {
+     "title": "Anthropic: How Anthropic teams use Claude Code",
+     "ref": "https://claude.com/resources/articles/how-anthropic-teams-use-claude-code"
+    },
+    {
+     "title": "Stripe Dev Blog: Minions, one-shot end-to-end coding agents",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+    }
+   ],
+   "prerequisites": [
+    "context.external-store"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "why": "Cloudflare coordinates up to seven specialist reviewers and Intercom splits review into intent, safety, logic and anti-pattern sub-agents, so lens-style review works at scale. OpenAI and Augment both stress precision over recall because noisy reviewers get bypassed. Building five lenses from your own standards gives rules your team trusts; prune a lens that adds noise.",
+   "who_does_it": [
+    {
+     "who": "Cloudflare",
+     "what": "Up to 7 specialist reviewers under a coordinator; 131k review runs, 48k MRs, 0.6% manual override.",
+     "url": "https://blog.cloudflare.com/ai-code-review/"
+    },
+    {
+     "who": "Intercom",
+     "what": "Review agent decomposes into intent, safety, logic and anti-pattern sub-agents; breaking-change downtime down 35% while deploys doubled.",
+     "url": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe"
+    },
+    {
+     "who": "DoorDash",
+     "what": "Lead scout plus deep reviewers with a precision-over-recall posture.",
+     "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+    },
+    {
+     "who": "OpenAI",
+     "what": "Dedicated code reviewer tuned for high signal; every PR reviewed.",
+     "url": "https://openai.com/safety-alignment/scaling-code-verification/"
+    }
+   ],
+   "combines": [
+    [
+     "Five own lenses from your standards",
+     "One precision-tuned reviewer",
+     "Each lens runs with the precision funnel: verify, dedupe, comment cap."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Generic review packs",
+     "Five own lenses from your standards",
+     "Off-the-shelf packs and your own lenses compete for the same review slot."
+    ]
+   ]
+  },
+  {
+   "id": "review.cross-family-review",
+   "component": "review",
+   "name": "Cross-family review run",
+   "summary": "The diff is reviewed by the lens library on a different model family.",
+   "explanation": "When a model reviews code it wrote itself, or code from its own family, it is too kind. This is **self-preference**: models rate their own style higher and share the same blind spots. A reviewer from a different model family breaks that link.\n\nSo the lens library runs on a different family than the builder. If one vendor's model wrote the code, a reviewer from another vendor reads it. One preprint found a cross-model reviewer overlapped only 41% with a same-model reviewer, and that one of each caught 56.7% of planted errors against 42.7% for two same-model passes. It is a single-author result, so read it as directional.\n\nRules that keep it useful. The reviewer is read-only and advisory: it reports, it does not rewrite. It starts fresh, never inside the author's session. Findings carry a line number. A cheap judge pass drops nitpicks. Cross-family cost is real, and a uniform second pass found nothing on 12 of 20 turns in one pilot, so spend it at decision points.\n\nGive the reviewer architecture decisions (ADRs) as context, and record the builder and reviewer families in each run record. A family gate in code can enforce the difference.",
+   "diagram": {
+    "title": "Reviewer from another family",
+    "nodes": [
+     {
+      "id": "b",
+      "label": "Builder (family A)",
+      "kind": "actor"
+     },
+     {
+      "id": "d",
+      "label": "Diff",
+      "kind": "artifact"
+     },
+     {
+      "id": "adr",
+      "label": "ADRs and REVIEW.md",
+      "kind": "store"
+     },
+     {
+      "id": "fg",
+      "label": "Family gate",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "Reviewer (family B), read-only",
+      "kind": "actor"
+     },
+     {
+      "id": "j",
+      "label": "Judge pass drops nits",
+      "kind": "step"
+     },
+     {
+      "id": "f",
+      "label": "Findings JSON",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "b",
+      "d"
+     ],
+     [
+      "d",
+      "fg"
+     ],
+     [
+      "fg",
+      "r",
+      "different family"
+     ],
+     [
+      "adr",
+      "r"
+     ],
+     [
+      "r",
+      "j"
+     ],
+     [
+      "j",
+      "f"
+     ],
+     [
+      "f",
+      "b",
+      "triage each"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Cross-harness review script",
+     "what": "Run the diff through an engine from the other model family with the lens library, JSON output and a REDESIGN exit code for broken contracts.",
+     "pros": [
+      "Easy to require for non-trivial diffs",
+      "Independent family"
+     ],
+     "cons": [
+      "Guidance quality unmeasured",
+      "Extra cost per diff"
+     ],
+     "fits_when": "Any non-trivial diff.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "How we learned to trust our AI code reviewer at DoorDash (DashBench)",
+       "url_or_ref": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "LLM Evaluators Recognize and Favor Their Own Generations (arXiv 2404.13076, snippet)",
+       "url_or_ref": "https://arxiv.org/abs/2404.13076",
+       "type": "paper"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Preregistered replay: cross-family review failed at 3 of 4 checkpoints against a fresh same-model session.",
+       "source": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/"
+      }
+     ]
+    },
+    {
+     "name": "Same family, fresh session",
+     "what": "A new session of the same model reviews the diff.",
+     "pros": [
+      "Cheap",
+      "Better than reviewing in the author's session"
+     ],
+     "cons": [
+      "Shared blind spots remain"
+     ],
+     "fits_when": "Small, low-risk changes.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+       "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+       "type": "paper"
+      },
+      {
+       "title": "Who Verifies the Builder? Toward independent assurance for agent-produced software (arXiv 2610.28667)",
+       "url_or_ref": "https://arxiv.org/html/2610.28667",
+       "type": "paper"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Always two reviewers",
+     "what": "Every diff gets a cross-family pass plus a same-family pass.",
+     "pros": [
+      "Most coverage"
+     ],
+     "cons": [
+      "Costly",
+      "A second model can invent problems"
+     ],
+     "fits_when": "High-risk changes only.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+       "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+       "type": "paper"
+      },
+      {
+       "title": "Orchestrating AI code review at scale (Cloudflare)",
+       "url_or_ref": "https://blog.cloudflare.com/ai-code-review/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Review capacity is the bottleneck; extra passes spend it.",
+       "source": "https://insights.longshortlabs.com/articles/ai-code-review-bottleneck"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**The strongest piece of this component.** Make a cross-harness review script required for every non-trivial diff and keep it advisory. Add measurement: score each review in your eval results log so the review guidance is shown to help or dropped. Triage each finding against evidence before applying it. Why: the evidence for family diversity is mixed, so keep it advisory and score each review in the log.",
+   "example": "A builder on one model family changes a nightly job. The review script sends the diff, the plan and the matching ADR to a reviewer from another family in a clean run. It returns three findings as JSON: one `HIGH` (the job retries a write that is not idempotent), one `MEDIUM` and one `LOW`. The judge pass drops the `LOW` nit. The author checks the `HIGH` against the code, confirms it, fixes it and marks the outcome `fixed` in the findings log. The run record notes the builder family and the reviewer family.",
+   "pitfalls": [
+    "A weaker model reviewing and rewriting a stronger one, which broke 13 things while fixing 3 in one study.",
+    "Reviewing inside the author's session.",
+    "Applying every finding without checking it; a second model can inflate complexity.",
+    "Spending cross-family review on every tiny step.",
+    "Trusting the numbers too much: no large independent benchmark across the major model families exists yet."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A second CLI agent from another vendor, run read-only on the diff before merge; paste the findings back."
+    },
+    {
+     "scope": "Small team",
+     "note": "Reviewer step in CI or the factory script, family gate in code, findings stored as data, cost cap per run."
+    },
+    {
+     "scope": "Org",
+     "note": "Approved list of reviewer families, key management and data-handling review per vendor, routing by risk tier, evaluation of reviewers on your own history."
+    }
+   ],
+   "phase": "Review, merge and ship",
+   "current_state": "Capture what exists: which model family writes code and which reviews it today, if any. List the vendor accounts and data policies you already have. Look at a sample of 20 merged changes and mark bugs that a different family might have caught. Note whether review ever runs in the writer's session.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Unique findings from the second family",
+     "what_it_tells": "What cross-family review adds over a same-family pass.",
+     "how_measured": "On a sample, findings only the other family raised divided by all accepted findings.",
+     "baseline": "Measure on 30 PRs",
+     "target": "Enough to justify the cost"
+    },
+    {
+     "name": "First-pass acceptance and pushback rate",
+     "what_it_tells": "Reviewer precision and how often authors disagree.",
+     "how_measured": "Findings accepted on first assessment, and findings rebutted with evidence, from findings data.",
+     "baseline": "Measure first",
+     "target": "Most findings accepted; some healthy pushback"
+    },
+    {
+     "name": "Review cost per PR",
+     "what_it_tells": "Whether the pass is affordable.",
+     "how_measured": "Tokens and money per review from run logs.",
+     "baseline": "Measure first",
+     "target": "Within a set cap"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic: How Anthropic teams use Claude Code",
+     "ref": "https://claude.com/resources/articles/how-anthropic-teams-use-claude-code"
+    },
+    {
+     "title": "Stripe Dev Blog: Minions, one-shot end-to-end coding agents (part 2)",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "title": "Dan Shapiro: The five levels from spicy autocomplete to the software factory",
+     "ref": "https://www.danshapiro.com/blog/2026/01/the-five-levels-from-spicy-autocomplete-to-the-software-factory/"
+    },
+    {
+     "title": "Uber, efficient software factory",
+     "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    }
+   ],
+   "prerequisites": [
+    "review.lens-library",
+    "topology.cross-family-reviewer"
+   ],
+   "depends_on": [
+    "context.repo-docs-and-adrs"
+   ],
+   "deep_dive": null,
+   "why": "A practitioner found same-family review inflated and self-preference is documented, but a preregistered replay study found a fresh same-model session matched the other family. A second look found missed bugs in over half of 30 features from either family. So consider a cross-harness review, keep it advisory, and measure whether it beats a fresh same-family pass.",
+   "who_does_it": [
+    {
+     "who": "OpenAI",
+     "what": "Every PR reviewed automatically; engineers also run /review in Codex before pushing.",
+     "url": "https://openai.com/safety-alignment/scaling-code-verification/"
+    },
+    {
+     "who": "DoorDash",
+     "what": "DashBench replays historical PRs to compare reviewer model mixes.",
+     "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+    },
+    {
+     "who": "Cursor Bugbot",
+     "what": "Resolution rate about 78% across 50k PRs measured against peers.",
+     "url": "https://cursor.com/blog/bugbot-learning"
+    },
+    {
+     "who": "Cloudflare",
+     "what": "Specialist reviewers plus a judge pass; average cost $1.19 per review.",
+     "url": "https://blog.cloudflare.com/ai-code-review/"
+    }
+   ],
+   "combines": [
+    [
+     "Cross-harness review script",
+     "Same family, fresh session",
+     "A cheap same-family pass before the cross-family one."
+    ]
+   ],
+   "compares": [
+    "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+    "https://arxiv.org/html/2610.28667"
+   ]
+  },
+  {
+   "id": "review.plan-conformance",
+   "component": "review",
+   "name": "Plan conformance check",
+   "summary": "Review checks the diff matches the approved plan and nothing more.",
+   "explanation": "A diff can be correct and still be wrong, because it is not what you agreed to build. Scope creep is the silent decision: an extra library, a refactor nobody asked for, a new endpoint. It is found weeks later. Plan conformance catches it at review.\n\nThe check is plain. The approved plan says which files and behaviors are in scope. The review compares the diff to it. Anything unplanned is flagged, and anything planned but missing is flagged too. Out-of-scope findings go to a backlog, not into the diff.\n\nStart with files. A script lists the files the plan named and the files the diff changed and shows the difference. That is cheap and exact, but it only checks files, not behavior. The next step is steps: each plan step should have a matching commit. A further step is a behavioral check, where a lens reads the plan and the diff and asks whether each decision was implemented as agreed.\n\nPlans must be short, keyed to the architecture doc and checkable. A false premise is also a finding: if the plan assumed something the code does not have, report `premise not met`.\n\nA visual option also exists: draw the planned change and the actual change in the same format and compare them.",
+   "diagram": {
+    "title": "Plan on the left, diff on the right",
+    "nodes": [
+     {
+      "id": "p",
+      "label": "Approved plan (files, steps)",
+      "kind": "artifact"
+     },
+     {
+      "id": "d",
+      "label": "Diff",
+      "kind": "artifact"
+     },
+     {
+      "id": "c",
+      "label": "Conformance check",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Anything unplanned or missing?",
+      "kind": "gate"
+     },
+     {
+      "id": "bl",
+      "label": "Backlog for out-of-scope work",
+      "kind": "store"
+     },
+     {
+      "id": "ok",
+      "label": "Conforms",
+      "kind": "step"
+     },
+     {
+      "id": "h",
+      "label": "Human decides",
+      "kind": "actor"
+     }
+    ],
+    "edges": [
+     [
+      "p",
+      "c"
+     ],
+     [
+      "d",
+      "c"
+     ],
+     [
+      "c",
+      "g"
+     ],
+     [
+      "g",
+      "ok",
+      "no"
+     ],
+     [
+      "g",
+      "h",
+      "yes"
+     ],
+     [
+      "h",
+      "bl",
+      "defer"
+     ],
+     [
+      "h",
+      "d",
+      "amend plan or trim diff"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Files plus steps script",
+     "what": "Write a scope-check script that compares planned and changed files and checks that each plan step has a matching commit.",
+     "pros": [
+      "Deterministic",
+      "Cheap to build"
+     ],
+     "cons": [
+      "Still blind to behavior"
+     ],
+     "fits_when": "Every planned change.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Plan-Diff Review (Ingot docs, snippet)",
+       "url_or_ref": "https://www.ingotide.com/docs/plan-diff-review",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "scope-guard skill (rune-kit, snippet)",
+       "url_or_ref": "https://github.com/rune-kit/rune/blob/master/skills/scope-guard/SKILL.md",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Conformance lens",
+     "what": "A reviewer reads plan and diff and judges whether each agreed decision was implemented and nothing else.",
+     "pros": [
+      "Sees behavior and new libraries"
+     ],
+     "cons": [
+      "A model judgment, so weaker than a script"
+     ],
+     "fits_when": "Medium and high-risk changes, after the script passes.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code said 'Done.' It wasn't: a skill to catch plan implementation drift (dataStone)",
+       "url_or_ref": "https://datastone.ca/blog/claude-code-plan-implementation-drift-skill/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "AI is approving our pull requests (Intercom)",
+       "url_or_ref": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Before and after diagrams",
+     "what": "Render a planned and an actual change view with the same shape and compare them.",
+     "pros": [
+      "Easy for a human to read"
+     ],
+     "cons": [
+      "Needs a renderer"
+     ],
+     "fits_when": "A human reviewer wants a picture.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**Proposal.** Use a scope-check script as the file gate and add a step-to-commit check. For risky work add a conformance lens that also flags new dependencies. Route out-of-scope findings to the backlog automatically. Why: agents report done while silently skipping plan items, so a mechanical file and step check catches drift before a reviewer has to.",
+   "example": "The plan for a change in a search service names `backends/openalex.py` and `tests/test_openalex.py`. The diff touches those two files and also `backends/crossref.py` and `requirements.txt`. The scope-check script prints `unplanned: backends/crossref.py, requirements.txt`. The step check adds: plan step 3, `add retry`, has no commit. The reviewer sees both. The Crossref edit becomes a backlog ticket, the new requirement is rejected until the plan names it, and the author adds the missing retry commit.",
+   "pitfalls": [
+    "Checking files only and calling it behavior.",
+    "A plan so long no one can check it.",
+    "Treating scope creep as a finding in the diff instead of sending it to a backlog.",
+    "A plan whose premise is false in the code, passed anyway.",
+    "Reading the plan from the PR instead of the approved copy."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A plan file per ticket with a 'files expected' list; run a one-line `git diff --name-only` compare yourself."
+    },
+    {
+     "scope": "Small team",
+     "note": "A script in CI that compares plan paths and new dependencies with the PR, plus a conformance lens in the review set."
+    },
+    {
+     "scope": "Org",
+     "note": "Plan schema with decision ids; scope ledger; unplanned changes require approval from the plan owner; drift metrics per team."
+    }
+   ],
+   "phase": "Review, merge and ship",
+   "current_state": "Capture what exists: pick 10 recent merged changes and compare each to its ticket or plan by hand. Count extra files, new dependencies and decisions made in code. Note where the plan lives today and whether it lists files, decisions and checks.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Unplanned-change rate",
+     "what_it_tells": "How often the diff goes beyond the approved scope.",
+     "how_measured": "Changes with at least one unplanned file or dependency divided by all changes.",
+     "baseline": "Measure by hand on 10 PRs",
+     "target": "Under 10%, each with an approved plan update"
+    },
+    {
+     "name": "Plan deviation findings per PR",
+     "what_it_tells": "Whether decisions are being followed.",
+     "how_measured": "Conformance findings by type per merged PR, from findings data.",
+     "baseline": "Measure first",
+     "target": "Falling"
+    },
+    {
+     "name": "Silent decisions found later",
+     "what_it_tells": "Cost of missing conformance.",
+     "how_measured": "Post-merge fixes that trace to an unrecorded design choice, per month.",
+     "baseline": "Unknown",
+     "target": "Near zero"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Martin Fowler: Exploring generative AI, humans and agents",
+     "ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html"
+    },
+    {
+     "title": "Martin Fowler: Exploring generative AI, spec-driven development tools",
+     "ref": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+    }
+   ],
+   "prerequisites": [
+    "spec.ticket-spec-file"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "why": "A practitioner found Claude Code reported a plan complete while one change group was only declared, never wired, and every surface check passed. Intercom runs an intent check as one of its review sub-agents, and Spotify runs an LLM judge of the diff against the task. A mechanical file and step check is the cheapest guard; add a conformance lens for risky work.",
+   "who_does_it": [
+    {
+     "who": "Spotify",
+     "what": "LLM judge compares the diff to the task and vetoes about 25% of sessions.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "Intercom",
+     "what": "Intent sub-agent checks the PR does what was asked.",
+     "url": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe"
+    },
+    {
+     "who": "Anthropic Labs",
+     "what": "Separate evaluator agent grades the generator against agreed criteria.",
+     "url": "https://www.anthropic.com/research/harness-design-long-running-apps"
+    }
+   ],
+   "combines": [
+    [
+     "Files plus steps script",
+     "Conformance lens",
+     "Script first, lens for risky work."
+    ]
+   ]
+  },
+  {
+   "id": "review.findings-as-data",
+   "component": "review",
+   "name": "Review findings as data",
+   "summary": "Every review finding is saved as a structured record with severity and outcome.",
+   "explanation": "A review finding that lives only in a pull request comment is lost. A finding saved as a record can be counted, scored and learned from. So every finding becomes a structured row.\n\nA useful row holds: the id, the file and line, the severity, the category, the lens, the reviewer family, a summary, a failure scenario, and an **outcome** filled in later (fixed, skipped, no change needed, or reviewer wrong). Three severity tags are enough to start: Important, Nit and Pre-existing. The last matters, because a reviewer should not blame the author for old bugs.\n\nWhy bother? Because you can then measure the reviewer by what people do with its comments. Fix rate, wrong rate and noise rate tell you whether a lens earns its place. Run it on known-clean changes and count harmful reports. Compare against production signals: reverts and hot fixes after merge.\n\nKeep the output path on each row. Stamp rows with the tool version and a hash of the config, including the judge model and rubric, so you can tell whether a change in results came from the reviewer or from the code.\n\nThe simplest rule: every human intervention is a bug report on the process. Log it. Count clean merged changes, not open ones.",
+   "diagram": {
+    "title": "Every finding becomes a row",
+    "nodes": [
+     {
+      "id": "r",
+      "label": "Reviewer output (JSON)",
+      "kind": "artifact"
+     },
+     {
+      "id": "l",
+      "label": "Findings writer",
+      "kind": "step"
+     },
+     {
+      "id": "s",
+      "label": "findings.jsonl",
+      "kind": "store"
+     },
+     {
+      "id": "a",
+      "label": "Author triage",
+      "kind": "actor"
+     },
+     {
+      "id": "o",
+      "label": "Outcome back-filled",
+      "kind": "step"
+     },
+     {
+      "id": "rp",
+      "label": "Weekly report",
+      "kind": "artifact"
+     },
+     {
+      "id": "g",
+      "label": "Fix rate low?",
+      "kind": "gate"
+     },
+     {
+      "id": "t",
+      "label": "Tune or drop lens",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "r",
+      "l"
+     ],
+     [
+      "l",
+      "s"
+     ],
+     [
+      "s",
+      "a"
+     ],
+     [
+      "a",
+      "o"
+     ],
+     [
+      "o",
+      "s",
+      "update"
+     ],
+     [
+      "s",
+      "rp"
+     ],
+     [
+      "rp",
+      "g"
+     ],
+     [
+      "g",
+      "t",
+      "yes"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "JSONL ledger with outcomes",
+     "what": "Keep a JSONL findings log (for example `analytics/review-findings.jsonl`), add a required outcome field and report fix rate weekly.",
+     "pros": [
+      "Simple to query",
+      "Easy to start from existing review output"
+     ],
+     "cons": [
+      "Outcomes need back-filling",
+      "No UI"
+     ],
+     "fits_when": "A small team with many repos.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Bugbot now self-improves with learned rules (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/bugbot-learning",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Rolling out AI code-review agents across an enterprise: four gates and the eight-week numbers (Lamplit Labs)",
+       "url_or_ref": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/",
+       "type": "personal-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "A single acceptance or thumbs-up metric can look useful while hiding where the reviewer fails.",
+       "source": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+      }
+     ]
+    },
+    {
+     "name": "Findings in the issue tracker",
+     "what": "Each finding is a sub-issue in your issue tracker.",
+     "pros": [
+      "Visible next to the work"
+     ],
+     "cons": [
+      "Heavy for nits",
+      "Hard to analyse"
+     ],
+     "fits_when": "Only for findings a human must decide on.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Symphony: open-source spec for Codex orchestration (OpenAI)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Incident-replay eval",
+     "what": "Recreate old bugs and score reviewers on whether they find them.",
+     "pros": [
+      "Measures recall, not just noise"
+     ],
+     "cons": [
+      "Costly to build",
+      "Overfits if tuning and test sets mix"
+     ],
+     "fits_when": "Tuning a lens before trusting it.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+       "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+       "type": "paper"
+      },
+      {
+       "title": "How we learned to trust our AI code reviewer at DoorDash (DashBench)",
+       "url_or_ref": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "ReviewReplay: test AI code reviewers on the bugs you already shipped (snippet)",
+       "url_or_ref": "https://ggauravj05.github.io/reviewreplay/",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Keep a findings log, make outcome a required field and have a small script back-fill it from the commit that follows the finding. Report fix rate, wrong rate and noise per lens in a weekly report. Replay a few past incidents to check recall before changing a lens. Why: Cursor's Bugbot improved from 52% to about 78% resolution by treating acted-on findings as signal, and DoorDash warns acceptance alone hides failures.",
+   "example": "One row in the findings log reads: `id: crx-0412, repo: reporting-app, file: report/render.py, line: 88, severity: important, lens: data, family: codex, summary: query inside loop, scenario: 300 rows makes 300 queries, outcome: fixed, config_hash: a41f`. The weekly report groups rows by lens. It shows the data lens raised 14 findings and 9 were fixed, a fix rate of 64%, while the standards lens raised 20 and 3 were fixed. The standards lens is tuned down. Without the outcome field, none of that could be seen.",
+   "pitfalls": [
+    "Rows with no outcome, so quality cannot be scored.",
+    "Mixing tuning and test sets in replay evals, which overfits.",
+    "Counting findings raised as success instead of findings fixed.",
+    "Not stamping the config, so a change in results cannot be traced.",
+    "Using findings to blame the agent rather than to fix the factory."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A JSONL file per run; a short script to count by lens and outcome."
+    },
+    {
+     "scope": "Small team",
+     "note": "Findings loaded to a shared table; a weekly report; outcomes written by the triage step; false-positive list reviewed monthly."
+    },
+    {
+     "scope": "Org",
+     "note": "Central findings warehouse, schema registry, links to traces and incidents, access controls on code snippets."
+    }
+   ],
+   "phase": "Review, merge and ship",
+   "current_state": "Capture what exists: where do review findings live today (PR comments, chat, nowhere)? Take the last 20 pull requests and extract their findings into a spreadsheet with severity, category and outcome to see what you would learn. Note whether any run journal exists.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Findings with a recorded outcome",
+     "what_it_tells": "Whether the loop is closed.",
+     "how_measured": "Findings with outcome set divided by all findings.",
+     "baseline": "Near 0% at start",
+     "target": "95%"
+    },
+    {
+     "name": "Acceptance rate and false-positive rate by lens",
+     "what_it_tells": "Which lenses to tune or retire.",
+     "how_measured": "From the findings store, grouped by lens.",
+     "baseline": "Measure first",
+     "target": "Acceptance trending up, false positives down"
+    },
+    {
+     "name": "Recurring finding categories turned into rules",
+     "what_it_tells": "Whether data feeds improvement.",
+     "how_measured": "Number of rules or tests added from findings per month.",
+     "baseline": "0",
+     "target": "At least a few per month"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Spotify Engineering: Feedback loops for background coding agents (part 3)",
+     "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "title": "Uber Engineering: Running a software factory efficiently at Uber scale",
+     "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    }
+   ],
+   "prerequisites": [
+    "run_records.journal"
+   ],
+   "depends_on": [
+    "review.cross-family-review",
+    "review.plan-conformance"
+   ],
+   "deep_dive": "feedback",
+   "why": "Cursor measured Bugbot by whether a finding was resolved by merge and raised that from 52% to about 78%, and DoorDash replays historical PRs because acceptance rate alone hides misses. So keep outcome as a required field and add a replay check for recall. An issue-tracker entry per finding adds overhead most small teams do not need.",
+   "who_does_it": [
+    {
+     "who": "Cursor",
+     "what": "Resolution rate from 52% to about 78% using reactions, replies and human review as signals.",
+     "url": "https://cursor.com/blog/bugbot-learning"
+    },
+    {
+     "who": "DoorDash",
+     "what": "DashBench replays 105 historical cases to measure recall and precision.",
+     "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+    },
+    {
+     "who": "Lamplit Labs",
+     "what": "Weekly acceptance and escaped-defect numbers; acceptance 38% to 79%.",
+     "url": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/"
+    }
+   ],
+   "combines": [
+    [
+     "JSONL ledger with outcomes",
+     "Incident-replay eval",
+     "The ledger gives precision; replay gives recall."
+    ]
+   ]
+  },
+  {
+   "id": "review.team-review-book",
+   "component": "review",
+   "name": "Living team review book",
+   "summary": "Past PR comments and findings are compiled into a review book the lenses read.",
+   "explanation": "Reviewers forget, and they overreact to the last problem. After one memory leak, every review turns into memory leaks. A review book fixes this. It is a living document built from past review comments and findings, and the lenses read it.\n\nA team can mine each reviewer's old pull request comments into one book that everyone updates. A team with little comment history can use the findings log, the human corrections and the best-practice chapters in its knowledge base instead. The book lives in a shared knowledge store because it is cross-repo knowledge. Repo-specific rules stay in the repo, in `REVIEW.md`.\n\nTurning a miss into a rule needs a bar. A pattern qualifies only if it appears in at least two changes and can be recognised from a diff. A few agents try to disprove it, and a human approves it. Read rules from the base branch, never from the change under review.\n\nPrune on a schedule. Rules, tests and notes only grow unless you cut them. Remove any rule whose lens stopped catching anything.\n\nThe book is not a skill. It is a living document that no outside tool can write for you.",
+   "diagram": {
+    "title": "Findings feed the book, the book feeds the lenses",
+    "nodes": [
+     {
+      "id": "f",
+      "label": "Findings log and corrections",
+      "kind": "store"
+     },
+     {
+      "id": "m",
+      "label": "Monthly compile",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Two or more changes, visible in a diff?",
+      "kind": "gate"
+     },
+     {
+      "id": "v",
+      "label": "Try to disprove",
+      "kind": "step"
+     },
+     {
+      "id": "h",
+      "label": "Human approves",
+      "kind": "actor"
+     },
+     {
+      "id": "b",
+      "label": "Review book chapter in the knowledge store",
+      "kind": "artifact"
+     },
+     {
+      "id": "l",
+      "label": "Lenses read the book",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "f",
+      "m"
+     ],
+     [
+      "m",
+      "g"
+     ],
+     [
+      "g",
+      "v",
+      "yes"
+     ],
+     [
+      "v",
+      "h"
+     ],
+     [
+      "h",
+      "b",
+      "approved"
+     ],
+     [
+      "b",
+      "l"
+     ],
+     [
+      "l",
+      "f",
+      "new findings"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Monthly review chapter from findings",
+     "what": "Compile the findings log into a chapter of your engineering-practice book each month, with a rule bar and human approval.",
+     "pros": [
+      "Cross-repo, one place",
+      "Human-approved rules"
+     ],
+     "cons": [
+      "Manual approval step",
+      "Needs pruning"
+     ],
+     "fits_when": "A team with a growing findings log.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The self-learning code review: teaching AI to learn from human feedback (Elementor, snippet)",
+       "url_or_ref": "https://medium.com/elementor-engineers/the-self-learning-code-review-teaching-ai-cursor-to-learn-from-human-feedback-454df64c98cc",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Curated shared instructions for software teams (Thoughtworks Technology Radar, snippet)",
+       "url_or_ref": "https://thoughtworks.com/en-us/radar/techniques/curated-shared-instructions-for-software-teams",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Bugbot now self-improves with learned rules (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/bugbot-learning",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Rules straight to REVIEW.md",
+     "what": "A script writes repo rules from findings directly into each repo's REVIEW.md.",
+     "pros": [
+      "Automatic",
+      "Rules sit beside the code"
+     ],
+     "cons": [
+      "Repo-only; misses cross-repo lessons",
+      "Rules pile up"
+     ],
+     "fits_when": "Rules that apply to one repo.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "The harness flywheel: how reviews become rules (snippet)",
+       "url_or_ref": "https://dev.to/tacoda/the-harness-flywheel-how-reviews-become-rules-ca0",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Don't repeat mistakes: teach AI to remember every code review (snippet)",
+       "url_or_ref": "https://nmn.gl/blog/ai-review-rules",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Bugbot now self-improves with learned rules (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/bugbot-learning",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Mine PR comments",
+     "what": "Collect reviewers' past PR comments into one document.",
+     "pros": [
+      "Strong for teams with many human reviewers"
+     ],
+     "cons": [
+      "Weak when few human PR comments exist"
+     ],
+     "fits_when": "A team with a comment history.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "We turned 2.5 years of PR comments into an AI code reviewer (Stationwise)",
+       "url_or_ref": "https://eng.stationwise.com/we-turned-2-5-years-of-pr-comments-into-an-ai-code-reviewer-7f2a0fc10b6a",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "We accidentally built an AI code reviewer that thinks like us (HoneyBook, snippet)",
+       "url_or_ref": "https://honeybook.engineering/we-accidentally-built-an-ai-code-reviewer-that-thinks-like-us-411f7c083629",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Repo rules stay in each repo, produced by a rules-from-findings script. Cross-repo lessons are compiled monthly into an engineering-practice chapter by the two-change bar, disproved by subagents and approved by a human owner. Prune the chapter on the same schedule. Why: Cursor promotes and disables rules by signal, and teams that mined PR history got useful reviewers; a human-approved monthly chapter keeps cross-repo lessons from drifting.",
+   "example": "In October the findings log shows four findings about unbounded queries, across three different repos. The monthly compile sees the pattern in more than two changes and recognisable from a diff, so it drafts a rule: `When a loop issues a query per item, Do batch the query, Values latency, Don't add an index to hide it`. Three subagents try to find a counterexample and fail. The team lead approves it in a pull request. From November, the data lens reads the new chapter page and flags the pattern in every repo, instead of rediscovering it each time.",
+   "pitfalls": [
+    "Letting a single incident become a rule, causing recency bias.",
+    "A book that only grows; prune on a schedule.",
+    "Reading rules from the change under review.",
+    "Putting repo-specific rules in the cross-repo book, or the reverse.",
+    "Calling a skill the book; it is a living document."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A single `REVIEW.md` that you extend after each caught mistake; no mining job."
+    },
+    {
+     "scope": "Small team",
+     "note": "Per-person mining into one shared book, a monthly curator, rules reviewed in a pull request, chapters per lens."
+    },
+    {
+     "scope": "Org",
+     "note": "Per-domain books with owners, automated rule proposals from findings data, expiry dates on rules, and measured effect on defect classes."
+    }
+   ],
+   "phase": "Review, merge and ship",
+   "current_state": "Capture what exists: where do people write down review conventions (wiki, README, chat, nowhere)? Export the last 100 review comments and tag recurring points. Note rules that only one person remembers. Record whether any lens or bot reads written rules.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Repeat-finding rate",
+     "what_it_tells": "Whether the factory still repeats the same mistakes.",
+     "how_measured": "Findings in a category that was already in the book, divided by findings in that category.",
+     "baseline": "Measure first",
+     "target": "Falling after a rule is added"
+    },
+    {
+     "name": "Rules approved and rules retired",
+     "what_it_tells": "Whether the book is alive and pruned.",
+     "how_measured": "Counts per month from the book's change log.",
+     "baseline": "0",
+     "target": "Steady adds and retires"
+    },
+    {
+     "name": "Share of lens findings citing a book rule",
+     "what_it_tells": "Whether lenses use the book.",
+     "how_measured": "Findings that include a rule id divided by all lens findings.",
+     "baseline": "0%",
+     "target": "Over 50% for convention-heavy lenses"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Spotify Engineering: Feedback loops for background coding agents (part 3)",
+     "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "title": "Anthropic: How Anthropic teams use Claude Code",
+     "ref": "https://claude.com/resources/articles/how-anthropic-teams-use-claude-code"
+    }
+   ],
+   "prerequisites": [
+    "review.lens-library",
+    "review.findings-as-data"
+   ],
+   "depends_on": [
+    "context.external-store"
+   ],
+   "deep_dive": "feedback",
+   "why": "Cursor's learned rules are promoted when signal accumulates and disabled on negative signal, and Stationwise built a reviewer from 2.5 years of PR comments. Both show review history can become rules. A monthly human-approved chapter is slower than auto-rules but keeps cross-repo lessons curated, which suits cross-repo lessons; direct REVIEW.md rules suit single repos.",
+   "who_does_it": [
+    {
+     "who": "Cursor",
+     "what": "110,000 repos enabled learned rules, producing over 44,000 rules.",
+     "url": "https://cursor.com/blog/bugbot-learning"
+    },
+    {
+     "who": "Stationwise",
+     "what": "Mined 2.5 years of PR comments into a review skill file.",
+     "url": "https://eng.stationwise.com/we-turned-2-5-years-of-pr-comments-into-an-ai-code-reviewer-7f2a0fc10b6a"
+    },
+    {
+     "who": "HoneyBook",
+     "what": "Built a reviewer that mirrors the team's own review habits.",
+     "url": "https://honeybook.engineering/we-accidentally-built-an-ai-code-reviewer-that-thinks-like-us-411f7c083629"
+    }
+   ],
+   "combines": [
+    [
+     "Rules straight to REVIEW.md",
+     "Monthly review chapter from findings",
+     "Repo rules go to REVIEW.md; cross-repo lessons go to the chapter."
+    ]
+   ],
+   "compares": [
+    "https://cursor.com/blog/bugbot-learning"
+   ]
+  }
+ ]
+}

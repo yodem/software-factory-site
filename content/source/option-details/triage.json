@@ -1,0 +1,193 @@
+{
+  "triage.size-classifier": {
+    "Enum classifier plus path floor (recommended)": {
+      "do_it": [
+        "Define three sizes in one declarative file: lite, build, heavy, each with a model tier, caps and reviewers.",
+        "Have a Haiku-class call return one size code from a fixed enum; the worker never re-classifies.",
+        "Write path rules in code (configuration, migrations, credentials, infra) that set a risk floor.",
+        "Let the floor only rise, never fall, and record the final profile in the ticket's plan file.",
+        "Classify by the write capability the item needs, not by its topic.",
+        "Add the five questions to the size rules: spec-ability, verifiability, blast radius, permissions and reversibility (Golds). A ticket that fails the first two stays out of the factory."
+      ],
+      "pitfalls": [
+        "Free-text classification that downstream code has to parse.",
+        "A path list that nobody updates when the repo layout changes."
+      ],
+      "example": {
+        "who": "Factory.ai (adjacent)",
+        "what": "Factory separates what the agent does (spec mode, mission mode) from an autonomy level of Off, Low, Med or High, with an organization-level cap that users cannot exceed. Adjacent: the cap is a floor-style rule enforced outside the model.",
+        "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+      },
+      "sources": [
+        {
+          "title": "Specification mode and autonomy (Factory docs)",
+          "url_or_ref": "https://docs.factory.com/autonomy-and-safety/specification-mode",
+          "type": "vendor-docs"
+        },
+        {
+          "title": "Building a Software Factory (Joe Paravisini)",
+          "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+          "type": "personal-blog"
+        },
+        {
+          "title": "How to build a no-slop software factory (Adam Golds)",
+          "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+          "type": "personal-blog"
+        }
+      ]
+    },
+    "Rules only": {
+      "do_it": [
+        "Write a script that maps diff size and file globs to a profile.",
+        "Add a one-line reason to the output so a human can see why.",
+        "Test it on the last 20 merged PRs and fix mismatches.",
+        "Keep an override that can only raise the profile."
+      ],
+      "pitfalls": [
+        "Uniform rules misread a small change to a sensitive file.",
+        "Globs drift as the repo changes."
+      ],
+      "example": {
+        "who": "Stripe Minions (adjacent)",
+        "what": "Stripe's blueprints are code-defined state machines mixing deterministic nodes (lint, push) with agent nodes (implement, fix CI). Adjacent: it shows deterministic routing of work in code, not a size classifier specifically.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      },
+      "sources": [
+        {
+          "title": "Minions: Stripe's one-shot end-to-end coding agents, part 2",
+          "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "Harness engineering (OpenAI)",
+          "url_or_ref": "https://openai.com/index/harness-engineering/",
+          "type": "company-eng-blog"
+        }
+      ]
+    },
+    "Dynamic in-session adaptation": {
+      "do_it": [
+        "Give the planner permission to choose depth as it learns more about the task.",
+        "Require a visible 'depth chosen and why' line in the plan.",
+        "Keep strong verification (tests, review) on regardless of depth.",
+        "Review a sample of past choices monthly to see whether depth was misjudged."
+      ],
+      "pitfalls": [
+        "No record of the choice, so no way to measure misrouting.",
+        "Depth under-chosen on sensitive changes with nothing to stop it."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Building effective agents (Anthropic)",
+          "url_or_ref": "https://www.anthropic.com/engineering/building-effective-agents",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "How we built our multi-agent research system (Anthropic)",
+          "url_or_ref": "https://www.anthropic.com/engineering/multi-agent-research-system",
+          "type": "company-eng-blog"
+        }
+      ]
+    }
+  },
+  "triage.scheduled-triage-loop": {
+    "Daily propose-only loop (recommended)": {
+      "do_it": [
+        "Write a scheduled job that lists in-progress tickets and open PRs older than N days.",
+        "Have it post a short 'decide these three' list in the team channel, never changing anything in the tracker.",
+        "Add an approved-loops entry: trigger, model, iteration cap, budget, wall-clock limit, exit condition.",
+        "Make caps live in the script, with a boolean stop condition.",
+        "Answer in one line and feed answers into the next pass."
+      ],
+      "pitfalls": [
+        "A loop that edits priorities silently.",
+        "No cap, so a bad prompt loops all night."
+      ],
+      "example": {
+        "who": "Joe Paravisini (adjacent)",
+        "what": "His factory has an explicit triage stage after signal intake and keeps only three human touchpoints, so the person sees decisions rather than raw items. Adjacent: it is a continuous stage, not a daily per-team list.",
+        "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+      },
+      "sources": [
+        {
+          "title": "Building a Software Factory (Joe Paravisini)",
+          "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+          "type": "personal-blog"
+        },
+        {
+          "title": "Continuous AI (GitHub Next)",
+          "url_or_ref": "https://githubnext.com/projects/continuous-ai/",
+          "type": "company-eng-blog"
+        }
+      ]
+    },
+    "Hourly team loop": {
+      "do_it": [
+        "Pick one agent identity with read access to tickets and PRs.",
+        "Run the loop hourly: mark done or in-review items, surface priorities, check nothing was missed, fill the next cycle.",
+        "Set a hard iteration cap and a budget in the orchestrator.",
+        "Decide in writing whether it may change priorities or only propose.",
+        "Run a second loop for security fixes if needed."
+      ],
+      "pitfalls": [
+        "Fine for a team shipping many PRs; waste for one person.",
+        "Priority changes with no human check."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Claude Code GitHub Actions (Anthropic docs)",
+          "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+          "type": "vendor-docs"
+        }
+      ]
+    },
+    "Weekly review only": {
+      "do_it": [
+        "Keep the weekly review as the single review point.",
+        "Add a stuck-flag line per project (no commit in N days).",
+        "Answer accept, trial or reject for each item and note the reason.",
+        "Revisit if open items grow past what one weekly review can clear."
+      ],
+      "pitfalls": [
+        "Decisions wait up to a week.",
+        "Backlog state drifts from git between reviews."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Loops, graphs and harnesses: quality out of a software factory (Ivo Kund)",
+          "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+          "type": "personal-blog"
+        }
+      ]
+    },
+    "Prototype-first (YOLO)": {
+      "do_it": [
+        "Choose product questions where seeing it beats reading about it.",
+        "Let the agent answer all open questions with its defaults and build a throwaway.",
+        "Bound it to a throwaway branch with no merge and no production credentials.",
+        "Play with it yourself, then decide whether to open a real ticket.",
+        "Delete the branch afterwards."
+      ],
+      "pitfalls": [
+        "A prototype quietly becomes the product.",
+        "Auto-answered questions hide choices you should have made."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Prototypes Before PRFAQs (Clare Liguori, Amazon)",
+          "url_or_ref": "https://thekernel.news/articles/prototypes-before-prfaqs/",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "How Claude Code is built (Pragmatic Engineer)",
+          "url_or_ref": "https://newsletter.pragmaticengineer.com/p/how-claude-code-is-built",
+          "type": "personal-blog"
+        }
+      ]
+    }
+  }
+}

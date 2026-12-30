@@ -1,0 +1,987 @@
+{
+ "leaves": [
+  {
+   "id": "topology.model-router",
+   "component": "topology",
+   "name": "Model router",
+   "summary": "Each task goes to the smallest model that does the job, set by size and type.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "triage.size-classifier"
+   ],
+   "depends_on": [],
+   "current_state": "List every place a model is chosen today: editor defaults, CI jobs, scripts, agent definitions. For each, note who chose it, why, and what it costs per task. Pull a month of provider invoices or usage exports and group by task type. Anything chosen by habit rather than data is a candidate to route.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Cost per accepted change",
+     "what_it_tells": "Whether routing lowers spend without lowering quality",
+     "how_measured": "Provider spend tagged by task id divided by merged changes, per tier, weekly",
+     "baseline": "Unknown until tagging exists",
+     "target": "Down 30 percent from the one-model baseline, with pass rate unchanged"
+    },
+    {
+     "name": "Escalation rate",
+     "what_it_tells": "How often a cheap tier was the wrong choice",
+     "how_measured": "Tasks that failed checks on the first tier and moved up, divided by tasks routed to that tier",
+     "baseline": "Not measured",
+     "target": "Under 15 percent per tier"
+    }
+   ],
+   "explanation": "A **model router** decides which model does each task. The goal is simple: use the smallest, cheapest model that still does the job well, and save the strong model for work that needs judgment.\n\nStart with the basics. A factory run has many different tasks. Some are mechanical, such as classifying a ticket, formatting, or running a QA pass. Some are standard, such as writing code across a few files. Some need real judgment, such as planning, adversarial review, or deciding what to do when two answers conflict. A strong model costs several times more per token than a small one, so sending everything to the strongest model wastes money, and sending everything to the smallest one under-checks the hard parts.\n\nThe common pattern is **tiering by role**: a strong model plans and reviews, a mid model implements, a small model handles high-volume mechanical work. A second input is **task size and risk**: a one-line fix gets a light workflow, a multi-file change gets the heavy one. Advanced teams add a third: re-test the routing on every model release, because a cheaper tier can overtake the flagship on your own workload.\n\nThe hard rule is that routing lives in **code**, not in a prompt. If an agent's judgment can change the choice, it is a request, not a gate. Put the model table, caps and fallbacks in a config file that a script reads.\n\nVendor numbers on routing savings are directional, and the evidence conflicts: one 2024 benchmark and a 2026 re-test disagree on whether a heavy planner plus cheap implementer saves money. Measure on your own jobs.",
+   "diagram": {
+    "title": "Task goes to the cheapest model that passes",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "Task + size class",
+      "kind": "artifact"
+     },
+     {
+      "id": "r",
+      "label": "Router (config + script)",
+      "kind": "gate"
+     },
+     {
+      "id": "h",
+      "label": "Small model: classify, QA, format",
+      "kind": "step"
+     },
+     {
+      "id": "m",
+      "label": "Mid model: implement",
+      "kind": "step"
+     },
+     {
+      "id": "s",
+      "label": "Strong model: plan, review, hard calls",
+      "kind": "step"
+     },
+     {
+      "id": "c",
+      "label": "Routing table (config file)",
+      "kind": "store"
+     },
+     {
+      "id": "e",
+      "label": "Eval results log",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "r"
+     ],
+     [
+      "c",
+      "r",
+      "reads"
+     ],
+     [
+      "r",
+      "h",
+      "mechanical"
+     ],
+     [
+      "r",
+      "m",
+      "standard"
+     ],
+     [
+      "r",
+      "s",
+      "judgment"
+     ],
+     [
+      "h",
+      "e",
+      "outcome"
+     ],
+     [
+      "m",
+      "e",
+      "outcome"
+     ],
+     [
+      "s",
+      "e",
+      "outcome"
+     ],
+     [
+      "e",
+      "c",
+      "tune"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Static role tiers",
+     "what": "A fixed table: strong for plan and review, mid for build, small for QA and classification.",
+     "pros": [
+      "Simple to read and audit",
+      "Cheap to run",
+      "Easy to keep in one config file"
+     ],
+     "cons": [
+      "Does not adapt to a hard or easy task",
+      "Goes stale after a model release"
+     ],
+     "fits_when": "A small team or setup where task types are stable and you want predictability.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Factory: specification mode and autonomy",
+       "url_or_ref": "https://docs.factory.com/autonomy-and-safety/specification-mode",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Agent swarms and the new model economics (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/agent-swarm-model-economics",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Cursor found every model mix gave similar quality, so a fixed table may over-specify roles when cost is the only goal.",
+       "source": "https://cursor.com/blog/agent-swarm-model-economics"
+      }
+     ]
+    },
+    {
+     "name": "Size and risk classifier first",
+     "what": "A cheap classifier estimates files touched and blast radius, then picks the workflow and model.",
+     "pros": [
+      "Light tasks stay cheap",
+      "Heavy tasks get deeper checks"
+     ],
+     "cons": [
+      "Misrouting cascades if the classifier is wrong",
+      "Needs inputs that are visible at intake"
+     ],
+     "fits_when": "Many small tasks mixed with a few large ones.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Orchestrating AI code review at scale (Cloudflare)",
+       "url_or_ref": "https://blog.cloudflare.com/ai-code-review/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Empirical per-step routing",
+     "what": "For each step, pick the cheapest model that passes your own eval; escalate on failure or low confidence.",
+     "pros": [
+      "Evidence based",
+      "Catches model upgrades that change the ranking"
+     ],
+     "cons": [
+      "Needs an eval per step",
+      "More setup work"
+     ],
+     "fits_when": "You already have golden cases and a log of outcomes.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Running a Software Factory Efficiently at Uber Scale",
+       "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Iterate the prompt before you upgrade the model (Claude Academy, Introduction to evals)",
+       "url_or_ref": "https://academy.claude.com/courses/introduction-to-evals/iterate-the-prompt-before-you-upgrade-the-model",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "How we learned to trust our AI code reviewer at DoorDash (DashBench)",
+       "url_or_ref": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Needs a golden-case set and outcome log first; without them the per-step choice is a guess.",
+       "source": "https://academy.claude.com/courses/introduction-to-evals/iterate-the-prompt-before-you-upgrade-the-model"
+      }
+     ]
+    },
+    {
+     "name": "One model everywhere",
+     "what": "Use one strong model for all steps.",
+     "pros": [
+      "Nothing to maintain",
+      "No routing errors"
+     ],
+     "cons": [
+      "Highest cost",
+      "No size-matched depth"
+     ],
+     "fits_when": "A throwaway prototype or a very short project.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Warp: SWE-bench Verified",
+       "url_or_ref": "https://www.warp.dev/blog/swe-bench-verified",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Building effective agents (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/research/building-effective-agents",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Cursor's mixes gave similar quality with very different cost, so one strong model everywhere overpays.",
+       "source": "https://cursor.com/blog/agent-swarm-model-economics"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Keep the static role table as the default, written in a routing config file that a launcher script reads; never hand-pick a model in a prompt. Add the size classifier from triage as the input that changes workflow depth. Then, as a proposal, log each routed run's outcome into your eval results log so the routing can be tuned from evidence instead of habit. Re-run your golden cases after every model release before changing a default. Why: a planner on a strong model with cheap workers gave similar quality at very different cost in Cursor's runs, and a fixed table is the cheapest form of that split for a small team.",
+   "example": "A bug-fix ticket arrives sized small. The router sends classification and the QA pass to a small model, the implementation to a mid model, and the final review to a model from another family. A schema migration arrives sized large and risky: a strong model plans, a mid model builds each lane, and the review step is promoted. After a new mid-tier model is released, the golden cases are re-run; if it clears the bar that the strong model cleared on the same job at lower cost, the default for that job moves down a tier. One reported run of this shape used about 5.3M tokens, mostly on the small model.",
+   "pitfalls": [
+    "Writing the model choice into the prompt as a request and calling it a gate.",
+    "Keeping a routing table that was tuned for last year's model.",
+    "Using a classifier for decisions whose inputs it cannot see, such as expected duration or whether a human is present.",
+    "Treating a vendor saving figure as proven without a run on your own jobs."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Pick two tiers only (strong for plan and review, mid for build). Write the table in a small config file and log the model used per task."
+    },
+    {
+     "scope": "small team",
+     "note": "Add a size label at intake and one escalation step. Keep a 20-task golden set and re-run it when a new model ships."
+    },
+    {
+     "scope": "org",
+     "note": "Run a model gateway so switching a route is a config change, give each team a cost budget, and review the cost-versus-pass-rate frontier monthly."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Uber Engineering: running a software factory efficiently (sub-agent defaults, model choice per workload)",
+     "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    },
+    {
+     "title": "Chen et al., FrugalGPT: using LLMs while reducing cost",
+     "ref": "https://arxiv.org/abs/2305.05176"
+    },
+    {
+     "title": "Ong et al., RouteLLM: learning to route LLMs with preference data",
+     "ref": "https://arxiv.org/abs/2406.18665"
+    },
+    {
+     "title": "Anthropic Claude Code docs: sub-agents with per-agent models",
+     "ref": "https://code.claude.com/docs/en/sub-agents"
+    },
+    {
+     "title": "Spotify: background coding agent, part 1 (vendor numbers, directional)",
+     "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+    }
+   ],
+   "why": "Cursor ran the same SQLite-from-docs task with one model everywhere and with a strong planner plus cheap workers, and found every mix gave similar quality at very different cost. That supports a role table. For a small team with stable task types, a static table in a config file is cheap to keep and easy to audit. Add a classifier once task sizes vary, and move to per-step routing only after you have golden cases to score against.",
+   "who_does_it": [
+    {
+     "who": "Cursor",
+     "what": "Planner agents on the strongest model and worker agents on faster, cheaper models in swarm runs; mixes gave similar quality at very different cost.",
+     "url": "https://cursor.com/blog/agent-swarm-model-economics"
+    },
+    {
+     "who": "Uber",
+     "what": "Cost per agent session down 52% from the June peak while agents author over 70% of PRs.",
+     "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    },
+    {
+     "who": "Factory",
+     "what": "Spec mode (read-only plan) and mission mode with separate autonomy levels, a fixed role split.",
+     "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+    },
+    {
+     "who": "DoorDash",
+     "what": "Measured scout and reviewer model mixes on replayed historical PRs before choosing the production pair.",
+     "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+    }
+   ],
+   "combines": [
+    [
+     "Static role tiers",
+     "Size and risk classifier first",
+     "The table sets the default per role; the classifier changes workflow depth for big or risky tasks."
+    ],
+    [
+     "Static role tiers",
+     "Empirical per-step routing",
+     "Start with the table, then change a row only when your own eval shows a cheaper model passes."
+    ]
+   ],
+   "conflicts": [
+    [
+     "One model everywhere",
+     "Static role tiers",
+     "Either one model does every role or the roles get different models."
+    ]
+   ]
+  },
+  {
+   "id": "topology.cross-family-reviewer",
+   "component": "topology",
+   "name": "Cross-family reviewer slot",
+   "summary": "The reviewer role is filled by a different model family from the builder.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "topology.model-router"
+   ],
+   "depends_on": [],
+   "current_state": "Find out who reviews agent-written code today and with which model. Sample 20 recent merged agent changes: was the reviewer the same family as the builder, did it see the builder's reasoning, and did any post-merge bug slip past it? Record vendors you already have accounts for, since that limits your choices.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Reviewer recall on escaped bugs",
+     "what_it_tells": "Whether the reviewer would have caught bugs found after merge",
+     "how_measured": "Replay the diffs of recent reverts through the reviewer; count findings that name the defect",
+     "baseline": "Not measured",
+     "target": "At least 60 percent of replayed reverts"
+    },
+    {
+     "name": "Re-flag rate",
+     "what_it_tells": "Whether review converges",
+     "how_measured": "Findings re-raised after a claimed fix divided by findings fixed",
+     "baseline": "Not measured",
+     "target": "Under 15 percent"
+    }
+   ],
+   "explanation": "The **cross-family reviewer slot** means the model that reviews a change comes from a different model family than the one that built it.\n\nThe reason is bias. A model reviewing code written by its own family tends to approve it, because the style and the mistakes look natural to it. This is called self-preference. A reviewer from another family has different blind spots, so it catches things the builder would let through.\n\nThink of it as a rule for assigning roles, not a tool. In your routing table, each role has a family. The builder is, say, Claude. The reviewer is then Codex or another vendor. The reviewer should get only the task spec and the diff, not the builder's reasoning, so it starts skeptical. It returns a verdict and a short reason.\n\nTwo cautions. First, a second reviewer on top of a well-tuned first one is often worse than tuning the first, so do not add reviewers by reflex. Second, a reviewer has to be graded: look at reverts, rejected findings and missed incidents, not only how many comments it writes.\n\nThe evidence is real but small. One measured pipeline saw 43% of review rounds end in a blocking verdict when Claude built and Codex reviewed, against 0% for same-family review, on a small sample. That is evidence for cross-vendor review, not proof of which vendor is best, and conflicting views exist on one tuned reviewer versus many narrow lenses.",
+   "diagram": {
+    "title": "Reviewer family differs from builder family",
+    "nodes": [
+     {
+      "id": "b",
+      "label": "Builder (family A)",
+      "kind": "actor"
+     },
+     {
+      "id": "d",
+      "label": "Diff + task spec",
+      "kind": "artifact"
+     },
+     {
+      "id": "g",
+      "label": "Family check in router",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "Reviewer (family B)",
+      "kind": "actor"
+     },
+     {
+      "id": "v",
+      "label": "Verdict + reason",
+      "kind": "artifact"
+     },
+     {
+      "id": "f",
+      "label": "Findings log",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "b",
+      "d",
+      "writes"
+     ],
+     [
+      "d",
+      "g"
+     ],
+     [
+      "g",
+      "r",
+      "only spec + diff"
+     ],
+     [
+      "r",
+      "v"
+     ],
+     [
+      "v",
+      "f",
+      "logs family"
+     ],
+     [
+      "v",
+      "b",
+      "fix round"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Different family reviewer",
+     "what": "The router forbids the builder's family in the reviewer role.",
+     "pros": [
+      "Removes self-preference",
+      "Different blind spots"
+     ],
+     "cons": [
+      "Extra vendor and login",
+      "Two sets of failure modes"
+     ],
+     "fits_when": "Any change that matters enough for a review.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "LLM Evaluators Recognize and Favor Their Own Generations (arXiv 2404.13076, snippet)",
+       "url_or_ref": "https://arxiv.org/abs/2404.13076",
+       "type": "paper"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Preregistered replay: the cross-family reviewer failed at 3 of 4 checkpoints and a fresh same-model session matched it.",
+       "source": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/"
+      },
+      {
+       "claim": "A verifier from another provider did not add detection beyond a fresh-context verifier.",
+       "source": "https://arxiv.org/html/2610.28667"
+      }
+     ]
+    },
+    {
+     "name": "Same family, fresh context",
+     "what": "A new session of the same model reviews with only spec and diff.",
+     "pros": [
+      "Cheap, one vendor"
+     ],
+     "cons": [
+      "Self-preference remains"
+     ],
+     "fits_when": "Low-risk changes or when no other family is available.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+       "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+       "type": "paper"
+      },
+      {
+       "title": "Who Verifies the Builder? Toward independent assurance for agent-produced software (arXiv 2610.28667)",
+       "url_or_ref": "https://arxiv.org/html/2610.28667",
+       "type": "paper"
+      },
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Several narrow lenses",
+     "what": "Separate reviewers for code, UI, security and data, plus a fixer.",
+     "pros": [
+      "Targeted depth"
+     ],
+     "cons": [
+      "More cost",
+      "Correlated failures not proven away"
+     ],
+     "fits_when": "Large multi-surface changes.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Orchestrating AI code review at scale (Cloudflare)",
+       "url_or_ref": "https://blog.cloudflare.com/ai-code-review/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "AI is approving our pull requests (Intercom)",
+       "url_or_ref": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Anant Jain: building the software factory",
+       "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "One precision-tuned reviewer",
+     "what": "One reviewer with a REVIEW.md, verification and a comment cap.",
+     "pros": [
+      "Less noise",
+      "Easier to grade"
+     ],
+     "cons": [
+      "Needs tuning rounds"
+     ],
+     "fits_when": "A stable codebase with a known rule set.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "A Practical Approach to Verifying Code at Scale (OpenAI): precision over recall",
+       "url_or_ref": "https://openai.com/safety-alignment/scaling-code-verification/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How we built a high-quality AI code review agent (Augment Code)",
+       "url_or_ref": "https://www.augmentcode.com/blog/how-we-built-high-quality-ai-code-review-agent",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Fill the reviewer role from a different family than the builder, set in the routing table, and keep it to one tuned reviewer per diff. Pass only the spec and the diff. Write the reviewer family into each finding so the choice can be graded later. Read reviewer rules from the base branch, never from the change under review. Why: the cross-family reviewer is already built and cheap to run, but the evidence for family diversity is mixed, so log the family per finding and grade it against a fresh same-family session.",
+   "example": "A Claude-based agent builds a retry fix in its own worktree. The router sees builder family Claude and assigns the review to Codex through a review script. Codex gets the plan file and the diff, returns one HIGH finding and a verdict of concerns. The finding row records reviewer family `codex`. After a fix round the reviewer re-checks only the flagged lines. If the same concern is still raised after three rounds, the run stops and goes to a human instead of looping. Later the findings log shows how many findings of that family were accepted versus rejected.",
+   "pitfalls": [
+    "Adding a second expensive reviewer instead of tuning the first.",
+    "Letting the reviewer see the builder's chain of thought.",
+    "Taking reviewer rules from the branch being reviewed.",
+    "Counting comments as quality instead of grading on reverts and missed incidents."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Run a second vendor's CLI on the diff before you push. Paste only the diff and the ticket."
+    },
+    {
+     "scope": "small team",
+     "note": "Put the reviewer call in CI as a required check with a JSON contract. Keep reviewer rules in a file on the base branch."
+    },
+    {
+     "scope": "org",
+     "note": "Run reviewers through a gateway, track recall and false-positive rate against reverts, and run a shadow mode first where findings are logged but not posted."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Warp: SWE-bench Verified, single-agent results",
+     "ref": "https://www.warp.dev/blog/swe-bench-verified"
+    },
+    {
+     "title": "What I learned building an AI software factory (cross-vendor review rounds)",
+     "ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+    },
+    {
+     "title": "Anthropic: how Anthropic teams use Claude Code",
+     "ref": "https://claude.com/resources/articles/how-anthropic-teams-use-claude-code"
+    },
+    {
+     "title": "Loops, graphs, harnesses: getting quality out of a software factory",
+     "ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/"
+    },
+    {
+     "title": "OpenAI: harness engineering",
+     "ref": "https://openai.com/index/harness-engineering/"
+    }
+   ],
+   "why": "Self-preference is documented, and a practitioner found same-family review inflated. But a preregistered replay study found a fresh same-model session matched the other family at three of four checkpoints, and a second paper found an extra provider added no detection. So keep the cross-family slot because it is already working and cheap, record the family per finding, and let your own findings log decide whether it earns its place.",
+   "who_does_it": [
+    {
+     "who": "Cloudflare",
+     "what": "Coordinator over up to 7 specialist reviewers across 131k review runs in the first month.",
+     "url": "https://blog.cloudflare.com/ai-code-review/"
+    },
+    {
+     "who": "OpenAI",
+     "what": "Every internal PR is reviewed automatically by a dedicated Codex reviewer tuned for precision.",
+     "url": "https://openai.com/safety-alignment/scaling-code-verification/"
+    },
+    {
+     "who": "DoorDash",
+     "what": "Scout plus deep reviewer, with model mixes compared on 105 replayed cases.",
+     "url": "https://careersatdoordash.com/blog/how-we-learned-to-trust-our-ai-code-reviewer-at-doordash/"
+    },
+    {
+     "who": "Cognition (Devin Review)",
+     "what": "Reviewer works best when coder and reviewer share no context; averages about 2 bugs per PR.",
+     "url": "https://cognition.com/blog/multi-agents-working"
+    }
+   ],
+   "combines": [
+    [
+     "Different family reviewer",
+     "One precision-tuned reviewer",
+     "One tuned reviewer, run on the other family."
+    ],
+    [
+     "Several narrow lenses",
+     "Different family reviewer",
+     "Lenses can all run on the non-builder family."
+    ],
+    [
+     "Same family, fresh context",
+     "One precision-tuned reviewer",
+     "The fallback when no other family is available."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Different family reviewer",
+     "Same family, fresh context",
+     "The reviewer slot is filled one way per diff."
+    ]
+   ],
+   "compares": [
+    "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+    "https://arxiv.org/html/2610.28667"
+   ]
+  },
+  {
+   "id": "topology.subagent-lanes",
+   "component": "topology",
+   "name": "Sub-agent lanes",
+   "summary": "A lead agent hands planned lanes to sub-agents, one worktree each.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "planning.parallel-decomposition",
+    "environment.worktree-per-task"
+   ],
+   "depends_on": [
+    "topology.model-router"
+   ],
+   "current_state": "Record how work is split today. Do people or agents already run several sessions at once? Count open worktrees, how often two sessions touched the same file in the last month, and how many parallel runs one person can actually review. Note any lane you believed was parallel and check whether it ran serially.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Lane conflict rate",
+     "what_it_tells": "Whether the decomposition is really orthogonal",
+     "how_measured": "Merge conflicts at integration divided by lanes merged",
+     "baseline": "Not measured",
+     "target": "Under 10 percent"
+    },
+    {
+     "name": "Wall-clock speedup versus single agent",
+     "what_it_tells": "Whether lanes pay for their coordination",
+     "how_measured": "Median time of fan-out tickets compared with similar single-agent tickets",
+     "baseline": "Not measured",
+     "target": "At least 1.5 times faster with equal pass rate"
+    }
+   ],
+   "explanation": "A **sub-agent lane** is one planned piece of work given to one agent, in its own worktree. A lead agent splits the plan into lanes, hands each lane out, and collects the results.\n\nBasics first. A worktree is a second checkout of the same repo, on its own branch, so two agents never edit the same files. A lane is only worth using when the pieces are **independent**: different files or services, a clear input and a compact output. If the pieces depend on each other, run them in order in one agent.\n\nThe shape that works is **central orchestration**, not a swarm. One lead plans, lane agents build, one coordinator script is the only writer to the integration branch, and reviewers run after. Peer swarms amplified errors in published tests. Fan out only when there are more than about three independent subtasks.\n\nThis leaf is also about **where agents run**, because lanes need somewhere to live. Choices are: inline in your session (small, quick), a worktree session on your own machine, a session on an always-on server (long or unattended work), or a vendor cloud runner. Each lane needs its own ports, database and services, not only its own files, derived from the work item ID so lanes cannot collide. Cap concurrency in the script, not the prompt: spend limits were hit at about 17 parallel agents in one report. Judgment work is limited by human attention, about 2 to 3 lanes at a time, not by compute.\n\nDelegation cannot widen authority. A lane gets the objective, the minimal context, explicit permissions, a budget and completion criteria.",
+   "diagram": {
+    "title": "Lead plans lanes; each lane runs in its own worktree on a host",
+    "nodes": [
+     {
+      "id": "l",
+      "label": "Lead agent (plans, no product code)",
+      "kind": "actor"
+     },
+     {
+      "id": "p",
+      "label": "Plan with lanes",
+      "kind": "artifact"
+     },
+     {
+      "id": "c",
+      "label": "Caps: concurrency, depth, budget",
+      "kind": "gate"
+     },
+     {
+      "id": "w1",
+      "label": "Lane A: worktree + agent session",
+      "kind": "step"
+     },
+     {
+      "id": "w2",
+      "label": "Lane B: worktree + agent session",
+      "kind": "step"
+     },
+     {
+      "id": "h",
+      "label": "Host: laptop or always-on server",
+      "kind": "store"
+     },
+     {
+      "id": "i",
+      "label": "Coordinator (only writer to integration branch)",
+      "kind": "step"
+     },
+     {
+      "id": "r",
+      "label": "Review + verify",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "l",
+      "p",
+      "writes"
+     ],
+     [
+      "p",
+      "c"
+     ],
+     [
+      "c",
+      "w1"
+     ],
+     [
+      "c",
+      "w2"
+     ],
+     [
+      "h",
+      "w1",
+      "runs on"
+     ],
+     [
+      "h",
+      "w2",
+      "runs on"
+     ],
+     [
+      "w1",
+      "i",
+      "branch"
+     ],
+     [
+      "w2",
+      "i",
+      "branch"
+     ],
+     [
+      "i",
+      "r"
+     ],
+     [
+      "r",
+      "l",
+      "result"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Lead plus worktree lanes on an always-on host",
+     "what": "Lanes run as agent sessions on a long-running server, one worktree each, capped by script and by environment settings.",
+     "pros": [
+      "Survives closing the laptop",
+      "Isolated files and ports",
+      "Cost caps in code"
+     ],
+     "cons": [
+      "Server upkeep",
+      "Remote debugging"
+     ],
+     "fits_when": "Long or unattended work, more than one lane at a time.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Scaling long-running autonomous coding (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/scaling-agents",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Building a C compiler with a team of parallel Claudes (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/research/building-c-compiler",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Parallel subagents make conflicting implicit decisions.",
+       "source": "https://cognition.com/blog/dont-build-multi-agents"
+      },
+      {
+       "claim": "Failure taxonomy over 1,600 traces: multi-agent gains on benchmarks are often minimal.",
+       "source": "https://arxiv.org/abs/2503.13657"
+      }
+     ]
+    },
+    {
+     "name": "Inline sub-agents in one session",
+     "what": "The lead calls sub-agents inside its own session.",
+     "pros": [
+      "Fastest to start",
+      "No infrastructure"
+     ],
+     "cons": [
+      "Shares the session's limits",
+      "Dies with the session"
+     ],
+     "fits_when": "Small, short, independent lookups.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Create custom subagents (Claude Code docs)",
+       "url_or_ref": "https://code.claude.com/docs/en/sub-agents",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "How and when to build multi-agent systems (LangChain)",
+       "url_or_ref": "https://www.langchain.com/blog/how-and-when-to-build-multi-agent-systems",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Vendor cloud runners",
+     "what": "Each lane runs on a hosted agent in the vendor's cloud.",
+     "pros": [
+      "Elastic concurrency",
+      "No hosts to run"
+     ],
+     "cons": [
+      "Per-run cost",
+      "Secrets and data leave your machines"
+     ],
+     "fits_when": "More than 3 to 4 concurrent runs or a team.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code GitHub Actions",
+       "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "How Ramp built a full-context background coding agent on Modal",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Single agent plus tools",
+     "what": "No lanes; one strong agent works through the plan.",
+     "pros": [
+      "Fewer handoffs",
+      "More reliable in some tests"
+     ],
+     "cons": [
+      "Slower on wide work"
+     ],
+     "fits_when": "Work that does not decompose by file or service.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Warp: SWE-bench Verified",
+       "url_or_ref": "https://www.warp.dev/blog/swe-bench-verified",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Multi-Agents: What's Actually Working (Cognition)",
+       "url_or_ref": "https://cognition.com/blog/multi-agents-working",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Default to one strong agent. Use lanes only when the plan marks independent lanes by file or service. Run long or unattended lanes as sessions on a long-running host, one worktree each, with ports and paths derived from the ticket ID. Cap concurrency, depth and budget in the launch script and again in environment settings as a backstop. Keep judgment lanes to 2 or 3 at a time. The lead writes no product code. Why: parallel writers make conflicting hidden decisions, so lanes pay only where the plan marks independent files or services, and isolated worktrees on a long-running host keep them from colliding.",
+   "example": "A ticket is planned with three lanes: an API change in one service, a UI change in the web repo, and a docs update. The lead checks that none share files. The launch script creates three worktrees named from the ticket ID, derives a different port for each, starts three agent sessions on the shared host and sets a per-lane budget. Each agent gets the spec file path and 2 to 5 checkable acceptance criteria, not pasted prose. When all three push their own branches, one coordinator script merges them, runs the verify entry point and opens a draft PR. If the plan had two lanes touching the same file, they would instead run in order.",
+   "pitfalls": [
+    "Fan-out when the subtasks are not independent.",
+    "Worktrees without separate ports or databases, so lanes still collide.",
+    "Concurrency limits written only in the prompt.",
+    "Passing summaries between lanes instead of a shared spec file, which loses detail.",
+    "A lane labelled parallel that is really running serially."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Use the built-in sub-agent feature of your coding tool plus `git worktree add`. Two lanes at most; you are the integrator."
+    },
+    {
+     "scope": "small team",
+     "note": "Write a handoff template and a small script that creates worktrees and ports from the ticket id. One person owns the integrator step."
+    },
+    {
+     "scope": "org",
+     "note": "Run lanes in disposable cloud sandboxes with a queue, per-team concurrency caps, a merge queue as the only integration writer, and a log of lane count and wall time per ticket."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Stripe: Minions, one-shot end-to-end coding agents",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+    },
+    {
+     "title": "Git documentation: git-worktree",
+     "ref": "https://git-scm.com/docs/git-worktree"
+    },
+    {
+     "title": "Anthropic Claude Code docs: sub-agents",
+     "ref": "https://code.claude.com/docs/en/sub-agents"
+    },
+    {
+     "title": "Stanford CS329z notes: when multi-agent systems hurt (reports ~30 percent lower success for cooperating pairs on CooperBench)",
+     "ref": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
+    },
+    {
+     "title": "Anthropic: Claude Code sandboxing",
+     "ref": "https://www.anthropic.com/research/claude-code-sandboxing"
+    }
+   ],
+   "why": "Anthropic's research system beat a single agent by 90.2% on breadth-first research but used about 15 times the tokens and said most coding tasks parallelize less. Cognition argues parallel writers make conflicting decisions. So default to one strong agent and open lanes only for work the plan marks independent, each in its own worktree on a long-running host. A team with many concurrent runs would move lanes to cloud runners.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "16 parallel Claude agents, about 2,000 sessions, built a 100k-line C compiler with git-file task locks.",
+     "url": "https://www.anthropic.com/research/building-c-compiler"
+    },
+    {
+     "who": "Cursor",
+     "what": "Planners, workers and a judge per cycle across hundreds of concurrent workers on a browser project.",
+     "url": "https://cursor.com/blog/scaling-agents"
+    },
+    {
+     "who": "Stripe",
+     "what": "One isolated devbox per minion run, over 1,300 PRs merged per week.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Cognition",
+     "what": "Keeps writes single-threaded and parallelizes reads and reviews.",
+     "url": "https://cognition.com/blog/multi-agents-working"
+    }
+   ],
+   "combines": [
+    [
+     "Single agent plus tools",
+     "Lead plus worktree lanes on an always-on host",
+     "One agent is the default; lanes open only on plan-marked independent work."
+    ],
+    [
+     "Lead plus worktree lanes on an always-on host",
+     "Inline sub-agents in one session",
+     "Lanes for long writes, inline sub-agents for short read-only lookups."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Vendor cloud runners",
+     "Lead plus worktree lanes on an always-on host",
+     "A lane runs on one host: your server or the vendor cloud."
+    ]
+   ],
+   "compares": [
+    "https://www.anthropic.com/research/multi-agent-research-system",
+    "https://cognition.com/blog/dont-build-multi-agents",
+    "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/",
+    "https://arxiv.org/abs/2503.13657"
+   ]
+  }
+ ]
+}

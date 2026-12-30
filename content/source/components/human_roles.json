@@ -1,0 +1,868 @@
+{
+  "leaves": [
+    {
+      "id": "human_roles.three-checkpoints",
+      "component": "human_roles",
+      "name": "Three human checkpoints",
+      "summary": "Humans approve at intake, plan and PR, and only there.",
+      "phase": "Review, merge and ship",
+      "deep_dive": null,
+      "prerequisites": [],
+      "depends_on": [],
+      "current_state": "Map where humans currently touch a change from idea to production. For the last 20 changes, record who approved what and when, how long each wait lasted, and where a person had to correct an agent. Mark which touchpoints are real decisions and which are habit.",
+      "maturity": "partial",
+      "metrics": [
+        {
+          "name": "Human touches per change",
+          "what_it_tells": "Whether humans are only at the three gates",
+          "how_measured": "Count of distinct human approvals or corrections per merged change",
+          "baseline": "Not measured",
+          "target": "3"
+        },
+        {
+          "name": "Gate wait time",
+          "what_it_tells": "Where the human bottleneck is",
+          "how_measured": "Median hours from decision package ready to approval, per gate",
+          "baseline": "Not measured",
+          "target": "Plan gate under 4 working hours"
+        }
+      ],
+      "explanation": "The factory asks a human to approve at **three points only**: intake, plan and pull request. Everywhere else it runs without waiting.\n\nStart with the reason. A human's attention is the scarce resource, not compute. If a person must look at every step, the factory runs at human speed. If a person never looks, errors compound silently. Three checkpoints put attention where a mistake is cheapest to catch and most expensive to miss.\n\n**Intake**: the human answers the agent's questions and defines what counts as validated. **Plan**: the human approves the technical design; this is where silent divergence usually starts, so spend attention on whether agents stayed inside the plan. **PR**: the human approves merge and deploy, after trying the result.\n\nRules that keep the checkpoints real. Approval is **action-specific**: a changed payload invalidates it. A note without a choice is feedback, not acceptance, and a recommended default is not accepted until the human says so. A checkpoint that gates later work states the evidence needed to proceed. Front-load each ask with a complete decision package (context, artifacts, a clear question) so it does not open a back-and-forth.\n\nA conflict worth knowing: some teams skip human code review and rely on a proving system such as holdout scenarios; without that, there is no top-level autonomy. Which gate set is right (plan, outcome, knowledge) is still a decision, not settled.",
+      "diagram": {
+        "title": "Humans approve at intake, plan and PR",
+        "nodes": [
+          {
+            "id": "t",
+            "label": "Ticket + clarifying answers",
+            "kind": "artifact"
+          },
+          {
+            "id": "g1",
+            "label": "Intake: define validation",
+            "kind": "gate"
+          },
+          {
+            "id": "p",
+            "label": "Plan",
+            "kind": "artifact"
+          },
+          {
+            "id": "g2",
+            "label": "Plan approval",
+            "kind": "gate"
+          },
+          {
+            "id": "b",
+            "label": "Build, verify, review (no human)",
+            "kind": "step"
+          },
+          {
+            "id": "g3",
+            "label": "PR: try, then approve merge",
+            "kind": "gate"
+          },
+          {
+            "id": "m",
+            "label": "Merge",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "t",
+            "g1"
+          ],
+          [
+            "g1",
+            "p"
+          ],
+          [
+            "p",
+            "g2"
+          ],
+          [
+            "g2",
+            "b",
+            "approved"
+          ],
+          [
+            "g2",
+            "p",
+            "changes"
+          ],
+          [
+            "b",
+            "g3"
+          ],
+          [
+            "g3",
+            "m",
+            "approved"
+          ],
+          [
+            "g3",
+            "b",
+            "fix"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Three fixed gates",
+          "what": "Intake, plan, PR; no other routine human step.",
+          "pros": [
+            "Predictable",
+            "Low friction"
+          ],
+          "cons": [
+            "Some risk lives between gates"
+          ],
+          "fits_when": "Interactive-to-unattended work on a single owner.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Joe Paravisini: building a software factory (three human touchpoints)",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Vercel docs: software factory (approval tied to the reviewed commit, preview deployments)",
+              "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "OpenAI's Frontier team ran with essentially no human code or review.",
+              "source": "https://latent.space/p/harness-eng/"
+            }
+          ]
+        },
+        {
+          "name": "Gates at plan, outcome and knowledge",
+          "what": "Plan or spec, experiencing the feature, and knowledge changes; code review delegated except risk floors.",
+          "pros": [
+            "Matches where bugs hide"
+          ],
+          "cons": [
+            "Needs previews and a risk router"
+          ],
+          "fits_when": "After path risk routing exists.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Martin Fowler: humans and agents (on the loop, not in it)",
+              "url_or_ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html",
+              "type": "personal-blog"
+            },
+            {
+              "title": "The Software Factory playbook: take people out of the synchronous loop",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Why AI software factories become harder to manage at scale (Gal Dahan, Port; vendor view)",
+              "url_or_ref": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "IDE babysitting",
+          "what": "The human watches each step.",
+          "pros": [
+            "Maximum control"
+          ],
+          "cons": [
+            "Human-speed throughput"
+          ],
+          "fits_when": "Learning a new area.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+              "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Coldtea: you are the worst possible judge of whether AI makes you faster",
+              "url_or_ref": "https://www.coldtea.ai/blog/verification-bottleneck",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "No human review",
+          "what": "Rely on holdouts and automation.",
+          "pros": [
+            "Fastest"
+          ],
+          "cons": [
+            "Needs a proving system"
+          ],
+          "fits_when": "Only with holdout scenarios and strong monitoring.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Latent Space: Extreme harness engineering (OpenAI Frontier team)",
+              "url_or_ref": "https://latent.space/p/harness-eng/",
+              "type": "podcast"
+            },
+            {
+              "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A passing-but-wrong PR is the worst failure and tests did not catch it.",
+              "source": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Keep the three checkpoints as they are, and treat the intake one as the soft spot to tighten. Plan approval stays the point where a ticket moves to In Progress and Done happens at merge. Irreversible actions need a go-ahead each time, asked in one plain line. Proposal: make the intake checkpoint explicit by having the brainstorm step end with a written definition of validated that you confirm. Keep sign-off specific to the action and invalidate it if the payload changes. Reason: fixed gates put human attention where the evidence says models fail, at intake and at the outcome, and nowhere else.",
+      "example": "A ticket is opened for a new import feature. At intake, the agent asks three questions and proposes how success will be checked; the product owner answers and confirms. The plan is shown as a page with decisions first; the tech lead approves it, and the tracker moves the ticket to In Progress. The factory builds, verifies and runs an independent review with no human step. At the PR, the reviewer opens the preview, uses the feature, and says merge. If the plan changed after approval, for example a new dependency, the earlier approval no longer counts and the plan is shown again.",
+      "pitfalls": [
+        "Approving by silence: a note without a choice is not acceptance.",
+        "An approval reused after the payload changed.",
+        "A fourth, routine checkpoint creeping in.",
+        "Skipping the plan gate because the build is fast.",
+        "Asking through a dialog with no decision package."
+      ],
+      "specifics": [
+        {
+          "scope": "solo",
+          "note": "You are all three gates. Write the plan to a file, approve it in writing, and review the PR with the evidence."
+        },
+        {
+          "scope": "small team",
+          "note": "Name an owner for each gate, use a PR template with an evidence checklist, and require plan approval before an agent starts."
+        },
+        {
+          "scope": "org",
+          "note": "Define gate owners per risk tier, audit approvals, delegate low-risk code review to automation, and measure queue time at each gate."
+        }
+      ],
+      "sources": [
+        {
+          "title": "OpenAI: harness engineering",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "Martin Fowler: humans and agents in software engineering loops",
+          "ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html"
+        },
+        {
+          "title": "StrongDM Software Factory: principles (humans without code review, relying on scenarios)",
+          "ref": "https://factory.strongdm.ai/principles"
+        },
+        {
+          "title": "Dan Shapiro: the five levels from spicy autocomplete to the software factory",
+          "ref": "https://www.danshapiro.com/blog/2026/01/the-five-levels-from-spicy-autocomplete-to-the-software-factory/"
+        }
+      ],
+      "why": "Practitioner accounts converge on few, deliberate human gates: Paravisini sits at issue label, spec merge and PR; Fowler argues for being on the loop, not in it. Intake is the soft spot because an LLM cannot judge its own tickets. For a small team, three gates keep attention for judgment; IDE babysitting does not scale and no review ignores Spotify's passing-but-wrong failure. Two outside views agree. Golds: the owner must be responsible for the outcome before the run starts, even when low-risk work auto-merges. Dahan (Port, a vendor): developers own quality, security and business understanding, while platform engineers build the factory.",
+      "who_does_it": [
+        {
+          "who": "Joe Paravisini",
+          "what": "Three human touchpoints: label the issue, merge the spec, review the PR.",
+          "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+        },
+        {
+          "who": "Vercel",
+          "what": "Software factory pattern with approval tied to the reviewed commit and preserved review evidence.",
+          "url": "https://vercel.com/docs/agent-resources/software-factory"
+        }
+      ],
+      "combines": [
+        [
+          "Three fixed gates",
+          "Gates at plan, outcome and knowledge",
+          "Same gates, named by what they check."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Three fixed gates",
+          "IDE babysitting",
+          "Watching every step defeats the point of gates."
+        ]
+      ]
+    },
+    {
+      "id": "human_roles.async-interrupt-inbox",
+      "component": "human_roles",
+      "name": "Async interrupt inbox",
+      "summary": "The factory queues questions for humans and keeps working on other lanes.",
+      "phase": "Review, merge and ship",
+      "deep_dive": null,
+      "prerequisites": [
+        "human_roles.three-checkpoints"
+      ],
+      "depends_on": [],
+      "current_state": "Write down how agents ask for help today: terminal prompts, chat messages, tracker comments. For the last two weeks count interrupts, how long each waited, how many were repeats, and whether any run stalled or wasted budget while waiting. Ask people how many concurrent runs they can supervise without losing track.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Median interrupt answer time",
+          "what_it_tells": "How long runs wait on humans",
+          "how_measured": "Hours from item created to answered, from inbox timestamps",
+          "baseline": "Not measured",
+          "target": "Under 4 working hours"
+        },
+        {
+          "name": "Repeated questions",
+          "what_it_tells": "Whether answers are stored and reused",
+          "how_measured": "Items that duplicate an earlier answered item divided by all items",
+          "baseline": "Unknown",
+          "target": "Under 5 percent"
+        }
+      ],
+      "explanation": "An **async interrupt inbox** is a queue of questions the factory has for a human. When a run needs an answer, it writes the question to the inbox and keeps working on other lanes instead of stopping.\n\nThe basic idea is that one person can run many lines of work if the factory interrupts only when it needs them, and the human catches each ball when it arrives. Without a queue, a blocked agent just sits idle, or the human babysits every pane.\n\nHow it works. Each question has a status (open, in progress, done, blocked), an owner, a due time and links to the ticket and lane. The viewer shows **Needs you** from open blocking questions. Stale asks are defects: never show \"nothing needed\" while a blocking decision is open. Route each needs-you event to a chat channel or phone with a deep link, and make blocked two-way so the answer returns to the right pane. Each wait is a resumable node, and a question already answered is never asked again after a restart.\n\nTwo limits. Keep judgment-heavy runs to about two or three at a time, since attention is the cap. And waiting must not burn the run's budget: a paused run should stop spending. Cheap triage helps: a no-model check or one small-model call decides whether anything needs you before an expensive model runs. A stronger advisor agent can review stuck work on a schedule so you are not asked about small items. Evidence for that last idea is thin.",
+      "diagram": {
+        "title": "Questions queue; other lanes keep going",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "Pane / lane blocked",
+            "kind": "step"
+          },
+          {
+            "id": "q",
+            "label": "Question inbox (board)",
+            "kind": "store"
+          },
+          {
+            "id": "n",
+            "label": "Notify: chat deep link",
+            "kind": "actor"
+          },
+          {
+            "id": "h",
+            "label": "Human answers",
+            "kind": "actor"
+          },
+          {
+            "id": "r",
+            "label": "Answer written back to pane",
+            "kind": "step"
+          },
+          {
+            "id": "o",
+            "label": "Other lanes continue",
+            "kind": "step"
+          },
+          {
+            "id": "t",
+            "label": "Triage: anything for me?",
+            "kind": "gate"
+          }
+        ],
+        "edges": [
+          [
+            "p",
+            "q",
+            "writes question"
+          ],
+          [
+            "p",
+            "o",
+            "not blocked"
+          ],
+          [
+            "q",
+            "t"
+          ],
+          [
+            "t",
+            "n",
+            "yes"
+          ],
+          [
+            "n",
+            "h"
+          ],
+          [
+            "h",
+            "r"
+          ],
+          [
+            "r",
+            "p",
+            "resume"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Board-backed question queue with push",
+          "what": "Panes write blocked questions to a shared board; a push with a deep link reaches the phone; the answer returns to the pane.",
+          "pros": [
+            "Many lines at once",
+            "Resumable"
+          ],
+          "cons": [
+            "Needs wiring between panes and board"
+          ],
+          "fits_when": "More than one pane at a time.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+              "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Anant Jain: building the software factory (Symphony, proof of work, screenshots)",
+              "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+              "type": "personal-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Chat channel only",
+          "what": "Questions go to a chat message.",
+          "pros": [
+            "Easy to start"
+          ],
+          "cons": [
+            "No state",
+            "Stale asks"
+          ],
+          "fits_when": "One lane at a time.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+              "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+              "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Chat threads have no status or owner, so stale asks pile up.",
+              "source": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/"
+            },
+            {
+              "claim": "The useful interface is a shared view of the work and the decisions agents cannot make, not a private chat window.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        },
+        {
+          "name": "Watch the panes",
+          "what": "The human looks at each pane.",
+          "pros": [
+            "No build work"
+          ],
+          "cons": [
+            "Human-speed",
+            "Misses blocks"
+          ],
+          "fits_when": "A single short run.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "The Software Factory playbook: take people out of the synchronous loop",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Martin Fowler: humans and agents (on the loop, not in it)",
+              "url_or_ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A quiet agent is not an idle one: supervising background work needs notifications and queues, not constant polling.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        },
+        {
+          "name": "Advisor agent first",
+          "what": "A stronger agent answers or clears stuck items before a human sees them.",
+          "pros": [
+            "Fewer interrupts"
+          ],
+          "cons": [
+            "Thin evidence",
+            "Cost"
+          ],
+          "fits_when": "After the inbox works; treat as a trial.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Latent Space: Extreme harness engineering (OpenAI Frontier team)",
+              "url_or_ref": "https://latent.space/p/harness-eng/",
+              "type": "podcast"
+            },
+            {
+              "title": "Spotify background coding agent, part 3: feedback loops, judge and verifiers",
+              "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+              "type": "company-eng-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Build the inbox on what you have: chat deep links, the tracker or a status board, and your existing notifier. As a proposal, have panes write blocked questions into the board with status, owner and a link to the ticket and lane, and have the notifier read from it. Show Needs you only from open items and never show an empty state while one is open. Pause budget while a run waits. Keep judgment runs to two or three at a time per person. Reason: a queue with owner and status survives chat noise and is the pattern the tracker-driven teams use.",
+      "example": "Two lanes are running on the build host. Lane A hits a decision, whether to rename a public command. It writes a question card to the board with a deep link and goes idle, and the budget clock for that lane pauses. Lane B continues. A chat push reaches the owner, who replies from a phone. The reply returns to lane A's pane and it resumes. If the run restarts, the answered card is not asked again. If nobody answers, the card stays visible as Needs you instead of the page saying nothing is needed.",
+      "pitfalls": [
+        "A queue with no owner or status, so asks go stale.",
+        "Telling the human nothing is needed while a block is open.",
+        "Waiting runs that keep spending budget.",
+        "Questions asked again after restart.",
+        "Too many concurrent judgment lanes for a small team."
+      ],
+      "specifics": [
+        {
+          "scope": "solo",
+          "note": "A markdown or issue list of open questions plus a phone notification when a run blocks. Keep two or three runs at most."
+        },
+        {
+          "scope": "small team",
+          "note": "Use the tracker or chat tool as the inbox, one item per question with owner and due date, and a bot that routes replies back to the run."
+        },
+        {
+          "scope": "org",
+          "note": "A durable workflow engine with resumable waits, per-team queues, escalation rules, and a dashboard of interrupt volume, answer time and stale items."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Spotify: feedback loops for background coding agents, part 3",
+          "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "title": "Martin Fowler: humans and agents in software engineering loops",
+          "ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html"
+        },
+        {
+          "title": "Spotify engineering: 1500+ PRs later, a background coding agent (Honk, part 1)",
+          "ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+        }
+      ],
+      "why": "OpenAI's Symphony uses the issue tracker as the control plane so agents move tickets and wait; Anant Jain's reproduction shows a workpad tracking each ask. The playbook found most agent questions were already answered somewhere. A board-backed queue with push keeps blocked questions visible without watching panes; chat alone loses state. Golds adds two points: managers must stop reading a quiet agent as an idle one, and the place people supervise should be a shared view of work, evidence and questions, not a private chat.",
+      "who_does_it": [
+        {
+          "who": "OpenAI",
+          "what": "Symphony: your tracker as control plane, one agent per open task, humans review; up to 500% more landed PRs on some teams.",
+          "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+        },
+        {
+          "who": "Anant Jain",
+          "what": "Ran the Symphony flow with a per-issue workpad and retry log.",
+          "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Runs the factory in the background: notifications and queues for blocked work, and a shared view of active work, evidence and decisions where people can answer, stop or take over.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        }
+      ],
+      "combines": [
+        [
+          "Board-backed question queue with push",
+          "Advisor agent first",
+          "An advisor answers routine asks before they reach the queue."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Board-backed question queue with push",
+          "Watch the panes",
+          "Watching panes is the synchronous loop the queue replaces."
+        ]
+      ]
+    },
+    {
+      "id": "human_roles.try-before-merge",
+      "component": "human_roles",
+      "name": "Try before merge",
+      "summary": "The approver uses the feature in its preview environment before merging.",
+      "phase": "Review, merge and ship",
+      "deep_dive": null,
+      "prerequisites": [
+        "human_roles.three-checkpoints",
+        "environment.bootable-preview-env"
+      ],
+      "depends_on": [],
+      "current_state": "Check whether any change can be run before merge without a developer's laptop. Note how long it takes to boot, whether seed data exists, and whether approvers already click through changes. Review the last 20 merged PRs for post-merge surprises that using the feature would have caught.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "PRs with a usable preview",
+          "what_it_tells": "Coverage of the try-before-merge step",
+          "how_measured": "User-facing PRs with a working preview link divided by all user-facing PRs",
+          "baseline": "Not measured",
+          "target": "90 percent"
+        },
+        {
+          "name": "Intent-mismatch fixes after preview",
+          "what_it_tells": "Whether trying the feature finds real issues",
+          "how_measured": "PR comments tagged intent or missing behavior raised during the try step",
+          "baseline": "Not measured",
+          "target": "Tracked; falling post-merge defects as it rises"
+        }
+      ],
+      "explanation": "**Try before merge** means the person who approves a change uses the feature in a running preview before they merge it.\n\nWhy this matters. Code review catches broken code, but the common problems with agent work are different: the result is not what you imagined, or the agent made a decision silently. Those are visible only when you use the thing. Reports from practitioners say outcome checks catch what code review never would, and outcome is one of three recommended gates.\n\nWhat it needs. A **bootable preview environment**: each PR or worktree can start a running copy of the app, with test data, that the approver can open. Without it, trying the feature means checking out a branch and setting up by hand, so people skip it. Where no preview exists, mark the repo human verifies and make a preview the next thing to build.\n\nHow to run it. Put a preview link in the PR body, write the journey as what the user sees, and have the approver click through it. Pair it with the E2E evidence from verification: the agent's run is proof, but your own use is judgment. After merge, outcome checks continue: watch error monitoring and a KPI, and count clean merged PRs, not open PRs, as the throughput signal.\n\nFor wide-impact features that dev, design and product all review, an untried idea is an iteration stop on a preview before merge.",
+      "diagram": {
+        "title": "Approver uses the preview, then merges",
+        "nodes": [
+          {
+            "id": "pr",
+            "label": "Pull request",
+            "kind": "artifact"
+          },
+          {
+            "id": "pv",
+            "label": "Preview environment (per worktree)",
+            "kind": "store"
+          },
+          {
+            "id": "j",
+            "label": "Journey: what the user sees",
+            "kind": "step"
+          },
+          {
+            "id": "a",
+            "label": "Approver tries it",
+            "kind": "actor"
+          },
+          {
+            "id": "g",
+            "label": "Merge gate",
+            "kind": "gate"
+          },
+          {
+            "id": "e",
+            "label": "E2E evidence from verify",
+            "kind": "artifact"
+          },
+          {
+            "id": "w",
+            "label": "Post-merge watch",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "pr",
+            "pv",
+            "boots"
+          ],
+          [
+            "pv",
+            "a"
+          ],
+          [
+            "j",
+            "a"
+          ],
+          [
+            "e",
+            "g"
+          ],
+          [
+            "a",
+            "g",
+            "verdict"
+          ],
+          [
+            "g",
+            "w",
+            "merge"
+          ],
+          [
+            "g",
+            "pr",
+            "changes"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Per-worktree preview plus a journey",
+          "what": "Each PR boots a preview; the approver follows a written journey.",
+          "pros": [
+            "Finds imagination gaps",
+            "Proof the feature works"
+          ],
+          "cons": [
+            "Needs preview infrastructure and seed data"
+          ],
+          "fits_when": "Web or UI repos and tools with a runnable app.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Vercel docs: software factory (approval tied to the reviewed commit, preview deployments)",
+              "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "Screenshots from the agent",
+          "what": "The agent attaches E2E screenshots to the PR.",
+          "pros": [
+            "No human time"
+          ],
+          "cons": [
+            "Not your own judgment"
+          ],
+          "fits_when": "As a supplement, not a replacement.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Anant Jain: building the software factory (Symphony, proof of work, screenshots)",
+              "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+              "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Code review only",
+          "what": "The approver reads the diff.",
+          "pros": [
+            "Cheap"
+          ],
+          "cons": [
+            "Misses outcome problems"
+          ],
+          "fits_when": "Low-risk internal changes.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Sandro Buetler: the review bottleneck, writing code got cheap, trusting it got expensive",
+              "url_or_ref": "https://blog.sandrobuetler.com/blog/the-review-bottleneck-ai-made-writing-code-cheap-it-made-trusting-code-expensive/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Coldtea: you are the worst possible judge of whether AI makes you faster",
+              "url_or_ref": "https://www.coldtea.ai/blog/verification-bottleneck",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Merge to a staging preview first",
+          "what": "Merge to a preview environment with a human step before production.",
+          "pros": [
+            "Safer for wide impact"
+          ],
+          "cons": [
+            "Untried"
+          ],
+          "fits_when": "Big multi-reviewer features.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Vercel docs: environments and preview deployments",
+              "url_or_ref": "https://vercel.com/docs/deployments/environments",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "LaunchDarkly: guarded release caught an incident in its own factory",
+              "url_or_ref": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Merging first puts unreviewed changes on shared staging, the failure the playbook warns about.",
+              "source": "https://thesoftwarefactory.site/playbook/environment-per-agent/"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Add a preview step to the verify stage for web repos, as a proposal: boot the preview on the build host, publish the link in the PR body with the journey, and require a named human's go-ahead after trying it. For repos without a preview, mark them human-verifies in the repo's class file. Keep agent screenshots as supporting evidence only. After merge, run the watch check for a day. Reason: running the change is faster and more reliable than reading its diff, per the review-bottleneck evidence.",
+      "example": "A change reworks a site's navigation. The verify step boots the worktree preview and writes a journey: open the home page on a phone, tap the menu, reach the books page in two taps. The PR body carries the preview link and the agent's screenshots. The reviewer opens it, taps through, and notices the menu hides the language switch, which no test checked. They ask for the fix, the preview rebuilds, and then they approve. The merge is followed by a 24-hour watch of the deploy.",
+      "pitfalls": [
+        "No preview, so the check is skipped.",
+        "Treating the agent's screenshots as the human's try.",
+        "Journeys written as technical steps, not what the user sees.",
+        "Previews with no seed data.",
+        "Counting open PRs instead of clean merged ones."
+      ],
+      "specifics": [
+        {
+          "scope": "solo",
+          "note": "Run the branch locally or in a container and use it yourself before merging. Keep a one-line try-it note in the PR."
+        },
+        {
+          "scope": "small team",
+          "note": "Use per-PR preview deployments, seed scripts, a what-to-try section in the PR template, and a short recording attached by the agent."
+        },
+        {
+          "scope": "org",
+          "note": "Ephemeral environments with cost caps and clean-up, shared seed datasets, outcome monitors per feature, and a metric for clean merged PRs."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Agentic QA (journeys as what the user sees; deployment of the PR)",
+          "ref": "Agentic QA, p.4"
+        },
+        {
+          "title": "Vercel: software factory documentation",
+          "ref": "https://vercel.com/docs/agent-resources/software-factory"
+        },
+        {
+          "title": "Vercel documentation: deployment environments and preview deployments",
+          "ref": "https://vercel.com/docs/deployments/environments"
+        },
+        {
+          "title": "Martin Fowler: humans and agents in software engineering loops",
+          "ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html"
+        },
+        {
+          "title": "Anthropic: the AI-native SDLC playbook",
+          "ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+        }
+      ],
+      "why": "Reviewing code alone is the bottleneck: Buetler and Coldtea describe trusting AI code as the expensive step. OpenAI's harness boots the app per worktree so the agent can drive it, and Vercel pairs preview deployments with a person present. A preview plus journey lets a reviewer try the change in minutes; screenshots alone were mandatory in Symphony but still need a human look.",
+      "who_does_it": [
+        {
+          "who": "OpenAI Codex harness team",
+          "what": "App bootable per worktree so the agent and reviewers can run it.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Ramp",
+          "what": "Inspect sessions include a browser with screenshots for visual verification of frontend changes.",
+          "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+        }
+      ],
+      "combines": [
+        [
+          "Per-worktree preview plus a journey",
+          "Screenshots from the agent",
+          "Screenshots are the evidence attached to the preview link."
+        ]
+      ]
+    }
+  ]
+}

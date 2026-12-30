@@ -1,0 +1,200 @@
+{
+ "impl_loop.tests-first": {
+  "Spec-driven checks plus E2E as the gate": {
+   "do_it": [
+    "For each ticket, write the plan's `check:` lines before any code: user-visible outcomes and one end-to-end run.",
+    "Hash the check lines when the plan is approved so the task gate can detect edits.",
+    "Let the agent write unit tests as scaffolding, then prune them once the end-to-end check passes.",
+    "Run the checks from a script outside the model session, with an exit code.",
+    "Mutate something once to confirm a check can fail."
+   ],
+   "pitfalls": [
+    "Trusting unit tests the agent wrote from its own code.",
+    "A check that cannot fail looks like coverage and proves nothing."
+   ],
+   "example": {
+    "who": "Martin Stepanek, adjacent",
+    "what": "Their constraint pyramid orders rules as structure, static analysis, self-verification, prose and human review. It supports putting mechanical checks above agent-written tests as the gate.",
+    "url": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg"
+   }
+  },
+  "Classic TDD per task": {
+   "do_it": [
+    "Write the failing unit test first for each task, then the code.",
+    "Commit each task on its own so a failure is easy to revert.",
+    "Forbid the agent from editing the test that judges it.",
+    "Pause the loop and notify a person on repeated failure instead of weakening the test.",
+    "Keep it for pure functions and libraries."
+   ],
+   "pitfalls": [
+    "Agent-written tests can reproduce the code's own bugs.",
+    "Flaky tests teach the agent to re-run rather than fix."
+   ],
+   "example": {
+    "who": "Emmanuel Goossaert",
+    "what": "The author builds tests from the spec rather than the code and trusts only mechanical checks the loop runs outside the model session, including lint, mutation and property tests. That is TDD with the oracle kept out of the builder's hands.",
+    "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+   }
+  },
+  "Property and differential tests": {
+   "do_it": [
+    "List invariants for the transform (round trip, idempotency, ordering).",
+    "Write each as a property test with a generator library for your language.",
+    "For a rewrite, run old and new on the same inputs and compare outputs, with an approved-differences list.",
+    "Fail the gate on any unlisted difference."
+   ],
+   "pitfalls": [
+    "Normalise irrelevant differences such as timestamps or ordering, or the diff is noise.",
+    "Properties that restate the code add no signal."
+   ],
+   "example": null
+  },
+  "Human verifies": {
+   "do_it": [
+    "Mark the repo as human-verifies in its map file so the agent does not claim success.",
+    "List the manual steps the person runs after each change.",
+    "Make a bootable environment the next piece of work, then move to scenario checks.",
+    "Revisit the mark when the first end-to-end check exists."
+   ],
+   "pitfalls": [
+    "The mark stays forever because nothing forces a revisit.",
+    "Agent claims of 'tested' with no evidence."
+   ],
+   "example": {
+    "who": "Spotify, adjacent",
+    "what": "Spotify reports the worst failure is a PR that passes CI but is functionally wrong, worse than no PR or a failing one. That is the risk when no automated proof exists and the human is the only check.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   }
+  }
+ },
+ "impl_loop.context-loading": {
+  "One large CLAUDE.md": {
+   "do_it": [
+    "Keep one CLAUDE.md under a hard line budget.",
+    "Move any section longer than a screen into a linked file once the repo grows.",
+    "Run a line-count check in CI or pre-commit.",
+    "Remove rules that no longer prevent a mistake."
+   ],
+   "pitfalls": [
+    "It crowds the window and rots as the repo grows.",
+    "Rules accumulate and make a stronger model lazier."
+   ],
+   "example": {
+    "who": "OpenAI harness team",
+    "what": "They report that one big instruction file failed: it crowded context, went stale and could not be verified. They moved to a short map plus docs. A tiny repo can stay with one file.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Vendor-neutral .ai folder": {
+   "do_it": [
+    "Create a fixed set of entry files per repo (product, architecture, implementation).",
+    "Add an index and drill-down pages for details.",
+    "Point each agent tool at the same folder with a one-line pointer in its own config.",
+    "Have a retro step add what an agent learned back into the files."
+   ],
+   "pitfalls": [
+    "Vendor-locked folders that only one tool reads.",
+    "Flat sprawling docs with no index."
+   ],
+   "example": null
+  },
+  "Retrieval service": {
+   "do_it": [
+    "Pick a search or index tool that fits your repos (repo search plus doc embeddings).",
+    "Query it per task and return a small set of files with line ranges.",
+    "Fire retrieval at a specific moment, not always on.",
+    "Measure time to first correct file before and after adding it."
+   ],
+   "pitfalls": [
+    "Always-on retrieval that adds noise to every prompt.",
+    "Index drift when the repos change and the index does not."
+   ],
+   "example": {
+    "who": "Uber, adjacent",
+    "what": "The research notes cite a context graph of about 24 million nodes spanning 30+ systems, where a grounded query took 38 seconds against 20 minutes ungrounded. That scale needs a retrieval service; a handful of repos does not.",
+    "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+   }
+  },
+  "Map file plus docs folder plus knowledge store": {
+   "do_it": [
+    "Keep a root CLAUDE.md of about 100 lines that only points to files.",
+    "Write a per-ticket spec file in the repo (for example docs/plans/<ticket>.md) and name it in the agent brief.",
+    "Add a docs index so an agent opens one page, not the whole folder.",
+    "Put knowledge shared across repos in a shared knowledge store (a team wiki or similar) and fetch it on demand.",
+    "Check the brief lists goal, files and one acceptance command."
+   ],
+   "pitfalls": [
+    "Stale docs that the agent trusts.",
+    "Re-researching 10 to 15 repos on every ticket instead of reading a summary."
+   ],
+   "example": {
+    "who": "OpenAI harness team",
+    "what": "The team uses a roughly 100-line AGENTS.md as a table of contents into a docs folder that is the system of record. A doc-gardening agent keeps it current and lints check structure. They report a single large file crowded the context and rotted.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  }
+ },
+ "impl_loop.build-verify-fix-loop": {
+  "Capped loop with tier-up": {
+   "do_it": [
+    "Run the plan's checks from a script after each build and capture the failing output with expected values.",
+    "Send the failures to a fix round on the mid model.",
+    "If a check still fails, run round two on the strong model with fresh context and the same evidence.",
+    "Stop after round two, write the state to a file and notify the human.",
+    "Record the rounds and which tier fixed it.",
+    "Give every required CI check one owner and one stage, and keep the loop watching CI after the PR opens (Golds)."
+   ],
+   "pitfalls": [
+    "Pass or fail with no evidence makes the agent repeat the same fix.",
+    "Letting the agent weaken a check to turn it green."
+   ],
+   "example": {
+    "who": "Stripe Minions",
+    "what": "Stripe's blueprints mix deterministic nodes (lint, push) with agent nodes (implement, fix CI). Research notes report a cap of two CI rounds before escalating to human review. The deterministic parts run without a model.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+   }
+  },
+  "Fixed three rounds then human": {
+   "do_it": [
+    "Set a flat cap of three fix rounds on one model.",
+    "Run the same checks each round and keep the output.",
+    "After round three, stop and hand to a human with the evidence.",
+    "Keep it only for small tasks."
+   ],
+   "pitfalls": [
+    "Three rounds on the same model repeat the same blind spot.",
+    "No stuck-human path if the notification is missed."
+   ],
+   "example": null
+  },
+  "Goal-evaluator loop": {
+   "do_it": [
+    "Write a stop condition that an evaluator can judge from the transcript.",
+    "Pair it with an exit code from a real check and a turn cap.",
+    "Use it for exploratory work where no check exists yet.",
+    "Convert the condition to a mechanical check once the work stabilises."
+   ],
+   "pitfalls": [
+    "A stop condition the model must judge can be satisfied by wishful reading.",
+    "A loop with no cap or named outcome."
+   ],
+   "example": null
+  },
+  "Unbounded until green": {
+   "do_it": [
+    "Do not adopt this option; if you find yourself running it, add a cap.",
+    "Put a round and budget limit into the launcher script.",
+    "Add an alert when a run passes the limit."
+   ],
+   "pitfalls": [
+    "It burns budget when the check itself is wrong.",
+    "The agent may edit the check to pass."
+   ],
+   "example": {
+    "who": "Spotify, adjacent",
+    "what": "Spotify names the passing-but-wrong PR as the worst failure. An unbounded loop that rewrites a check to pass produces exactly that.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   }
+  }
+ }
+}

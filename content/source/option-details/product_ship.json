@@ -1,0 +1,116 @@
+{
+  "product_ship.product-analytics": {
+    "Tracking plan written with the feature, events named in the spec": {
+      "do_it": [
+        "Add an 'Events' section to the feature spec with 3 to 5 events.",
+        "Use verb-noun names (quiz_started).",
+        "Add a test that the event fires."
+      ],
+      "pitfalls": [
+        "Dozens of events nobody reads."
+      ],
+      "example": {
+        "who": "Segment",
+        "what": "Protocols tracking plans block or flag events that break the plan.",
+        "url": "https://www.twilio.com/docs/segment/protocols/tracking-plan/create"
+      }
+    },
+    "Agent-readable analytics (PostHog-style)": {
+      "do_it": [
+        "Give the agent read-only access first."
+      ],
+      "pitfalls": [
+        "Letting the agent change dashboards unreviewed."
+      ],
+      "example": {
+        "who": "PostHog",
+        "what": "AI creates 58.7% of insights, 56.4% of dashboards and 45.8% of experiments in PostHog (Sep 2026 snapshot).",
+        "url": "https://posthog.com/blog/how-ai-changes-posthog"
+      }
+    },
+    "Learning goals before outcome goals": {
+      "do_it": [
+        "Write one question per feature: 'did people find it?'",
+        "Set an outcome target after 30 days of data."
+      ],
+      "pitfalls": [
+        "Staying on understanding forever."
+      ],
+      "example": {
+        "who": "Spotify",
+        "what": "Experiments with Learning: a learning rate near 64% compared with a lower win rate.",
+        "url": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+      }
+    },
+    "No analytics until there are users": {
+      "do_it": [
+        "Add a one-line trigger: instrument when weekly visits pass a number you name."
+      ],
+      "pitfalls": [
+        "Never revisiting the trigger."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "At small scale a handful of events cannot support percentages.",
+        "url": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+      }
+    }
+  },
+  "product_ship.experiments-and-flags": {
+    "Every agent change behind a flag with a kill switch": {
+      "do_it": [
+        "Use a simple environment flag first.",
+        "Give each flag an owner and an expiry date.",
+        "Add a cleanup ticket with each flag."
+      ],
+      "pitfalls": [
+        "Flags with no expiry."
+      ],
+      "example": {
+        "who": "LaunchDarkly",
+        "what": "A flagged change started a guarded release and rolled back automatically in their own AI software factory.",
+        "url": "https://launchdarkly.com/blog/our-ai-software-factory-saved-me-from-an-incident/"
+      }
+    },
+    "Guarded rollout with metric guardrails and auto-rollback": {
+      "do_it": [
+        "Pick one guardrail: errors per request."
+      ],
+      "pitfalls": [
+        "Guardrails with no baseline."
+      ],
+      "example": {
+        "who": "LaunchDarkly",
+        "what": "Guarded releases mitigate risk with automatic checks.",
+        "url": "https://launchdarkly.com/blog/how-launchdarkly-guards-releases-to-build-trust-and-mitigate-risk/"
+      }
+    },
+    "A/B experiments, after error analysis": {
+      "do_it": [
+        "Do error analysis on real failures first.",
+        "Decide the metric before starting."
+      ],
+      "pitfalls": [
+        "Stopping a test when it looks good."
+      ],
+      "example": {
+        "who": "Spotify",
+        "what": "Experiments with Learning: learning rate about 64%, teams experimenting grew toward 300.",
+        "url": "https://engineering.atspotify.com/2025/9/spotifys-experiments-with-learning-framework"
+      }
+    },
+    "No flags: revert on failure": {
+      "do_it": [
+        "Keep it for private tools."
+      ],
+      "pitfalls": [
+        "Using it for public pages."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "Revert-on-failure is the baseline the other options improve on.",
+        "url": "https://launchdarkly.com/blog/how-launchdarkly-guards-releases-to-build-trust-and-mitigate-risk/"
+      }
+    }
+  }
+}

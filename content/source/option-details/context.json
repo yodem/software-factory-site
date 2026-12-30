@@ -1,0 +1,457 @@
+{
+  "context.map-file": {
+    "Short index map pointing to docs": {
+      "do_it": [
+        "Open with 2-3 lines on what the repo is, then the build, test and verify commands.",
+        "Add a one-line-per-folder map and 3-5 rules, each naming the check that enforces it.",
+        "Link to docs under `docs/` instead of inlining them; pass paths and do not @-include whole folders.",
+        "Make `AGENTS.md` a one-line pointer to `CLAUDE.md`.",
+        "Add a line-count check in code (as claude_md_check.py does) and run an audit over all repos."
+      ],
+      "pitfalls": [
+        "The budget check is skipped in repos without a verify script.",
+        "Links to renamed docs; run a link check."
+      ],
+      "example": {
+        "who": "Vercel",
+        "what": "An 8KB compressed docs index in AGENTS.md reached 100 percent pass on Next.js 16 evals against 79 percent for skills.",
+        "url": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals"
+      }
+    },
+    "Long instruction file": {
+      "do_it": [
+        "Only if the repo is tiny: one file under about 60 lines.",
+        "Split it the moment it passes that size."
+      ],
+      "pitfalls": [
+        "Each added lesson raises cost on every later run.",
+        "Agents skip parts of long files."
+      ],
+      "example": {
+        "who": "OpenAI Codex harness team",
+        "what": "Tried one big file first and found it crowded context and rotted; moved to a short index.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    },
+    "Generated map (LLM or script)": {
+      "do_it": [
+        "If used, generate only the folder map and command lines from the tree and package files.",
+        "Keep the rules section handwritten.",
+        "Diff the generated part in review like any other change."
+      ],
+      "pitfalls": [
+        "An LLM-written rules section lowered success in the ETH study.",
+        "A generated file restates the code and adds cost."
+      ],
+      "example": {
+        "who": "ETH Zurich SRI Lab",
+        "what": "LLM-generated context files lowered success about 3 percent and raised cost over 20 percent across 4 agents and two benchmarks; developer-written files raised success about 4 percent.",
+        "url": "https://arxiv.org/abs/2602.11988"
+      }
+    },
+    "No map file": {
+      "do_it": [
+        "Make sure README states the verify command.",
+        "Revisit when an agent first guesses the wrong command."
+      ],
+      "pitfalls": [
+        "The agent invents a verify command or skips checking."
+      ],
+      "example": null
+    }
+  },
+  "context.repo-docs-and-adrs": {
+    "docs/ tree with index and architecture page": {
+      "do_it": [
+        "Create `docs/README.md` as a one-screen index.",
+        "Write one architecture page of data and state flows; add a desired section only where agents repeat a bad pattern.",
+        "Add a per-module doc only where agents got lost.",
+        "Link the index from the root map.",
+        "Audit every repo for the index once and treat failures as the backlog."
+      ],
+      "pitfalls": [
+        "A five-file `.ai/` layout in a 300-line repo is empty ceremony; skip small repos.",
+        "Files drift unless a freshness check covers them."
+      ],
+      "example": {
+        "who": "OpenAI Codex harness team",
+        "what": "Moved from one big file to a short map over a docs tree that is the system of record.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    },
+    "ADR files beside the code": {
+      "do_it": [
+        "Create `docs/adr/` and one template: context, decision, alternatives, consequences, status.",
+        "Backfill the five decisions that already shaped the repo.",
+        "Promote a decision from a plan to an ADR when it changes architecture.",
+        "Supersede, never edit.",
+        "Link the folder from the root map."
+      ],
+      "pitfalls": [
+        "ADRs for trivia.",
+        "Nobody links them from the map so no agent reads them."
+      ],
+      "example": {
+        "who": "Graphy",
+        "what": "Writes the decision record before the code and hands it to coding assistants as guidance.",
+        "url": "https://graphy.dev/blog/write-the-decision-before-the-code-how-graphy-uses-adrs-to-guide-ai-coding-assistants"
+      }
+    },
+    "Generated docs from code (wiki-style)": {
+      "do_it": [
+        "Use it as a reading aid for an unfamiliar repo.",
+        "Do not commit generated text as if it were reviewed docs.",
+        "Keep decisions in handwritten ADRs."
+      ],
+      "pitfalls": [
+        "Generated text trusted without a check."
+      ],
+      "example": {
+        "who": "Cognition",
+        "what": "DeepWiki generates a navigable wiki and search for repos; more than 50,000 public repos indexed.",
+        "url": "https://cognition.com/blog/deepwiki"
+      }
+    },
+    "Decisions only in plan files and memory notes": {
+      "do_it": [
+        "Keep plan files in the repo.",
+        "Move a decision to an ADR the day it outlives its ticket."
+      ],
+      "pitfalls": [
+        "Decisions argued again after the ticket closes."
+      ],
+      "example": null
+    },
+    "Doc-on-change rule plus post-merge question": {
+      "do_it": [
+        "Name the triggers: a new decision, a new component, a stack change.",
+        "Add the post-merge question to the merge step.",
+        "Count doc updates in the weekly report.",
+        "Make updating the repo brain part of every PR, as in the small-team setup Dahan describes."
+      ],
+      "pitfalls": [
+        "Read as never document.",
+        "Counting any docs edit as compliance."
+      ],
+      "example": null
+    },
+    "Freshness check (mtime script, guard tests)": {
+      "do_it": [
+        "Write a script that compares each doc's last change with the files it names.",
+        "Add guard tests that compare generated lists (commands, options) with the docs.",
+        "Run it weekly and send the flags to the weekly report.",
+        "Fix or acknowledge each flag."
+      ],
+      "pitfalls": [
+        "A fresh mtime is not correct content.",
+        "Running it by hand."
+      ],
+      "example": null
+    },
+    "Merge gate on stale docs": {
+      "do_it": [
+        "Run the freshness check on pull requests in report-only mode.",
+        "Review the false-positive rate for several weeks.",
+        "Switch to blocking only for docs that name a verify command."
+      ],
+      "pitfalls": [
+        "A noisy gate trains everyone to override it."
+      ],
+      "example": {
+        "who": "Spotify",
+        "what": "Treats a pull request that passes CI but is functionally wrong as the worst failure and adds independent verifiers.",
+        "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+      }
+    }
+  },
+  "context.external-store": {
+    "Second-brain library plus a summary per repo": {
+      "do_it": [
+        "Keep one store as the home for cross-repo knowledge and leave its existing pages as they are.",
+        "Create one entry with a paragraph per repo, generated from the repo list and refreshed monthly.",
+        "Link each repo's root map to its paragraph and back.",
+        "Query the store for cross-repo knowledge and keep repo facts in the repo."
+      ],
+      "pitfalls": [
+        "Building it before any repo has a map.",
+        "Forgetting to link each repo back to its entry."
+      ],
+      "example": {
+        "who": "Factory",
+        "what": "Layers structured repo overviews, semantic search, targeted file operations and enterprise sources (Datadog, Slack, Notion) for large codebases.",
+        "url": "https://factory.com/news/context-window-problem"
+      }
+    },
+    "Cross-repo context repo in git": {
+      "do_it": [
+        "Create one repo with a summary file per repo and shared conventions.",
+        "Review changes as pull requests.",
+        "Skip it if the store already holds the summaries."
+      ],
+      "pitfalls": [
+        "Two central stores for the same summaries."
+      ],
+      "example": {
+        "who": "Port",
+        "what": "Describes versioning what agents know as a shared, reviewed artifact.",
+        "url": "https://software-factories.port.io/patterns/shared-agent-context"
+      }
+    },
+    "Team wiki": {
+      "do_it": [
+        "Give each area an owner.",
+        "Query the wiki before planning.",
+        "Publish on save through the wiki's own sync."
+      ],
+      "pitfalls": [
+        "Pages without owners go stale."
+      ],
+      "example": null
+    },
+    "Everything in repo files (no external store)": {
+      "do_it": [
+        "Copy a cross-repo fact into each repo that needs it.",
+        "Add a link check across repos."
+      ],
+      "pitfalls": [
+        "Drift: the fact is corrected in one repo and not the rest."
+      ],
+      "example": null
+    },
+    "Code knowledge graph": {
+      "do_it": [
+        "Run a plain-retrieval eval first.",
+        "Build the graph only if the eval shows it fails on cross-system questions."
+      ],
+      "pitfalls": [
+        "Cost grows with the code base."
+      ],
+      "example": null
+    },
+    "Owner-approved updates (agent proposes, owner approves)": {
+      "do_it": [
+        "Mark plain notes auto-update and behaviour files gated.",
+        "Record each gated proposal and its answer.",
+        "Never let a skill edit itself."
+      ],
+      "pitfalls": [
+        "Approving in bulk without reading."
+      ],
+      "example": null
+    },
+    "Tribal-knowledge capture passes": {
+      "do_it": [
+        "Once a month read the session records for decisions that were never written down.",
+        "Add a flashlight note when an agent fails in an area.",
+        "Ask the owner about the gaps and write the answer where the placement rule says."
+      ],
+      "pitfalls": [
+        "No log of which areas keep failing."
+      ],
+      "example": null
+    }
+  },
+  "context.retrieval": {
+    "Grep, glob and file tools (agentic search)": {
+      "do_it": [
+        "Leave code retrieval to the agent's search tools.",
+        "Make sure the root map names the key folders so searches are not blind.",
+        "Add ripgrep where it is missing."
+      ],
+      "pitfalls": [
+        "Blind search in a large repo burns tokens."
+      ],
+      "example": {
+        "who": "Snap",
+        "what": "Chose exact search with sub-second p95 as the primitive; its AI search is a loop of 5-10 exact searches, deliberately not RAG.",
+        "url": "https://eng.snap.com/code_search"
+      }
+    },
+    "Tools and MCP that fetch on demand": {
+      "do_it": [
+        "Expose the knowledge-store search and a verify command as tools.",
+        "Make each tool return a short answer, not a document.",
+        "Have sub-agents return 1-2k token summaries."
+      ],
+      "pitfalls": [
+        "Floods of text from one tool call."
+      ],
+      "example": {
+        "who": "Anthropic",
+        "what": "Sub-agents return 1-2k token summaries and the lead keeps its context clean; compaction, note-taking and sub-agents combine.",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    },
+    "Semantic (embedding) search": {
+      "do_it": [
+        "Run a golden-case eval on the cheap option first.",
+        "Add an index only for the corpus where the eval fails.",
+        "Plan for re-indexing."
+      ],
+      "pitfalls": [
+        "Stale index.",
+        "Chunks that cut code in the middle."
+      ],
+      "example": {
+        "who": "Cursor",
+        "what": "Semantic search on top of grep gave 12.5 percent higher accuracy on average (6.5-23.5 percent by model); the A/B test showed +0.3 percent code retention overall and +2.6 percent on repos with 1,000+ files.",
+        "url": "https://cursor.com/blog/semsearch"
+      }
+    },
+    "Hybrid search with rerank": {
+      "do_it": [
+        "Keep the original text so quotes can be verified.",
+        "Combine keyword and vector scores, then rerank.",
+        "Tune on the golden set."
+      ],
+      "pitfalls": [
+        "A tiny tuning set."
+      ],
+      "example": null
+    },
+    "Repo map or code graph (AST)": {
+      "do_it": [
+        "Try an AST repo map only on a repo where search fails.",
+        "Measure tokens saved against tokens spent."
+      ],
+      "pitfalls": [
+        "Map larger than what it saves."
+      ],
+      "example": {
+        "who": "Aider",
+        "what": "A tree-sitter and graph-ranked repo map as a compact code view.",
+        "url": "https://aider.chat/docs/repomap.html"
+      }
+    }
+  },
+  "context.memory": {
+    "Notes file and scratchpad plus compaction": {
+      "do_it": [
+        "Tell the agent to keep a notes file for any long task.",
+        "Compact context at natural breaks.",
+        "Let sub-agents return 1-2k token summaries.",
+        "Commit the notes when they matter."
+      ],
+      "pitfalls": [
+        "Notes that are never read back."
+      ],
+      "example": {
+        "who": "Anthropic",
+        "what": "Compaction, note-taking and sub-agents combine for long tasks, with context treated as a scarce resource.",
+        "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+      }
+    },
+    "Filesystem memory (files the agent reads and writes)": {
+      "do_it": [
+        "Keep one index file that points to one file per memory.",
+        "Review new entries in the diff.",
+        "Gate memory that steers behaviour.",
+        "Prune entries that are older than 90 days and no longer true."
+      ],
+      "pitfalls": [
+        "Stale entries steer the agent."
+      ],
+      "example": {
+        "who": "Letta",
+        "what": "A plain filesystem with gpt-4o-mini scored 74.0 percent on LoCoMo, beating specialised memory tools; the authors note benchmarks may be weak.",
+        "url": "https://www.letta.com/blog/benchmarking-ai-agent-memory/"
+      }
+    },
+    "Fact-extraction memory products (mem0, Graphiti, Cognee)": {
+      "do_it": [
+        "Run the golden cases against plain search first.",
+        "Trial the product on the same cases.",
+        "Check data isolation between users before use.",
+        "Keep the original quotes."
+      ],
+      "pitfalls": [
+        "Cost per message adds up.",
+        "Default setups may share data."
+      ],
+      "example": null
+    },
+    "Path-scoped learned memory served by tools": {
+      "do_it": [
+        "Store lessons per path.",
+        "Serve them with a tool or hook on edit.",
+        "Review lessons monthly."
+      ],
+      "pitfalls": [
+        "Contradicting lessons."
+      ],
+      "example": {
+        "who": "Entelligence",
+        "what": "Moved lessons from rules files to path-scoped memory served over MCP with pre-edit hooks.",
+        "url": "https://entelligence.ai/research/self-improving-coding-agents"
+      }
+    },
+    "No cross-session memory": {
+      "do_it": [
+        "Commit anything that matters to docs.",
+        "Revisit when the same correction repeats."
+      ],
+      "pitfalls": [
+        "The same correction every week."
+      ],
+      "example": null
+    }
+  },
+  "context.enforcement": {
+    "Hooks and verifiers for rules that must hold": {
+      "do_it": [
+        "List the rules that have no exceptions.",
+        "Write each as a hook or check that exits non-zero.",
+        "Break each once on purpose to see it go red.",
+        "Delete the prose line.",
+        "Keep irreversible-action rules in security.must-never-hooks."
+      ],
+      "pitfalls": [
+        "An over-broad hook blocks legitimate work."
+      ],
+      "example": {
+        "who": "Spotify",
+        "what": "Treats a PR that passes CI but is functionally wrong as the worst failure and adds independent verifiers behind MCP.",
+        "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+      }
+    },
+    "Prose-only rules with human review": {
+      "do_it": [
+        "Keep prose for rules that need judgement.",
+        "Name the human who reviews."
+      ],
+      "pitfalls": [
+        "No-exception rules left as prose."
+      ],
+      "example": null
+    },
+    "Mixed: constraint pyramid with each rule at its lowest layer": {
+      "do_it": [
+        "Tag every CLAUDE.md rule: structure, static analysis, self-verification, prose or human review.",
+        "Move the three most broken no-exception rules down first.",
+        "Keep the commit gate and the line-budget check.",
+        "Re-tag when a rule is broken twice."
+      ],
+      "pitfalls": [
+        "Tags never used."
+      ],
+      "example": {
+        "who": "Martin Stepanek",
+        "what": "Makes the wrong code impossible with structure and checks before relying on prose rules.",
+        "url": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg"
+      }
+    },
+    "Everything as hooks": {
+      "do_it": [
+        "Do this only after the mixed policy has run for a while."
+      ],
+      "pitfalls": [
+        "Blocks legitimate work."
+      ],
+      "example": {
+        "who": "One practitioner",
+        "what": "Argues CLAUDE.md rules are not guaranteed and converts them to hooks.",
+        "url": "https://alexandr.studio/en/posts/force-claude-code-hooks"
+      }
+    }
+  }
+}

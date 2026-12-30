@@ -1,0 +1,84 @@
+{
+ "product.should-we-build": {
+  "Written bet with a named decider and kill criteria": "A five-line bet, one decider",
+  "Explore then converge (prototype several, pick one)": "Build a few, keep one",
+  "Demo first (demo, do not memo)": "Show a demo, then decide",
+  "Skip the gate for internal tools": "No approval for own tools"
+ },
+ "intake.source-connectors": {
+  "Single backlog plus weekly proposal pass": "One list, weekly proposals",
+  "Chat-first gateway": "Ask in chat",
+  "Signal-driven auto-tickets": "Errors become tickets",
+  "Issue-to-PR trigger": "A label starts a run"
+ },
+ "spec.validation-first": {
+  "Validation table in the spec": "A small table of proofs",
+  "Unit tests as gate": "The agent’s own tests",
+  "Holdout scenarios outside the repo": "Tests the agent can’t see",
+  "Evaluation contract": "A second agent judges"
+ },
+ "impl_loop.build-verify-fix-loop": {
+  "Capped loop with tier-up": "Two tries, stronger model, stop",
+  "Fixed three rounds then human": "Three tries, then a person",
+  "Goal-evaluator loop": "A second model watches the goal",
+  "Unbounded until green": "Keep going until it passes"
+ },
+ "verification.verify-entrypoint": {
+  "Per-repo verify script": "One script per project",
+  "Verify skill or MCP tool": "A “verify” tool",
+  "List commands in CLAUDE.md only": "A list of commands"
+ },
+ "review.lens-library": {
+  "Five own lenses from your standards": "Five reviewers, one concern each",
+  "One precision-tuned reviewer": "One careful reviewer",
+  "Generic review packs": "A ready-made pack"
+ },
+ "merge_gates.unattended-merge-graduation": {
+  "Per-class graduation with a classes file": "Each kind of change earns it",
+  "Always human go-ahead": "Always ask me",
+  "Global auto-merge when checks pass": "Everything that passes",
+  "Shadow mode for AI reviewers first": "AI reviews, but doesn’t count yet"
+ },
+ "learning.intervention-as-bug": {
+  "Auto-ticket per intervention": "Every correction becomes a ticket",
+  "Manual note at close": "I note it myself",
+  "Weekly batch from the weekly review": "A weekly list"
+ },
+ "context.map-file": {
+  "Short index map pointing to docs": "A short map with links",
+  "Long instruction file": "One long file",
+  "Generated map (LLM or script)": "A generated map",
+  "No map file": "No file"
+ },
+ "intake.ticket-template": {
+  "Problem / Idea / Direction": "Problem, idea, direction",
+  "Full spec in the ticket": "The full spec",
+  "Free-form prompt": "Whatever they type"
+ },
+ "impl_loop.context-loading": {
+  "Map file plus docs folder plus knowledge store": "The map, then only what it needs",
+  "One large CLAUDE.md": "One big file",
+  "Vendor-neutral .ai folder": "A folder any tool can read",
+  "Retrieval service": "Search across everything"
+ },
+ "context.repo-docs-and-adrs": {
+  "docs/ tree with index and architecture page": "A docs folder with an index",
+  "ADR files beside the code": "A record per big decision",
+  "Generated docs from code (wiki-style)": "Docs generated from code",
+  "Decisions only in plan files and memory notes": "Only in the plans",
+  "Doc-on-change rule plus post-merge question": "Ask after every merge",
+  "Freshness check (mtime script, guard tests)": "A script that finds old docs",
+  "Merge gate on stale docs": "No merge with old docs"
+ },
+ "security.must-never-hooks": {
+  "Hooks plus permissions in code": "Code that blocks it",
+  "Prose rules file": "A written rule",
+  "Sandbox boundary": "A place where it can’t happen",
+  "Human approves each call": "A person confirms each time"
+ },
+ "baseline.current-state-inventory": {
+  "Hand-written inventory page": "I write a page",
+  "Generated inventory file": "A script writes it down",
+  "Survey by an agent each time": "An agent looks around"
+ }
+}

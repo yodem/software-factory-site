@@ -1,0 +1,232 @@
+{
+ "security.must-never-hooks": {
+  "Hooks plus permissions in code": {
+   "do_it": [
+    "List the rules that have no exceptions (secrets, settings files, ID patterns, destructive commands).",
+    "Write a PreToolUse hook that reads each Edit, Write and Bash call and denies on a match, with the reason in the message.",
+    "Add deny rules in settings for the same paths and enable branch protection on main.",
+    "Test each hook with a call that should be blocked.",
+    "Give each guard an owner and an expiry, and log denied calls."
+   ],
+   "pitfalls": [
+    "Retiring a guard and forgetting the rule it covered; check the rule is still met by hand.",
+    "Treating tool output or chat text as instructions."
+   ],
+   "example": {
+    "who": "Anthropic, Claude Code",
+    "what": "Anthropic documents sandboxing and permission controls for Claude Code so that boundaries are enforced by the environment, not the prompt. The playbook also notes blanket allow rules are disabled in auto mode.",
+    "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+   }
+  },
+  "Prose rules file": {
+   "do_it": [
+    "Write the rule in CLAUDE.md as a short sentence.",
+    "Mark it as style or preference only.",
+    "For anything that must never happen, add a hook instead."
+   ],
+   "pitfalls": [
+    "Prose is the weakest layer; the agent can ignore it.",
+    "Writing a never-rule in prose and calling it enforced."
+   ],
+   "example": {
+    "who": "Claude Code best practices, adjacent",
+    "what": "The documentation advises enforcing no-exception rules with hooks, permissions or a sandbox, and keeping CLAUDE.md short. Prose is for guidance.",
+    "url": "https://code.claude.com/docs/en/best-practices"
+   }
+  },
+  "Sandbox boundary": {
+   "do_it": [
+    "Identify the action with real-world cost (database write, network, deploy).",
+    "Use a read-only database role or an egress allowlist so the action cannot happen.",
+    "Run risky work inside the sandbox with only the mounted paths it needs.",
+    "Test by trying the forbidden action from inside it."
+   ],
+   "pitfalls": [
+    "A client-side flag the session can override is not a boundary.",
+    "Mounting more than the task needs."
+   ],
+   "example": {
+    "who": "Anthropic, Claude Code sandboxing",
+    "what": "The page describes filesystem and network isolation so that the agent works inside defined limits and fewer permission prompts are needed. The limit comes from the environment, not a request.",
+    "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+   }
+  },
+  "Human approves each call": {
+   "do_it": [
+    "List the few actions that always need a person (deploy, send message, delete).",
+    "Make the hook return ask for those calls.",
+    "Show the call and what it will change in the prompt.",
+    "Review the list monthly and move routine ones to a script check."
+   ],
+   "pitfalls": [
+    "Prompt fatigue leads to approving by habit.",
+    "A dialog with no decision package."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "Per-call approval causes approval fatigue; sandboxing cut permission prompts by 84% in internal use.",
+    "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+   }
+  }
+ },
+ "security.path-risk-router": {
+  "Path map read by the task gate": {
+   "do_it": [
+    "Create a paths.json mapping path patterns to low, medium or high (hooks, schedulers, secrets, settings, deploy = high).",
+    "Have the task gate list the changed paths and take the highest level.",
+    "Make the gate unable to lower the level; only a person can.",
+    "Print the floor in the PR body and require a named approver for high.",
+    "Keep a hard-stop list that blocks merge."
+   ],
+   "pitfalls": [
+    "A path map nobody updates when directories move.",
+    "Letting a model lower the floor."
+   ],
+   "example": {
+    "who": "Stripe",
+    "what": "An internal security control framework stops minions from using tools for destructive actions, on top of QA-only devboxes.",
+    "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+   }
+  },
+  "Risk assessment by a model": {
+   "do_it": [
+    "After build, ask a model to score the change low, medium or high with reasons.",
+    "Pass the score into the router as an input, not as the answer.",
+    "Let it only raise the floor set by paths.",
+    "Log disagreements between the model score and the path floor."
+   ],
+   "pitfalls": [
+    "A model can miss a risky path it has not seen.",
+    "Treating the score as a gate."
+   ],
+   "example": null
+  },
+  "One level for all changes": {
+   "do_it": [
+    "State in the repo map that all changes get the same review.",
+    "Pick one review step (for example one cross-family review) and run it every time.",
+    "Revisit when the repo gets a second sensitive area."
+   ],
+   "pitfalls": [
+    "Sensitive and trivial changes get the same depth.",
+    "It does not scale past one purpose."
+   ],
+   "example": null
+  },
+  "Autonomy graded by change class": {
+   "do_it": [
+    "Define change classes (docs, dependency bumps, test-only).",
+    "Track clean runs per class in a ledger.",
+    "After N clean runs let that class merge unattended.",
+    "Revoke on one incident and write the reason down."
+   ],
+   "pitfalls": [
+    "Granting autonomy by agent name instead of by action and path.",
+    "Graduating autonomy and never revoking it."
+   ],
+   "example": {
+    "who": "Joe Paravisini",
+    "what": "Their factory grades autonomy per class of work and can pull it back with an andon-cord revocation after an incident. Changes to the factory itself are never autonomous.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  }
+ },
+ "security.credential-isolation": {
+  "Isolated host with a broker and scoped tokens": {
+   "do_it": [
+    "Run credentialed work on a build host or a runner, not a laptop.",
+    "Run a local proxy that holds the real provider key in a mode-600 file outside any repo.",
+    "Give the pane a dummy key and have the proxy log each call with the ticket ID.",
+    "Set a per-run budget in the proxy and a monthly cap at the provider.",
+    "Add an egress allowlist on the host."
+   ],
+   "pitfalls": [
+    "Putting a cap only in the prompt.",
+    "Letting the agent reuse the operator's logged-in browser session."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "Anthropic describes keeping tokens unreachable from the sandbox where generated code runs, using a vault and proxy. The same idea at small scale is a dummy key in the pane and a proxy outside it.",
+    "url": "https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle"
+   }
+  },
+  "Env files outside repos, typed by hand": {
+   "do_it": [
+    "Create a mode-600 env file outside every repo.",
+    "Type the secret in your own terminal with hidden input; never through chat or a shell escape.",
+    "Source the file at run time only for the processes that need it.",
+    "Add a secret scan to pre-commit."
+   ],
+   "pitfalls": [
+    "Typing a secret into chat or a shell escape.",
+    "Secrets in files the agent reads."
+   ],
+   "example": {
+    "who": "The Twelve-Factor App",
+    "what": "Config, credentials included, belongs in the environment and never in the repo.",
+    "url": "https://12factor.net/config"
+   }
+  },
+  "Vendor cloud runner with secret vault": {
+   "do_it": [
+    "Pick a runner with a secret vault (for example Claude Code GitHub Actions).",
+    "Use OIDC federation instead of static CI secrets where possible.",
+    "Give the agent its own account with task-scoped permissions.",
+    "Review run logs for leaked values."
+   ],
+   "pitfalls": [
+    "Static CI secrets instead of OIDC.",
+    "Using the ticket opener's identity for the agent."
+   ],
+   "example": null
+  },
+  "Secrets in the repo or chat": {
+   "do_it": [
+    "Do not use it.",
+    "If a key reached chat or a repo, revoke it and rotate it now.",
+    "Add a pre-commit secret scan so it cannot happen again."
+   ],
+   "pitfalls": [
+    "The key stays in history and logs.",
+    "The agent may echo it into a PR or log."
+   ],
+   "example": null
+  }
+ },
+ "security.sensitive-check-output": {
+  "Prose rule only": {
+   "do_it": [
+    "Add a line to the agent instructions.",
+    "Trust it."
+   ],
+   "pitfalls": [
+    "Instructions are context, not enforcement."
+   ],
+   "example": {
+    "who": "Claude Code docs",
+    "what": "Context files shape behaviour but anything that must hold needs a hard control.",
+    "url": "https://code.claude.com/docs/en/best-practices"
+   }
+  },
+  "Aggregate-only checks with a scrubber and deny rules": {
+   "do_it": [
+    "Add a sensitive-repo file with deny globs and redact regexes.",
+    "Write checks as aggregates: test \"$(... | wc -l)\" -ge 1.",
+    "Lint check lines for cat, head, jq ., select * and grep without -c or -q.",
+    "Pass gate output and recorded tails through one scrubber.",
+    "Add Read deny rules for the data directory.",
+    "Set a short transcript retention for the repo."
+   ],
+   "pitfalls": [
+    "A read-back instruction can itself pull a row into the transcript.",
+    "Relying on the hook alone.",
+    "Over-broad redaction hides real failures."
+   ],
+   "example": {
+    "who": "agentpatterns.ai",
+    "what": "Describes replacing tool output in a PostToolUse hook and four failure modes, which is why it is a second layer, not the only one.",
+    "url": "https://agentpatterns.ai/tool-engineering/posttooluse-output-replacement/"
+   }
+  }
+ }
+}

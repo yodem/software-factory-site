@@ -1,0 +1,195 @@
+{
+  "human_roles.three-checkpoints": {
+    "Three fixed gates": {
+      "do_it": [
+        "Add an intake step: the agent asks three questions and proposes how success will be checked; the ticket owner confirms.",
+        "Show the plan as a page with decisions first; approve it explicitly with a choice, not a note.",
+        "Move the ticket to In Progress on approval.",
+        "Review the PR at the end and merge it by a named human.",
+        "Do not add other routine human steps."
+      ],
+      "pitfalls": [
+        "Approving by silence: a note without a choice is not acceptance.",
+        "An approval reused after the payload changed."
+      ],
+      "example": {
+        "who": "Joe Paravisini",
+        "what": "Their factory has three human touchpoints and a plan stage published as a PR with a validation contract. Everything else runs without a person.",
+        "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+      }
+    },
+    "Gates at plan, outcome and knowledge": {
+      "do_it": [
+        "Pick three gates: plan or spec, experiencing the feature, knowledge changes.",
+        "Route code review to a reviewer from a different model family except where path risk is high.",
+        "Build the path router before dropping code review.",
+        "Check after a month whether the human still catches things."
+      ],
+      "pitfalls": [
+        "Dropping code review before the router exists.",
+        "Skipping the plan gate because the build is fast."
+      ],
+      "example": {
+        "who": "Simon Willison on the five levels",
+        "what": "Level 4 has you write specs and review plans while agents build, and level 3 has you review diffs full time. This option aims at level 4 with risk floors.",
+        "url": "https://simonwillison.net/2026/jan/28/the-five-levels/"
+      }
+    },
+    "IDE babysitting": {
+      "do_it": [
+        "Reserve it for learning a new area.",
+        "Write down what you learn about where the agent goes wrong.",
+        "Set a time limit and move to gates once the loop is understood."
+      ],
+      "pitfalls": [
+        "It limits throughput to a small team's attention.",
+        "It never ends if nothing forces the move."
+      ],
+      "example": {
+        "who": "Simon Willison on the five levels",
+        "what": "The levels describe the human as full-time reviewer at level 3, where most people top out. Watching every step is that role at its most intense.",
+        "url": "https://simonwillison.net/2026/jan/28/the-five-levels/"
+      }
+    },
+    "No human review": {
+      "do_it": [
+        "Only consider it with holdout scenarios the builder never sees.",
+        "Add production monitoring that alerts on regressions.",
+        "Keep a human merge for risk paths."
+      ],
+      "pitfalls": [
+        "Without holdouts there is no proof system.",
+        "Review volume grows while quality is not measured."
+      ],
+      "example": {
+        "who": "OpenAI harness team",
+        "what": "The team reports about 1,500 PRs with no hand-written code and optional human review, using agent review loops. The proof system includes bootable apps and observability; a small team lacks that.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    }
+  },
+  "human_roles.async-interrupt-inbox": {
+    "Board-backed question queue with push": {
+      "do_it": [
+        "Make a blocked pane write a question card to the board with a deep link and the options.",
+        "Push the card to the owner's phone.",
+        "Pause the lane's budget clock while waiting; let other lanes continue.",
+        "Return the answer to the pane, and never ask it twice after a restart.",
+        "Never show 'nothing needed' while a block is open.",
+        "Show state, evidence and next owner for each blocked item on the board, so a quiet agent reads as working and anyone on the team can answer, stop it or take over (Golds)."
+      ],
+      "pitfalls": [
+        "A queue with no owner or status, so asks go stale.",
+        "Too many concurrent judgment lanes for a small team."
+      ],
+      "example": {
+        "who": "OpenAI Symphony",
+        "what": "The issue tracker is the control plane: agents move issue state and humans review, with up to 500% more landed PRs on some teams.",
+        "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+      }
+    },
+    "Chat channel only": {
+      "do_it": [
+        "Send each question to one chat thread with a link.",
+        "Include the ticket ID and the options.",
+        "Mark answered ones with a reaction.",
+        "Move to a board once two lanes run at the same time."
+      ],
+      "pitfalls": [
+        "Questions drown in the chat history.",
+        "Questions asked again after restart."
+      ],
+      "example": null
+    },
+    "Watch the panes": {
+      "do_it": [
+        "Open the panes and read them on a schedule.",
+        "Use it for a single short run only.",
+        "Stop when a second lane starts."
+      ],
+      "pitfalls": [
+        "Misses a block that happens off-screen.",
+        "Waiting runs keep spending budget."
+      ],
+      "example": null
+    },
+    "Advisor agent first": {
+      "do_it": [
+        "Define a stuck rule (no progress in N minutes or a blocked flag).",
+        "Run a stronger agent that reads the pane and either answers or hands off.",
+        "Log what it decided.",
+        "Trial it for a week and compare human interruptions."
+      ],
+      "pitfalls": [
+        "It can answer a question that needed you.",
+        "Used before the inbox works, it hides the problem."
+      ],
+      "example": {
+        "who": "OpenAI harness team",
+        "what": "The team uses agent-to-agent review loops and cleanup agents so humans see less. The notes treat advisor agents as a trial.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    }
+  },
+  "human_roles.try-before-merge": {
+    "Per-worktree preview plus a journey": {
+      "do_it": [
+        "Boot a preview from each worktree with seed data.",
+        "Write a short journey in terms of what the user sees (open home on phone, tap menu, reach books in two taps).",
+        "Attach the preview link and the journey to the PR body.",
+        "Click through yourself before approving.",
+        "Count clean merged PRs, not open ones."
+      ],
+      "pitfalls": [
+        "No preview, so the check is skipped.",
+        "Journeys written as technical steps instead of what the user sees."
+      ],
+      "example": {
+        "who": "OpenAI harness team",
+        "what": "Each worktree boots its own app, with browser control and an ephemeral observability stack, so the agent and the reviewer can run the feature. The team notes human QA became the bottleneck.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    },
+    "Screenshots from the agent": {
+      "do_it": [
+        "Have the E2E step save screenshots of key states.",
+        "Attach them to the PR body.",
+        "Treat them as a supplement; still open the preview."
+      ],
+      "pitfalls": [
+        "Treating the agent's screenshots as the human's try.",
+        "Screens do not show behaviour or timing."
+      ],
+      "example": {
+        "who": "Anant Jain",
+        "what": "Their factory attaches proof such as screenshots to each PR, then layers CI, an inline bot, adversarial review and a human.",
+        "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+      }
+    },
+    "Code review only": {
+      "do_it": [
+        "Read the diff and the checks.",
+        "Use it for low-risk internal changes only.",
+        "Add a preview as soon as a change touches UI."
+      ],
+      "pitfalls": [
+        "Review sees code, not the experience.",
+        "The problems found later are usually 'I imagined something else'."
+      ],
+      "example": null
+    },
+    "Merge to a staging preview first": {
+      "do_it": [
+        "Merge to a preview environment first.",
+        "Have the human step run there before production.",
+        "Promote with a separate approval.",
+        "Keep it for big multi-reviewer features."
+      ],
+      "pitfalls": [
+        "A second environment can drift from production.",
+        "Extra step slows small changes."
+      ],
+      "example": null
+    }
+  }
+}

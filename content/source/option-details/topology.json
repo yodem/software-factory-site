@@ -1,0 +1,214 @@
+{
+ "topology.model-router": {
+  "Static role tiers": {
+   "do_it": [
+    "Write a table of roles to tiers: strong model for plan and review, mid model for build, small model for QA and classification.",
+    "Keep the table in one config file that a launcher script reads, not in prompt text.",
+    "Set the model explicitly on every sub-agent or session call so no run inherits the session default by accident.",
+    "Re-read the table whenever a new model ships and run your own recurring jobs on the candidate before switching.",
+    "Record which tier handled each run so you can later see whether the table is paying off."
+   ],
+   "pitfalls": [
+    "Treating a tier choice written in a prompt as a gate; an agent can ignore it.",
+    "A table tuned for last year's model keeps its tier names but loses its meaning."
+   ],
+   "example": {
+    "who": "Factory (Droid), adjacent",
+    "what": "Factory's modes split a read-only spec step with approval from a mission mode with an orchestrator, workers and a validator, and let you pin a model per phase. The shape is a static role-to-tier table. The research notes for this guide, not the vendor page, carry the model-flag detail.",
+    "url": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+   }
+  },
+  "Size and risk classifier first": {
+   "do_it": [
+    "Define two or three size classes by files touched and blast radius (for example small, medium, large-risky).",
+    "Have a cheap model or a plain script assign the class at intake, from the ticket text and the paths it touches.",
+    "Map each class to a workflow and a model set: small gets one build lane on the mid model; large gets the strong model for planning.",
+    "Let a person override the class in one line, and log the class with the run.",
+    "Check after a month whether large tasks are being filed as small."
+   ],
+   "pitfalls": [
+    "A classifier cannot see inputs such as expected duration or whether a human is present, so misrouting cascades.",
+    "Under-classifying a risky change skips the review depth it needed."
+   ],
+   "example": {
+    "who": "Joe Paravisini, adjacent",
+    "what": "The author's factory runs a triage stage between the incoming signal and the plan, so each piece of work gets a path before anything is built. The pipeline then ends with three human touchpoints. The model-tier mapping is not described in this fit.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Empirical per-step routing": {
+   "do_it": [
+    "Collect a few golden cases per step (a classification, a build, a review) with a known good outcome.",
+    "Run each candidate model on those cases and note cost per pass and latency.",
+    "Pick the cheapest model that clears the bar for each step and write it into config.",
+    "Add a rule in code: on a failed check or low confidence, escalate one tier, once.",
+    "Re-run the cases on every model release and swap the candidate in either direction."
+   ],
+   "pitfalls": [
+    "Without golden cases this collapses into guessing; build the cases first.",
+    "Optimising only cost per call and missing the cost of failed rounds."
+   ],
+   "example": {
+    "who": "Uber, adjacent",
+    "what": "The research notes describe Uber's PR reviewer being tuned on a Pareto frontier of bug-detection F1 against cost per PR across easy, medium and hard test sets. Models earn their place by passing the suite rather than by default. The scale is far above a small-team setup, so copy the method, not the infrastructure.",
+    "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+   }
+  },
+  "One model everywhere": {
+   "do_it": [
+    "Pick one strong model and set it as the default for the project.",
+    "Write down the condition under which you will leave this option (a first expensive run, or a first repeated failure).",
+    "Keep the verification checks in code so a later split into tiers does not change what passes.",
+    "Time-box it: re-evaluate when the throwaway turns into a real repo."
+   ],
+   "pitfalls": [
+    "It is the most expensive shape once the work grows.",
+    "The habit survives after the prototype is over and routing is never added."
+   ],
+   "example": {
+    "who": "Warp, adjacent",
+    "what": "The corpus notes a finding that a single well-tuned agent was found more reliable than multi-agent variants on a benchmark run. That supports a single-agent default for small work. It says nothing about cost across a long project.",
+    "url": "https://www.warp.dev/blog/swe-bench-verified"
+   }
+  }
+ },
+ "topology.cross-family-reviewer": {
+  "Different family reviewer": {
+   "do_it": [
+    "Record the builder's model family on every run.",
+    "In the router, forbid the builder's family in the reviewer role; for Claude builds route to Codex or another family.",
+    "Give the reviewer only the plan file and the diff, not the builder's reasoning.",
+    "Write the reviewer family into each finding row so you can later compare families.",
+    "Read the reviewer rules from the base branch, not from the branch under review."
+   ],
+   "pitfalls": [
+    "Adding a second expensive reviewer instead of tuning the first.",
+    "Letting the reviewer see the builder's chain of thought, which re-imports its blind spots."
+   ],
+   "example": {
+    "who": "Emmanuel Goossaert",
+    "what": "The author reports that review by the same model family inflated results, and that agents sometimes claimed reviews they never did. Their fix was to trust only mechanical checks run by the loop outside the model session, plus review from another family.",
+    "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+   }
+  },
+  "Same family, fresh context": {
+   "do_it": [
+    "Start a new session with only the spec file and the diff.",
+    "Run the review at a different effort or with a different system prompt than the build.",
+    "Tell the reviewer to run the checks itself instead of trusting the builder's summary.",
+    "Move to a cross-family reviewer as soon as a second family is available for anything risky."
+   ],
+   "pitfalls": [
+    "Same-family review inflates agreement, so the blind spots match.",
+    "Reusing the builder's session keeps its context and defeats the point."
+   ],
+   "example": {
+    "who": "Joe Paravisini",
+    "what": "The author's factory uses a separate fresh-context validator that checks the tests were not altered. This is the same-family fresh-context shape: no builder memory, only the artifacts. Autonomy is graded by work class and revoked after one incident.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Several narrow lenses": {
+   "do_it": [
+    "Split review into a few lenses: code, UI, security and data, each with a short narrow prompt.",
+    "Add a fixer step that merges the findings and edits the code once.",
+    "Cap the number of comments per lens so the output stays readable.",
+    "Measure per lens whether it catches something the others missed; drop any that never does."
+   ],
+   "pitfalls": [
+    "Several lenses cost several times more and can drown the signal.",
+    "Counting comments as quality instead of grading on reverts and missed incidents."
+   ],
+   "example": {
+    "who": "Anant Jain, adjacent",
+    "what": "The author's factory stacks review layers: CI, an inline bot, an adversarial review and then a human. The layers differ in purpose, which is close to the lens idea though not the same lens split. Retries are capped and ambiguity is escalated.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   }
+  },
+  "One precision-tuned reviewer": {
+   "do_it": [
+    "Write a REVIEW.md of what the reviewer must and must not flag, mined from your past review comments.",
+    "Tell the reviewer to verify a finding by running or reading code before reporting it.",
+    "Cap the comments per review and ask for severity on each.",
+    "Pull the file from the base branch so a change cannot rewrite its own review rules.",
+    "Update the file from findings you accepted or rejected each month."
+   ],
+   "pitfalls": [
+    "Rules go stale when the codebase changes and nobody updates the file.",
+    "A tight cap can hide a real finding; review the cap against missed bugs."
+   ],
+   "example": null
+  }
+ },
+ "topology.subagent-lanes": {
+  "Lead plus worktree lanes on an always-on host": {
+   "do_it": [
+    "Have the lead write a plan that names each lane's files and checks that no two lanes share a file.",
+    "Create one git worktree per lane named from the ticket ID and give each its own port or database.",
+    "Start each lane as an agent session on the always-on host with a spec file path and 2 to 5 acceptance criteria.",
+    "Cap concurrent lanes in the launch script and again in environment settings.",
+    "Have the lead merge the lane results and run the checks on the merged tree."
+   ],
+   "pitfalls": [
+    "Worktrees without separate ports or databases still collide.",
+    "A concurrency cap written only in the prompt is not a cap."
+   ],
+   "example": {
+    "who": "Anthropic",
+    "what": "16 parallel Claudes with git-file task locks built a C compiler.",
+    "url": "https://www.anthropic.com/research/building-c-compiler"
+   }
+  },
+  "Inline sub-agents in one session": {
+   "do_it": [
+    "Keep the lead in one session and call sub-agents for lookups and small independent reads.",
+    "Set the model on every sub-agent call.",
+    "Hand each one a precise question and the expected shape of the answer.",
+    "Do not use it for edits to shared files; promote that work to a lane."
+   ],
+   "pitfalls": [
+    "Sub-agent summaries lose detail compared with a shared spec file.",
+    "Treating dependent subtasks as parallel because they look separate."
+   ],
+   "example": {
+    "who": "Stanford CS329Z notes, adjacent",
+    "what": "The notes report that independent agents amplified errors 17.2 times against 4.4 times for centralised ones, with a multi-agent mean of minus 3.5 percent. This supports a lead that merges results rather than free-running swarms.",
+    "url": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
+   }
+  },
+  "Vendor cloud runners": {
+   "do_it": [
+    "Pick a vendor runner that can run your checks and open a PR (for example a hosted GitHub Actions agent).",
+    "Trigger runs from issues or labels so intake stays in your ticket system.",
+    "Move secrets into the vendor's secret store and give each run a task-scoped token.",
+    "Compare cost and latency against your own host after a few weeks before expanding."
+   ],
+   "pitfalls": [
+    "Spend can grow quickly when many runs are started at once.",
+    "Your own hooks and local tools may not exist on the runner."
+   ],
+   "example": {
+    "who": "Ramp, adjacent",
+    "what": "Ramp built its own background agent on Modal sandboxes with a full-stack environment and a 30-minute snapshot cron for fast starts. It reports about half of merged PRs coming from it. It is a self-built runner rather than a vendor product, so it shows what the cloud-runner shape needs.",
+    "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+   }
+  },
+  "Single agent plus tools": {
+   "do_it": [
+    "Write a single plan with ordered steps and acceptance checks.",
+    "Let one strong agent work through it in one worktree.",
+    "Review at the end with a fresh session and the plan file.",
+    "Split into lanes only when the plan shows steps that do not touch the same files."
+   ],
+   "pitfalls": [
+    "A long session can drift or lose context; keep steps small and commit often.",
+    "Dividing by role instead of by file or service adds overhead."
+   ],
+   "example": {
+    "who": "Warp, adjacent",
+    "what": "The corpus cites a result that a single well-tuned agent was more reliable than multi-agent variants. For work that does not split by file, one agent plus tools is the default worth beating.",
+    "url": "https://www.warp.dev/blog/swe-bench-verified"
+   }
+  }
+ }
+}

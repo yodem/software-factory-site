@@ -1,0 +1,2711 @@
+{
+  "leaves": [
+    {
+      "id": "context.map-file",
+      "component": "context",
+      "name": "Root map file (CLAUDE.md / AGENTS.md)",
+      "summary": "What the one file an agent always reads should hold: a short index into the docs, or something longer, generated or nothing.",
+      "phase": "Context and docs",
+      "prerequisites": [],
+      "depends_on": [],
+      "deep_dive": "docs",
+      "explanation": "The **root map file** is the one piece of context an agent reads before every task: `CLAUDE.md`, or `AGENTS.md` for tools that look for that name. Everything in it is paid for on every run, so the question is what earns a place there. This decision is only about that file. Where the docs it points to live is `context.repo-docs-and-adrs`; how the agent finds things at run time is `context.retrieval`; rules that must always hold belong in `context.enforcement`.\n\nThe evidence points one way and it is narrower than most advice. Vercel found that an 8KB compressed docs index placed inside `AGENTS.md` reached 100 percent on its Next.js 16 evals, while skills topped out at 79 percent. OpenAI tried one big instruction file, found it crowded the context and rotted, and moved to roughly 100 lines that act as a table of contents. Against that, an ETH Zurich study of 138 tasks in 12 repos found that LLM-generated context files lowered success by about 3 percent, developer-written ones raised it by about 4 percent, and every kind raised cost by more than 20 percent. Read together: keep the file short, write it by hand, and make it point rather than explain.\n\n**Absorbs** the old `context.repo-docs` and the root-map half of `context.agent-ready-codebase-standard`. A standard is only a checklist (map, verify command, docs index) plus a script that audits each repo; the audit now lives here as a line-budget check, and the docs-index item moved to the docs decision. Keep `AGENTS.md` as a one-line pointer to `CLAUDE.md` so every tool reads the same map.",
+      "diagram": {
+        "title": "The map file points down; a budget check keeps it short",
+        "nodes": [
+          {
+            "id": "a",
+            "label": "Agent starts a task",
+            "kind": "actor"
+          },
+          {
+            "id": "m",
+            "label": "Root map (about 100 lines)",
+            "kind": "artifact"
+          },
+          {
+            "id": "b",
+            "label": "Line-budget check",
+            "kind": "gate"
+          },
+          {
+            "id": "d",
+            "label": "docs/ index",
+            "kind": "store"
+          },
+          {
+            "id": "e",
+            "label": "Hooks and verifiers",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "a",
+            "m",
+            "reads first"
+          ],
+          [
+            "m",
+            "b",
+            "checked by"
+          ],
+          [
+            "m",
+            "d",
+            "links to"
+          ],
+          [
+            "m",
+            "e",
+            "names the verify command"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Short index map pointing to docs",
+          "what": "A file of about 100 lines: what the repo is, the build, test and verify commands, a one-line-per-folder map, the few rules that matter and links into `docs/`. Everything else is a link, not text.",
+          "pros": [
+            "Small first read on every run",
+            "Each linked doc can be checked on its own",
+            "Works for any agent, including CI and cloud agents"
+          ],
+          "cons": [
+            "Needs a docs tree to point to",
+            "Links break when docs move"
+          ],
+          "fits_when": "Any repo larger than one script.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "AGENTS.md outperforms skills in our agent evals (Vercel)",
+              "url_or_ref": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Every kind of context file raised cost by more than 20 percent in a 138-task study, and developer-written files raised success only about 4 percent, so even a short map has to earn its tokens.",
+              "source": "https://arxiv.org/abs/2602.11988"
+            },
+            {
+              "claim": "Vercel's 100 percent result is for a docs index on Next.js 16 APIs, one framework and one eval set, not for repo maps in general.",
+              "source": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals"
+            }
+          ],
+          "used_by": "Vercel (8KB docs index in AGENTS.md), OpenAI's Codex harness team (about 100-line table of contents).",
+          "fails_when": "Every lesson adds a line until the map is a big file again, or the links point at docs that were renamed."
+        },
+        {
+          "name": "Long instruction file",
+          "what": "Everything in one root file: conventions, history, rules, examples and lessons, added to over time.",
+          "pros": [
+            "One place to look",
+            "No docs tree needed"
+          ],
+          "cons": [
+            "Crowds the context window on every run",
+            "Rots without anyone noticing",
+            "Agents skip parts of long files"
+          ],
+          "fits_when": "Only a tiny repo that stays under about 60 lines.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Agent instruction bloat (Thoughtworks Technology Radar)",
+              "url_or_ref": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Background coding agents: context engineering (Spotify, part 2)",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "OpenAI reported that one big instruction file crowded out the task, was hard to verify and rotted, and replaced it with a short index.",
+              "source": "https://openai.com/index/harness-engineering/"
+            }
+          ],
+          "used_by": "Most repos by default. OpenAI and Spotify both moved away from it.",
+          "fails_when": "The file grows with every correction and nobody can say which line still matters."
+        },
+        {
+          "name": "Generated map (LLM or script)",
+          "what": "An LLM or a script writes the map from the repo tree and package files, for example with an init command, and regenerates it.",
+          "pros": [
+            "Never stale on structure",
+            "Zero writing effort"
+          ],
+          "cons": [
+            "An LLM-written file lowered success in the one controlled study",
+            "Cannot hold judgement or rules",
+            "Another tool to maintain"
+          ],
+          "fits_when": "Large repos whose structure changes weekly, and only for the structure and command lines, with the rules written by hand.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Evaluating AGENTS.md: are repository-level context files helpful for coding agents? (ETH Zurich)",
+              "url_or_ref": "https://arxiv.org/abs/2602.11988",
+              "type": "paper"
+            },
+            {
+              "title": "Evaluating AGENTS.md, full text (ETH Zurich)",
+              "url_or_ref": "https://arxiv.org/html/2602.11988v1",
+              "type": "paper"
+            }
+          ],
+          "against": [
+            {
+              "claim": "LLM-generated files lowered success by about 3 percent on average, helping only when the repo's own docs were removed.",
+              "source": "https://arxiv.org/html/2602.11988v1"
+            }
+          ],
+          "used_by": "Common default in agent tools that offer an init command.",
+          "fails_when": "The generated file restates what the agent can already read in the code and adds cost without adding facts.",
+          "thin_evidence": true
+        },
+        {
+          "name": "No map file",
+          "what": "Rely on the repo's own README and docs plus the agent's search; add no root agent file.",
+          "pros": [
+            "Zero tokens spent on every run",
+            "Nothing to keep fresh"
+          ],
+          "cons": [
+            "The verify command and rules are not stated anywhere",
+            "Agents re-derive the repo each run"
+          ],
+          "fits_when": "A repo with excellent existing docs and a single obvious test command.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Evaluating AGENTS.md, full text (ETH Zurich)",
+              "url_or_ref": "https://arxiv.org/html/2602.11988v1",
+              "type": "paper"
+            }
+          ],
+          "used_by": "Repos that have not adopted agent files yet.",
+          "fails_when": "The agent has no verify command and invents one, or skips checking.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Keep a short handwritten index map in every active repo, with `AGENTS.md` and `CLAUDE.md` pointing at one source, and put a line-count budget in code (a pre-commit or CI check). Let a script fill in structure lines if it helps, but never let an LLM write the rules. Reason: the best result on record is a small index (Vercel) and the one controlled study says generated files hurt.",
+      "why": "The root file is read on every run, so each line costs tokens forever. Vercel's 8KB docs index beat skills, OpenAI dropped a big file for a 100-line table of contents, and an ETH Zurich study found LLM-generated files lowered success while handwritten ones helped a little. All context files raised cost, so the file must stay small and hand-edited. Anything that must always hold belongs in a hook, not here.",
+      "who_does_it": [
+        {
+          "who": "Vercel (Next.js team)",
+          "what": "An 8KB compressed docs index inside AGENTS.md reached 100 percent on Next.js 16 evals; skills reached 79 percent.",
+          "url": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals"
+        },
+        {
+          "who": "OpenAI (Codex harness team)",
+          "what": "Replaced one big instruction file with a roughly 100-line table of contents into a docs tree after the big file failed.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Spotify (Honk)",
+          "what": "Moved from verbose instruction files toward minimal tool allowlists, task prompts and executable verifiers.",
+          "url": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2"
+        },
+        {
+          "who": "Anthropic (Claude Code)",
+          "what": "Official guidance on CLAUDE.md, hooks and context for Claude Code.",
+          "url": "https://code.claude.com/docs/en/best-practices"
+        }
+      ],
+      "combines": [
+        [
+          "Short index map pointing to docs",
+          "Generated map (LLM or script)",
+          "A script may fill the folder map and command lines; the rules and the links stay handwritten."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Short index map pointing to docs",
+          "Long instruction file",
+          "One root file cannot be both a 100-line index and the long file; pick one."
+        ],
+        [
+          "Short index map pointing to docs",
+          "No map file",
+          "Either the repo has a root map or it does not."
+        ]
+      ],
+      "compares": [
+        "https://arxiv.org/abs/2602.11988",
+        "https://arxiv.org/html/2602.11988v1"
+      ],
+      "current_state": "Most teams start with a root instruction file that grew by accretion (often 200+ lines) or no file at all, and no written standard for what a repo must contain. To see where you are, list your repos and record for each whether it has a root agent file, a documented test command and an architecture note; then ask an agent to build and test it cold and note where it got stuck.",
+      "maturity": "partial",
+      "metrics": [
+        {
+          "name": "Repos with a root map under budget",
+          "what_it_tells": "How far the floor is real",
+          "how_measured": "Audit script counts files and lines across the repo list",
+          "baseline": "Often a minority of repos; measure first",
+          "target": "All active repos"
+        },
+        {
+          "name": "Root map lines per repo",
+          "what_it_tells": "Whether the budget holds",
+          "how_measured": "Line count of each root map file, checked in CI",
+          "baseline": "Measure first; often 200+ lines or absent",
+          "target": "Every file within its budget"
+        },
+        {
+          "name": "Repos where the verify command runs green",
+          "what_it_tells": "Whether the map is honest",
+          "how_measured": "The audit runs each verify command named in the map",
+          "baseline": "Not measured",
+          "target": "All active repos"
+        }
+      ],
+      "example": "**Root map layout.** Lines 1-3: what the repo is. Lines 4-10: build, test and verify commands. Lines 11-40: a folder map with one line each. Lines 41-70: five rules, each naming the hook or check that enforces it. Lines 71-90: links into `docs/`. A CI check fails the build when the file passes its budget, and `AGENTS.md` in every repo is one line: see CLAUDE.md. An audit loops over the repo list and prints pass or fail per repo; the first run is expected to fail most repos and that list is the backlog.",
+      "pitfalls": [
+        "Letting the file grow because every lesson adds a line; the budget check is the brake.",
+        "Duplicating the same rule in the global file and the repo file.",
+        "Letting an LLM write the rules section; keep rules handwritten.",
+        "Counting a `tests/` folder as proof tests run; the audit must run them."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One template folder you copy into each repo, and one map file reviewed whenever the agent repeats a mistake. Check the template by hand or with a 10-line script in a pre-commit hook."
+        },
+        {
+          "scope": "Small team",
+          "note": "A repo template plus a CI job that fails on missing files; the map lives in each repo, reviewed like code. Keep agent config and skills at project level so cloud and CI agents behave like local ones."
+        },
+        {
+          "scope": "Org",
+          "note": "A platform team owns the standard and the check, with a template map in the repo template and a platform check for length and required sections. Teams may add files but not remove required ones."
+        }
+      ],
+      "sources": [
+        {
+          "title": "AGENTS.md outperforms skills in our agent evals (Vercel)",
+          "ref": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals"
+        },
+        {
+          "title": "Evaluating AGENTS.md (ETH Zurich)",
+          "ref": "https://arxiv.org/abs/2602.11988"
+        },
+        {
+          "title": "Harness engineering (OpenAI)",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "Field Research",
+          "ref": "Field Research, p.52"
+        }
+      ]
+    },
+    {
+      "id": "context.repo-docs-and-adrs",
+      "component": "context",
+      "name": "Repo docs, architecture and ADRs",
+      "summary": "Where a repo's own knowledge lives next to the code: docs tree, architecture page, decision records, and how they are kept true.",
+      "phase": "Context and docs",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [],
+      "deep_dive": "docs",
+      "explanation": "This decision covers knowledge that belongs to **one repo** and should travel with it: a `docs/` tree with an index, one architecture page, decision records (ADRs), and the habits that keep them true. The usual split puts repo knowledge in the repo and cross-repo knowledge elsewhere (`context.external-store`). The root file only points at these docs (`context.map-file`).\n\nOptions here are mostly **additive**, not rival. A docs tree with an index gives the agent somewhere to drill down. An architecture page describes data and state flows, with current versus desired in legacy repos. ADRs record why a decision was made and are superseded, never edited. Then three small mechanisms keep it true: a **doc-on-change rule** (update docs only on real change, with a post-merge question), a **freshness check** (a script flags docs whose code changed since the doc was last touched), and an optional **merge gate** on stale docs, started in observe mode.\n\n**Absorbs** the old `docs-next-to-code`, `architecture-doc`, `adrs`, `doc-freshness-check` and `doc-on-change-rule` leaves, and the docs-index half of `agent-ready-codebase-standard` (its `.ai/` layout and template-repo options are folded into the docs-tree option). The merge gate stays a separate station, `merge_gates.doc-freshness-gate`. Evidence for ADRs is thin: it comes from vendors and individual practitioners, and no controlled study compares agents with and without them.",
+      "diagram": {
+        "title": "Repo knowledge sits beside the code and is kept true",
+        "nodes": [
+          {
+            "id": "m",
+            "label": "Root map",
+            "kind": "artifact"
+          },
+          {
+            "id": "d",
+            "label": "docs/ index plus architecture page",
+            "kind": "store"
+          },
+          {
+            "id": "a",
+            "label": "ADRs (superseded, never edited)",
+            "kind": "store"
+          },
+          {
+            "id": "c",
+            "label": "Real change merged",
+            "kind": "step"
+          },
+          {
+            "id": "q",
+            "label": "Post-merge question: what changed in the docs?",
+            "kind": "gate"
+          },
+          {
+            "id": "f",
+            "label": "Freshness check flags stale docs",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "m",
+            "d",
+            "links"
+          ],
+          [
+            "d",
+            "a",
+            "links"
+          ],
+          [
+            "c",
+            "q"
+          ],
+          [
+            "q",
+            "d",
+            "update"
+          ],
+          [
+            "q",
+            "a",
+            "new ADR"
+          ],
+          [
+            "f",
+            "d",
+            "flags"
+          ],
+          [
+            "f",
+            "q",
+            "feeds weekly report"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "docs/ tree with index and architecture page",
+          "what": "A `docs/` folder beside the code with a short index, one doc per module only where agents got lost, and one architecture page of data and state flows (current, desired, priorities in legacy repos).",
+          "pros": [
+            "Progressive disclosure: small first read, drill down on demand",
+            "Each doc can be linted or checked",
+            "Works for people and for any agent"
+          ],
+          "cons": [
+            "Someone has to keep it true",
+            "No gain for a very small repo"
+          ],
+          "fits_when": "Any repo beyond a single script.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How Claude Code works in large codebases (Anthropic)",
+              "url_or_ref": "https://claude.com/resources/articles/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Shared agent context: versioning what AI agents know (Port)",
+              "url_or_ref": "https://software-factories.port.io/patterns/shared-agent-context",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Docs and agent files go stale; an agent will trust a wrong doc as readily as a right one.",
+              "source": "https://actual.ai/blog/agent-optimized-adrs"
+            }
+          ],
+          "used_by": "OpenAI Codex harness team (repository knowledge as the system of record).",
+          "fails_when": "The docs describe a wished-for state as if it were current, or nothing indexes them so no one finds them."
+        },
+        {
+          "name": "ADR files beside the code",
+          "what": "Each architecture decision is a short record in `docs/adr/`: context, decision, alternatives, consequences, status. Old ones are superseded, never edited. The root map links the folder.",
+          "pros": [
+            "Records why, which code cannot show",
+            "Agents and reviewers can check a change against it"
+          ],
+          "cons": [
+            "Easy to write for trivia",
+            "Needs a habit to promote decisions from plan files"
+          ],
+          "fits_when": "Any decision that outlives its ticket.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "ADRs for coding agents: architectural context, optimized (Actual AI)",
+              "url_or_ref": "https://actual.ai/blog/agent-optimized-adrs",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Write the decision before the code (Graphy)",
+              "url_or_ref": "https://graphy.dev/blog/write-the-decision-before-the-code-how-graphy-uses-adrs-to-guide-ai-coding-assistants",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Architecture decision records as long-term memory for an AI coding agent (Andrew Connell)",
+              "url_or_ref": "https://www.andrewconnell.com/articles/architecture-decision-records-ai-agents/",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Two of the three sources are vendors with a product interest; no controlled study shows agents do better with ADRs.",
+              "source": "https://actual.ai/blog/agent-optimized-adrs"
+            }
+          ],
+          "used_by": "Graphy and Actual AI (as agent context); individual practitioners.",
+          "fails_when": "ADRs for trivia, an old ADR edited instead of superseded, or ADRs nobody links from the root map.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Generated docs from code (wiki-style)",
+          "what": "A tool reads the repo and writes a navigable wiki or overview, regenerated as code changes.",
+          "pros": [
+            "Never stale on structure",
+            "No writing effort"
+          ],
+          "cons": [
+            "Describes what the code does, not why",
+            "LLM-generated context lowered success in the one controlled study"
+          ],
+          "fits_when": "Large or unfamiliar repos, as a reading aid next to handwritten docs.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "DeepWiki: AI docs for any repo (Cognition)",
+              "url_or_ref": "https://cognition.com/blog/deepwiki",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The context window problem (Factory)",
+              "url_or_ref": "https://factory.com/news/context-window-problem",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "LLM-generated context files lowered success by about 3 percent and helped only when the repo's own docs were removed.",
+              "source": "https://arxiv.org/html/2602.11988v1"
+            }
+          ],
+          "used_by": "Cognition DeepWiki (50,000+ public repos indexed), Factory (structured repo overviews).",
+          "fails_when": "Generated text is trusted as if a person had checked it, and decisions and constraints are missing."
+        },
+        {
+          "name": "Decisions only in plan files and memory notes",
+          "what": "No standing docs: decisions live in the per-ticket plan and in memory notes.",
+          "pros": [
+            "No extra files",
+            "Fits per-ticket plan files as they are"
+          ],
+          "cons": [
+            "Decisions are hard to find after the ticket closes",
+            "No single place describes the architecture"
+          ],
+          "fits_when": "A very small repo or a throwaway.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            }
+          ],
+          "used_by": "Common practice on small teams, where decisions sit in tickets, chat and memory notes.",
+          "fails_when": "The same decision is argued again because nobody can find it.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Doc-on-change rule plus post-merge question",
+          "what": "Docs are updated only on real change: a new decision, a new component, a stack change. After every merge one question is asked: did a decision or a structure change, and which doc says so.",
+          "pros": [
+            "Cheap",
+            "Avoids churn and noise",
+            "Can start as a written rule before any tooling"
+          ],
+          "cons": [
+            "It is a rule in prose until a hook or a count backs it",
+            "Skipped when in a hurry"
+          ],
+          "fits_when": "Always; it is the trigger for the other mechanisms.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "ADRs for coding agents: architectural context, optimized (Actual AI)",
+              "url_or_ref": "https://actual.ai/blog/agent-optimized-adrs",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Why AI software factories become harder to manage at scale (Gal Dahan, Port; vendor view)",
+              "url_or_ref": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10",
+              "type": "personal-blog"
+            }
+          ],
+          "used_by": "Described as practice in the sources above; no controlled study compares it with other update rules.",
+          "fails_when": "Read as never document, or counted as compliance by any docs edit.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Freshness check (mtime script, guard tests)",
+          "what": "A script flags docs whose code changed since the doc was last touched; generated lists plus guard tests cover CLI-shaped repos. Flags feed a weekly report.",
+          "pros": [
+            "Turns a wish into a count",
+            "Cheap to start"
+          ],
+          "cons": [
+            "A fresh mtime is not correct content",
+            "Flags get ignored if there are too many"
+          ],
+          "fits_when": "Once a docs tree exists in a repo.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "OpenAI describes recurring cleanup of drift in the repo.",
+          "fails_when": "Every file is flagged, so the flags are ignored.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Merge gate on stale docs",
+          "what": "Merge is blocked, or only reported at first, when changed code has stale docs per the freshness check (the `merge_gates.doc-freshness-gate` station).",
+          "pros": [
+            "Makes the rule binding",
+            "Observe mode shows the false-positive rate first"
+          ],
+          "cons": [
+            "Blocks legitimate work if the check is noisy",
+            "Needs the freshness check first"
+          ],
+          "fits_when": "After the freshness check has run clean for a few weeks.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Background coding agents: feedback loops (Spotify, part 3)",
+              "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Spotify uses independent verifiers rather than prose for checks that must hold.",
+          "fails_when": "A noisy check trains everyone to override the gate.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Repo knowledge lives in the repo. Start with a `docs/` index and one architecture page in the most active repo, then ADRs in `docs/adr/` backfilled with five real decisions, then the doc-on-change rule with a post-merge question at merge, then the mtime freshness check feeding a weekly report. Run the merge gate in observe mode only after the check is clean.",
+      "why": "Agents read the repo first, so facts about one repo should travel with it and be changed in the same pull request as the code. OpenAI made the repository the system of record for exactly this reason. The mechanisms that keep docs true are cheap, and they matter more than the docs themselves, because a wrong doc is trusted as readily as a right one. ADR evidence is vendor and practitioner only, so the recommendation is a proposal, not a measured result. Dahan (Port, a vendor) describes the small-team version: an LLM wiki and one monorepo where every pull request updates the system brain. He says it stops working when code and ownership spread across teams.",
+      "who_does_it": [
+        {
+          "who": "OpenAI (Codex harness team)",
+          "what": "Made repository knowledge the system of record, with a short map into a docs tree and recurring cleanup of drift.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Actual AI",
+          "what": "Restructures ADRs for an agent reader and notes that agent files go stale (a vendor with a product interest).",
+          "url": "https://actual.ai/blog/agent-optimized-adrs"
+        },
+        {
+          "who": "Graphy",
+          "what": "Writes the decision record before the code and gives it to coding assistants.",
+          "url": "https://graphy.dev/blog/write-the-decision-before-the-code-how-graphy-uses-adrs-to-guide-ai-coding-assistants"
+        },
+        {
+          "who": "Cognition (DeepWiki)",
+          "what": "Generates a navigable wiki for any repo; 50,000+ public repos indexed.",
+          "url": "https://cognition.com/blog/deepwiki"
+        },
+        {
+          "who": "Anthropic (Claude Code)",
+          "what": "Publishes best practice for using Claude Code in large codebases.",
+          "url": "https://claude.com/resources/articles/how-claude-code-works-in-large-codebases-best-practices-and-where-to-start"
+        }
+      ],
+      "combines": [
+        [
+          "docs/ tree with index and architecture page",
+          "ADR files beside the code",
+          "The architecture page says what is true now; ADRs say why; the index links both."
+        ],
+        [
+          "Doc-on-change rule plus post-merge question",
+          "Freshness check (mtime script, guard tests)",
+          "The rule says when to write; the check finds what was missed."
+        ],
+        [
+          "Freshness check (mtime script, guard tests)",
+          "Merge gate on stale docs",
+          "The gate is only as good as the check; run the check alone first."
+        ],
+        [
+          "docs/ tree with index and architecture page",
+          "Generated docs from code (wiki-style)",
+          "A generated overview can sit beside the handwritten docs as a reading aid."
+        ]
+      ],
+      "conflicts": [
+        [
+          "ADR files beside the code",
+          "Decisions only in plan files and memory notes",
+          "Either decisions have a standing home or they live and die with the plan."
+        ]
+      ],
+      "compares": [
+        "https://openai.com/index/harness-engineering/",
+        "https://actual.ai/blog/agent-optimized-adrs"
+      ],
+      "current_state": "Most teams start with a README, scattered module docs of mixed age, and decisions that live in tickets, chat and people's heads. Few have an architecture page, decision records, a freshness check or a rule for when docs change. To see where you are, pick ten docs and compare the last commit to each with the last commit to the code it describes.",
+      "maturity": "partial",
+      "metrics": [
+        {
+          "name": "Repos with a docs index",
+          "what_it_tells": "Whether repo knowledge has a home",
+          "how_measured": "Audit script over the repo list",
+          "baseline": "Measure first; often a minority of repos",
+          "target": "Most active repos first, then all"
+        },
+        {
+          "name": "ADRs in the pilot repo",
+          "what_it_tells": "Whether decisions outlive tickets",
+          "how_measured": "Count files in docs/adr/",
+          "baseline": "Measure first; usually 0",
+          "target": "5 backfilled, then one per architecture change"
+        },
+        {
+          "name": "Docs flagged as stale",
+          "what_it_tells": "How far docs drift from code",
+          "how_measured": "Freshness script count",
+          "baseline": "Not measured",
+          "target": "Falling, then near zero"
+        },
+        {
+          "name": "Doc updates per month",
+          "what_it_tells": "Whether the rule is followed",
+          "how_measured": "Count in the weekly report",
+          "baseline": "Not measured",
+          "target": "Steady, tied to real changes"
+        }
+      ],
+      "example": "**Start with the most active repo.** Add `docs/README.md` as an index and `ARCHITECTURE.md` as a describe-only page with a short desired section. Create `docs/adr/` and backfill five decisions people keep re-asking about. After every merge ask the post-merge question: did a decision or a structure change. A small script compares the last commit time of each doc with the files it names and lists the docs that fall behind; the list goes into the weekly report. Other repos get ADRs only when a decision outlives its ticket.",
+      "pitfalls": [
+        "Documenting every file instead of flows.",
+        "Letting the architecture page describe the wished-for state as if it were current.",
+        "Editing an old ADR instead of superseding it.",
+        "Flagging every file in the freshness check, so the flags are ignored.",
+        "Docs in a different repo from the code they describe."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One architecture page updated when a flow changes, five to ten ADRs written in the pull request that makes the decision, and a weekly freshness script. Add a module doc only after an agent gets that area wrong once."
+        },
+        {
+          "scope": "Small team",
+          "note": "One module doc per owned area, listed in the index and reviewed with the code; an ADR template with one reviewer for architecture; a CI warning on stale docs and a pull request template question for the post-merge doc update."
+        },
+        {
+          "scope": "Org",
+          "note": "Per-service architecture docs plus a cross-service map and a cross-cutting ADR repo for platform decisions, with owners per area. A platform check enforces the module-doc template; freshness is reported per owner."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Harness engineering (OpenAI)",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "ADRs for coding agents (Actual AI)",
+          "ref": "https://actual.ai/blog/agent-optimized-adrs"
+        },
+        {
+          "title": "Field Research",
+          "ref": "Field Research, p.52"
+        },
+        {
+          "title": "Field Research",
+          "ref": "Field Research, p.27-28"
+        }
+      ]
+    },
+    {
+      "id": "context.external-store",
+      "component": "context",
+      "name": "External knowledge store",
+      "summary": "Where knowledge that does not belong to one repo lives, and how it is added to, approved and kept alive.",
+      "phase": "Context and docs",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "context.repo-docs-and-adrs"
+      ],
+      "deep_dive": "docs",
+      "explanation": "Some knowledge belongs to no single repo: how the repos relate, factory practice, lessons, decisions about the way of working, and what only a person knows. This decision is where that knowledge lives. The common split is **cross-repo and meta knowledge in a shared store**, the team's second brain, and repo knowledge in each repo (`context.repo-docs-and-adrs`).\n\nThe options differ in what they hold and who may write. A curated library holds practices and lessons and is read on demand, one book or page at a time. A cross-repo context repo holds a short summary per repo. A team wiki suits several owners. Keeping everything in repo files is the do-nothing alternative. A code knowledge graph is the heavy option and its evidence comes mostly from vendors. Two more options are about **how the store stays alive**: agents propose and the owner of the area approves (important because writes to shared memory are an attack surface), and capture passes that interview people or mine history for what only they know.\n\n**Absorbs** the old `second-brain`, `ai-context-repo`, `tribal-knowledge-capture` and `role-aware-knowledge-updates`. The first two described nearly the same central store, and the last two are about how that store is fed and approved. Separate collections per information type keep retrieval clean (RAG Field Guide p.8); how the agent searches the store is `context.retrieval`.",
+      "diagram": {
+        "title": "Knowledge splits by who owns it",
+        "nodes": [
+          {
+            "id": "r",
+            "label": "One repo's facts",
+            "kind": "store"
+          },
+          {
+            "id": "t",
+            "label": "Shared store: cross-repo and meta knowledge",
+            "kind": "store"
+          },
+          {
+            "id": "w",
+            "label": "Company store (for example a team wiki)",
+            "kind": "store"
+          },
+          {
+            "id": "a",
+            "label": "Agent proposes a note",
+            "kind": "step"
+          },
+          {
+            "id": "o",
+            "label": "Owner approves behaviour changes",
+            "kind": "gate"
+          },
+          {
+            "id": "c",
+            "label": "Capture pass: mine history, ask the owner",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "a",
+            "o",
+            "gated"
+          ],
+          [
+            "o",
+            "t",
+            "write"
+          ],
+          [
+            "o",
+            "w",
+            "write"
+          ],
+          [
+            "c",
+            "a"
+          ],
+          [
+            "r",
+            "t",
+            "summary per repo"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Second-brain library plus a summary per repo",
+          "what": "A curated library of books and notes read on demand, such as a notes workspace or a book library with page-level citations. One entry holds a paragraph per repo, generated from the repo list and refreshed monthly. Notes marked auto-update write without asking.",
+          "pros": [
+            "Cross-repo and meta knowledge has one home",
+            "Page-level citations",
+            "Works for a person or small team that already keeps notes"
+          ],
+          "cons": [
+            "Search quality and staleness are not measured",
+            "A dump with no owner decays"
+          ],
+          "fits_when": "A person or a small team with many repos and practices that no repo owns.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Lenny's Podcast: Lazar's doc stack (a doc stack read before each task)",
+              "url_or_ref": "Lenny's Podcast: Lazar's doc stack read before each task",
+              "type": "podcast"
+            },
+            {
+              "title": "RAG Field Guide: separate collections per information type",
+              "url_or_ref": "RAG Field Guide, p.8: separate collections per information type",
+              "type": "book"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A hosted library is vendor-owned, so weigh that, and nothing yet measures whether agents find what they need in the store.",
+              "source": "Factory v2 research, section (d): hosted libraries are vendor-owned"
+            }
+          ],
+          "used_by": "Practitioners who keep a curated library for their agents, such as the doc stack Lazar describes reading before each task (Lenny's Podcast).",
+          "fails_when": "Whole books are loaded into context, or the store becomes a dump with no owner or review."
+        },
+        {
+          "name": "Cross-repo context repo in git",
+          "what": "One git repo holds a short summary per repo (what it is, stack, verify command, links) and shared conventions, versioned and reviewed like code.",
+          "pros": [
+            "Versioned and reviewable",
+            "Any agent can clone it"
+          ],
+          "cons": [
+            "Another repo to keep true",
+            "Summaries copy docs and go stale"
+          ],
+          "fits_when": "A team that already reviews everything as pull requests.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Shared agent context: versioning what AI agents know (Port)",
+              "url_or_ref": "https://software-factories.port.io/patterns/shared-agent-context",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Introducing context repositories: git-based memory for coding agents (Letta)",
+              "url_or_ref": "https://www.letta.com/blog/context-repositories/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Port's shared agent context pattern; Letta Code uses git-versioned files for memory.",
+          "fails_when": "Built before any repo has a map, so the summaries have nothing to point to."
+        },
+        {
+          "name": "Team wiki",
+          "what": "A shared wiki many people write to, with owners per area and a sync process.",
+          "pros": [
+            "Several owners and readers",
+            "Human-readable"
+          ],
+          "cons": [
+            "Needs owners and lint to stay true",
+            "A second store beside any personal notes"
+          ],
+          "fits_when": "A company or team factory, not a one-person one.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Under the River (Shopify)",
+              "url_or_ref": "https://shopify.engineering/under-the-river",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The context window problem (Factory)",
+              "url_or_ref": "https://factory.com/news/context-window-problem",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Company and team knowledge bases.",
+          "fails_when": "No owners, so pages go stale and agents read wrong pages.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Everything in repo files (no external store)",
+          "what": "No store outside the repos; cross-repo knowledge is repeated in each repo's docs.",
+          "pros": [
+            "One place per repo",
+            "No second system"
+          ],
+          "cons": [
+            "Cross-repo knowledge is copied and drifts",
+            "Meta knowledge has no home"
+          ],
+          "fits_when": "A single-repo project.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Context engineering for coding agents (Birgitta Boeckeler)",
+              "url_or_ref": "https://www.martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
+              "type": "personal-blog"
+            }
+          ],
+          "used_by": "Single-product teams such as the OpenAI harness experiment.",
+          "fails_when": "The same cross-repo fact is written in six repos and corrected in two.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Code knowledge graph",
+          "what": "Index the code and its relations into a graph that agents query for structure and ownership.",
+          "pros": [
+            "Answers cross-system questions",
+            "Fewer tokens per answer in vendor reports"
+          ],
+          "cons": [
+            "Costly to build and keep fresh",
+            "Evidence is mostly vendor blogs"
+          ],
+          "fits_when": "A very large company codebase with many systems.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Code knowledge graph explained (Pharaoh)",
+              "url_or_ref": "https://pharaoh.so/blog/knowledge-graph-for-code-explained/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How to build a knowledge graph from enterprise source code (CoreStory)",
+              "url_or_ref": "https://corestory.ai/post/how-to-build-a-knowledge-graph-from-enterprise-source-code-48bc6",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Your repo is a knowledge graph (Harness)",
+              "url_or_ref": "https://www.harness.io/blog/your-repo-is-a-knowledge-graph-you-just-dont-query-it-yet",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Why AI software factories become harder to manage at scale (Gal Dahan, Port; vendor view)",
+              "url_or_ref": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10",
+              "type": "personal-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Graph indexes are costly and are usually only worth it when plain retrieval has failed on a measured task.",
+              "source": "RAG Field Guide, p.29: graph indexes are costly"
+            }
+          ],
+          "used_by": "Vendors and large companies; the claims could not be verified from primary sources.",
+          "fails_when": "Built for 14 small repos, where a one-paragraph summary does the job.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Owner-approved updates (agent proposes, owner approves)",
+          "what": "Agents may propose changes to shared knowledge; the owner of that area approves anything that changes behaviour (skills, instruction files). Plain notes in an auto-update note set write without asking.",
+          "pros": [
+            "Stops a skill editing itself",
+            "Matches how a team would work"
+          ],
+          "cons": [
+            "Approval can become a rubber stamp",
+            "Slows capture if everything is gated"
+          ],
+          "fits_when": "Always; with one owner the roles are trivial but the split still matters.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "When malicious instructions persist: persistent memory poisoning on harness-based agents",
+              "url_or_ref": "https://arxiv.org/abs/2609.13889",
+              "type": "paper"
+            },
+            {
+              "title": "Security impact of coding agent's memory files",
+              "url_or_ref": "https://arxiv.org/abs/2610.38521",
+              "type": "paper"
+            }
+          ],
+          "used_by": "Described in the sources above as the safe pattern for shared agent memory, which is an attack surface; behaviour files stay gated by their owner.",
+          "fails_when": "Bulk approval without reading, or a skill allowed to edit itself.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Tribal-knowledge capture passes",
+          "what": "A monthly pass mines session archives for undocumented decisions, a flashlight pass runs on failure, and an interview of the owner fills the rest.",
+          "pros": [
+            "Writes down what only a person knows",
+            "Feeds the other options"
+          ],
+          "cons": [
+            "Noisy if it captures everything",
+            "Needs the owner's review"
+          ],
+          "fits_when": "A store that exists but is missing decisions.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Self-improving coding agents: how software factories learn from their own mistakes (Entelligence)",
+              "url_or_ref": "https://entelligence.ai/research/self-improving-coding-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Effective context engineering for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+              "type": "company-eng-blog"
+            }
+          ],
+          "used_by": "Teams whose retro asks where the agent failed and what was never written down.",
+          "fails_when": "Everything is captured, creating noise, or notes are written back without owner review.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Cross-repo and meta knowledge lives in one shared store. Keep a curated library or wiki as the store, add one entry with a paragraph per repo generated from the repo list and refreshed monthly, keep notes automatic and behaviour files gated by their owner, and add a monthly capture pass over session records. Do not build a graph or a second store for a handful of repos.",
+      "why": "Repo facts change with the code, so they stay in the repo. Facts that span repos or describe the way of working have no repo to live in, and copying them into every repo makes them drift. A curated library read on demand fits one person with many repos. Writes to shared memory are an attack surface, so behaviour files stay owner-approved. Evidence for a team wiki, a code graph or capture passes is thin and mostly vendor-written, so those stay proposals. At scale the limit is context, not code. Dahan (Port, a vendor) says a safe change needs ownership, what runs in production and downstream impact across repos. This matters once your org has several teams and repos; a small team can stay with a wiki. Read his build-versus-buy argument as a sales case.",
+      "who_does_it": [
+        {
+          "who": "Factory",
+          "what": "Layers structured repo overviews, semantic search, targeted file operations and enterprise sources (Datadog, Slack, Notion) for large codebases.",
+          "url": "https://factory.com/news/context-window-problem"
+        },
+        {
+          "who": "Port",
+          "what": "Describes a pattern for versioning shared agent context in git.",
+          "url": "https://software-factories.port.io/patterns/shared-agent-context"
+        },
+        {
+          "who": "Letta",
+          "what": "Stores memory as git-versioned files with progressive disclosure and concurrent subagents.",
+          "url": "https://www.letta.com/blog/context-repositories/"
+        },
+        {
+          "who": "Cognition (DeepWiki)",
+          "what": "Auto-generated wiki and search for repos.",
+          "url": "https://cognition.com/blog/deepwiki"
+        },
+        {
+          "who": "Shopify (River)",
+          "what": "A Slack-native agent built on a shared substrate of company knowledge.",
+          "url": "https://shopify.engineering/under-the-river"
+        },
+        {
+          "who": "Port (vendor view)",
+          "what": "Sells a Context Lake: entities, relations, events and history across services, teams, repos, infrastructure and deploys, so agents see owners, what runs in production and downstream impact. Treat as a vendor claim.",
+          "url": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10"
+        }
+      ],
+      "combines": [
+        [
+          "Second-brain library plus a summary per repo",
+          "Owner-approved updates (agent proposes, owner approves)",
+          "Notes write without asking, behaviour files wait for the owner."
+        ],
+        [
+          "Second-brain library plus a summary per repo",
+          "Tribal-knowledge capture passes",
+          "Capture passes feed the library; the owner reviews what is written back."
+        ],
+        [
+          "Team wiki",
+          "Owner-approved updates (agent proposes, owner approves)",
+          "A team store needs owners per area."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Second-brain library plus a summary per repo",
+          "Cross-repo context repo in git",
+          "Two central stores for the same summaries; pick one."
+        ],
+        [
+          "Second-brain library plus a summary per repo",
+          "Everything in repo files (no external store)",
+          "Either cross-repo knowledge has its own home or it is repeated in each repo."
+        ]
+      ],
+      "compares": [],
+      "current_state": "Most teams start with knowledge scattered across a wiki, chat threads, notebooks and people's heads, and an agent can reach only a fraction of it in a session. Nobody owns the shared store, agents may write to it without review, and unwritten conventions are rediscovered by trial and error.",
+      "maturity": "partial",
+      "metrics": [
+        {
+          "name": "Repos summarised centrally",
+          "what_it_tells": "Whether cross-repo knowledge has one home",
+          "how_measured": "Count paragraphs in the repo-summary entry",
+          "baseline": "0 (no summary yet)",
+          "target": "Every repo"
+        },
+        {
+          "name": "Pages untouched for 90 days",
+          "what_it_tells": "Whether the store decays",
+          "how_measured": "Page edit dates in the store",
+          "baseline": "Not measured",
+          "target": "Falling month on month"
+        },
+        {
+          "name": "Undocumented decisions found per month",
+          "what_it_tells": "Whether capture works",
+          "how_measured": "Count from the monthly capture pass",
+          "baseline": "0 (no pass yet)",
+          "target": "3 to 6"
+        },
+        {
+          "name": "Unreviewed edits to CLAUDE.md or skills",
+          "what_it_tells": "Whether the approval line holds",
+          "how_measured": "Diff of behaviour files against approved changes",
+          "baseline": "Not measured",
+          "target": "Zero"
+        }
+      ],
+      "example": "**A shared store as second brain.** An agent run needs to know how the repos relate. It reads one page, the paragraph for the repo it is touching, instead of opening other repos. At the end of a session a durable lesson is added to the matching auto-update notes with a one-line notice. A proposed change to a skill or an instruction file is queued for its owner's approval and never written directly. Once a month a pass reads the session records for decisions that were made but never written down and lists them for review.",
+      "pitfalls": [
+        "Loading whole books into context.",
+        "Treating the store as a dump with no owner or review.",
+        "Mixing operational context (skills, CLAUDE files) with knowledge; the first needs supply-chain-style control.",
+        "Summaries that copy the docs and go stale.",
+        "Capturing everything and creating noise."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One notes folder or one library shelf; add a page only when you repeat yourself. When you correct the agent twice on the same thing, write it down once; you are the owner, but still make the agent propose changes."
+        },
+        {
+          "scope": "Small team",
+          "note": "A shared repo or library with an owner per page and a short 'when to read this' line each, plus a central repo with a three-file summary refreshed monthly by an agent pull request. The retro has a named flashlight step and one interview a month."
+        },
+        {
+          "scope": "Org",
+          "note": "A platform-owned store with per-domain owners, access controls and an approval path for edits, plus a platform-owned context repo with team-owned layers. A central registry for skills and instruction files with scans, owner approval and an audit trail."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Field Research",
+          "ref": "Field Research, p.53"
+        },
+        {
+          "title": "Building Agents",
+          "ref": "Building Agents, p.6"
+        },
+        {
+          "title": "RAG Field Guide",
+          "ref": "RAG Field Guide, p.8: separate collections per information type"
+        },
+        {
+          "title": "Persistent memory poisoning on harness-based agents",
+          "ref": "https://arxiv.org/abs/2609.13889"
+        }
+      ]
+    },
+    {
+      "id": "context.retrieval",
+      "component": "context",
+      "name": "Retrieval: how the agent finds context",
+      "summary": "How an agent finds what it needs at run time: search tools, on-demand fetch, embeddings, or a ranked mix.",
+      "phase": "Context and docs",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "context.repo-docs-and-adrs",
+        "context.external-store"
+      ],
+      "deep_dive": "docs",
+      "explanation": "The previous decisions say where knowledge lives. This one is how the agent **finds** it. Retrieval is a separate choice because the answer is different for code and for prose, and because a wrong choice is costly in both directions.\n\nFor code, the field has settled on **search tools**. An audit of 11 harnesses found none of them use embeddings for code retrieval; they use grep, glob, tree-sitter and just-in-time docs. Cline and Snap both chose exact search on purpose, and Augment's SWE-bench agent found grep sufficient. Boris Cherny's advice is to give the agent a tool and not to preload context. The counter-case is real: Cursor reported 12.5 percent higher answer accuracy, and in an A/B test 2.6 percent higher code retention on repos with 1,000+ files, when semantic search sat on top of grep. For prose, a hybrid of keyword and vector search over the original text, with a rerank, tied the best product in the Agent Memory Bake-off (29.4 of 34). Most of these options **combine**: grep plus tools is the common pairing, and embeddings are added only where a measurement shows they help.\n\n**Absorbs** the retrieval-eval part of the old `second-brain` (golden cases against the store's search). The eval is the guard: try the cheap option, measure, and only then add a more expensive layer.",
+      "diagram": {
+        "title": "Start cheap, measure, add a layer only if it helps",
+        "nodes": [
+          {
+            "id": "q",
+            "label": "Agent needs context",
+            "kind": "actor"
+          },
+          {
+            "id": "g",
+            "label": "grep, glob, file tools",
+            "kind": "step"
+          },
+          {
+            "id": "t",
+            "label": "Tools or MCP that fetch on demand",
+            "kind": "step"
+          },
+          {
+            "id": "e",
+            "label": "Golden cases: did it find the page?",
+            "kind": "gate"
+          },
+          {
+            "id": "s",
+            "label": "Add semantic or hybrid search",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Context returned (short summary)",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "q",
+            "g"
+          ],
+          [
+            "q",
+            "t"
+          ],
+          [
+            "g",
+            "e"
+          ],
+          [
+            "t",
+            "e"
+          ],
+          [
+            "e",
+            "s",
+            "misses"
+          ],
+          [
+            "e",
+            "r",
+            "hits"
+          ],
+          [
+            "s",
+            "r"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Grep, glob and file tools (agentic search)",
+          "what": "The agent searches with regex and file tools in a loop of exact searches and reads what it finds. No index to build or keep fresh.",
+          "pros": [
+            "Nothing to index or refresh",
+            "Works on code as it is right now",
+            "Fast and cheap to start"
+          ],
+          "cons": [
+            "Misses meaning when names do not match",
+            "Burns tokens on large repos if the agent searches blindly"
+          ],
+          "fits_when": "Code retrieval in any repo that fits what grep can search.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Why Cline doesn't index your codebase",
+              "url_or_ref": "https://cline.bot/blog/why-cline-doesnt-index-your-codebase-and-why-thats-a-good-thing",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Code search: how agents search across Snap's codebase",
+              "url_or_ref": "https://eng.snap.com/code_search",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Why grep beat embeddings in our SWE-bench agent (Augment, via Jason Liu)",
+              "url_or_ref": "https://jxnl.co/writing/2025/09/11/why-grep-beat-embeddings-in-our-swe-bench-agent-lessons-from-augment/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Harness Engineering: anatomy, architecture and evolution of coding agents (arXiv 2609.00006)",
+              "url_or_ref": "https://arxiv.org/pdf/2609.00006",
+              "type": "paper"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Semantic search on top of grep gave 12.5 percent higher answer accuracy on average, and an A/B test showed 2.6 percent higher code retention on repos with 1,000+ files.",
+              "source": "https://cursor.com/blog/semsearch"
+            },
+            {
+              "claim": "Embeddings matter for larger and less structured corpora.",
+              "source": "https://jxnl.co/writing/2025/09/11/why-grep-beat-embeddings-in-our-swe-bench-agent-lessons-from-augment/"
+            }
+          ],
+          "used_by": "Claude Code, Codex, Cline, Snap's agents; 0 of 11 surveyed harnesses use embeddings for code.",
+          "fails_when": "The agent cannot name what it is looking for and searches blindly."
+        },
+        {
+          "name": "Tools and MCP that fetch on demand",
+          "what": "Give the agent a tool, such as a knowledge-store search, an MCP server or a verify tool, that returns a short answer when asked instead of preloading context.",
+          "pros": [
+            "Context stays small",
+            "Fresh data on every call",
+            "One tool serves many agents"
+          ],
+          "cons": [
+            "Tool design takes care",
+            "Answers must be short or they flood the context"
+          ],
+          "fits_when": "Knowledge held outside the repo, or checks and queries the agent runs itself.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Lenny's Podcast: Boris Cherny, give it a tool, not upfront context",
+              "url_or_ref": "Lenny's Podcast: Boris Cherny episode (give it a tool, not upfront context)",
+              "type": "podcast"
+            },
+            {
+              "title": "Effective context engineering for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Anthropic Engineering Playbook: sub-agents return 1-2k token summaries",
+              "url_or_ref": "Anthropic Engineering Playbook, p.9",
+              "type": "book"
+            }
+          ],
+          "used_by": "Claude Code; Anthropic sub-agents return 1-2k token summaries to the lead.",
+          "fails_when": "A tool returns whole documents and floods the context window."
+        },
+        {
+          "name": "Semantic (embedding) search",
+          "what": "Documents or code are chunked, embedded and searched by meaning, usually behind a tool.",
+          "pros": [
+            "Finds things whose names do not match the query",
+            "Helps most on large repos"
+          ],
+          "cons": [
+            "An index to build and keep fresh",
+            "Chunking can break code logic",
+            "Embeddings were not the bottleneck in some tests"
+          ],
+          "fits_when": "A very large repo or an unstructured corpus where grep misses.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Improving agent with semantic search (Cursor)",
+              "url_or_ref": "https://cursor.com/blog/semsearch",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How we made code search 40% faster for 100M+ line codebases (Augment)",
+              "url_or_ref": "https://www.augmentcode.com/blog/repo-scale-100M-line-codebase-quantized-vector-search",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Cognition found embeddings can be counterproductive and trained a parallel agentic search model instead.",
+              "source": "https://cognition.com/blog/swe-grep"
+            },
+            {
+              "claim": "Chunking breaks code logic and indexes go stale.",
+              "source": "https://cline.bot/blog/why-cline-doesnt-index-your-codebase-and-why-thats-a-good-thing"
+            }
+          ],
+          "used_by": "Cursor (own embedding model, large A/B test); Augment (100M+ lines); Windsurf chose a trained agentic retrieval model instead.",
+          "fails_when": "The index is stale or the chunks cut code in the middle of a function.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Hybrid search with rerank",
+          "what": "Keyword and vector search over the original text, merged and reranked, for prose such as wiki or library pages.",
+          "pros": [
+            "Tied the best memory product in a bake-off",
+            "Keeps the original text, so quotes can be verified"
+          ],
+          "cons": [
+            "More moving parts",
+            "Needs a golden set to tune"
+          ],
+          "fits_when": "A knowledge store of many pages where keyword search alone misses.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Agent Memory Bake-off: hybrid search over original text",
+              "url_or_ref": "Agent Memory Bake-off, p.3-5",
+              "type": "book"
+            },
+            {
+              "title": "Code index vs grep for AI coding agents (inventivehq)",
+              "url_or_ref": "https://inventivehq.com/blog/code-index-vs-grep-ai-coding-agents-tokens",
+              "type": "personal-blog"
+            },
+            {
+              "title": "RAG Field Guide: two pipelines",
+              "url_or_ref": "RAG Field Guide, p.4: two pipelines",
+              "type": "book"
+            }
+          ],
+          "against": [
+            {
+              "claim": "The inventivehq result is one practitioner's 150-commit test.",
+              "source": "https://inventivehq.com/blog/code-index-vs-grep-ai-coding-agents-tokens"
+            }
+          ],
+          "used_by": "Agent Memory Bake-off: plain hybrid search over original text scored 29.4 of 34, tied with the best product.",
+          "fails_when": "The tuning set is too small, so gains are noise."
+        },
+        {
+          "name": "Repo map or code graph (AST)",
+          "what": "A tree-sitter map ranked by a graph gives the agent a compact view of the code structure.",
+          "pros": [
+            "Compact structural overview",
+            "Good for navigation in large repos"
+          ],
+          "cons": [
+            "Another index",
+            "Graph claims come from vendors"
+          ],
+          "fits_when": "A large repo where a flat file list is not enough.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Repository map (Aider)",
+              "url_or_ref": "https://aider.chat/docs/repomap.html",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "A code index for coding agents (ClickHouse Loom)",
+              "url_or_ref": "https://loom.clickhouse.com/docs/use-cases/code-intelligence",
+              "type": "vendor-docs"
+            }
+          ],
+          "used_by": "Aider (repo map 8.5-13k tokens), ClickHouse Loom (82 percent file localisation against 57 percent for BM25 on SWE-bench Verified, a vendor figure).",
+          "fails_when": "The map is stale or larger than what it saves.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Use grep and file tools for code, and tools or MCP that fetch on demand for anything outside the repo, such as a knowledge-store search. Do not add embeddings or a graph yet. First write the retrieval eval: golden questions against the store's search with hit rate and staleness. Add a hybrid layer only if the eval shows a gap.",
+      "why": "Both big agent harnesses and several independent teams chose search tools over embeddings for code, and an audit of 11 harnesses found none that embed code. On prose, plain hybrid search tied the best memory product, and the bake-off's advice is to add a product only if a measurement shows it helps. So the cheap pair, grep plus tools, is the default, and the expensive layers sit behind a measured gap. Cursor's gain on very large repos is the reason to keep the door open.",
+      "who_does_it": [
+        {
+          "who": "Cline",
+          "what": "Does not index the codebase; argues chunking breaks code logic and indexes go stale.",
+          "url": "https://cline.bot/blog/why-cline-doesnt-index-your-codebase-and-why-thats-a-good-thing"
+        },
+        {
+          "who": "Snap",
+          "what": "Chose exact search as the primitive; AI search is an agent loop of 5-10 exact searches.",
+          "url": "https://eng.snap.com/code_search"
+        },
+        {
+          "who": "Cursor",
+          "what": "Semantic search on top of grep raised answer accuracy by 12.5 percent on average with its own embedding model.",
+          "url": "https://cursor.com/blog/semsearch"
+        },
+        {
+          "who": "Cognition (Windsurf)",
+          "what": "Trained SWE-grep models for parallel agentic search after finding embeddings can be counterproductive.",
+          "url": "https://cognition.com/blog/swe-grep"
+        },
+        {
+          "who": "Anthropic (Claude Code)",
+          "what": "Retrieves with search tools and just-in-time context rather than a preloaded index.",
+          "url": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents"
+        }
+      ],
+      "combines": [
+        [
+          "Grep, glob and file tools (agentic search)",
+          "Tools and MCP that fetch on demand",
+          "The common pairing: grep for code, a tool for knowledge outside the repo."
+        ],
+        [
+          "Grep, glob and file tools (agentic search)",
+          "Semantic (embedding) search",
+          "Cursor's gain came from semantic search on top of grep, not instead of it."
+        ],
+        [
+          "Semantic (embedding) search",
+          "Hybrid search with rerank",
+          "Hybrid is semantic plus keyword with a rerank."
+        ],
+        [
+          "Grep, glob and file tools (agentic search)",
+          "Repo map or code graph (AST)",
+          "A map orients; grep finds the exact lines."
+        ]
+      ],
+      "conflicts": [],
+      "compares": [
+        "https://cursor.com/blog/semsearch",
+        "https://cognition.com/blog/swe-grep"
+      ],
+      "current_state": "Most teams start with whatever the agent tool ships: file search and grep inside the repo, plus any MCP servers someone added. Nobody has measured whether the agent finds the right page in the knowledge store or how many tokens it spends searching.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Retrieval hit rate on golden cases",
+          "what_it_tells": "Whether the agent finds what the store holds",
+          "how_measured": "Golden questions versus the top three hits",
+          "baseline": "Not measured",
+          "target": "At least 80 percent"
+        },
+        {
+          "name": "Tokens spent on search per task",
+          "what_it_tells": "Whether blind search costs too much",
+          "how_measured": "Run record tokens by tool type",
+          "baseline": "Not measured",
+          "target": "Falling"
+        }
+      ],
+      "example": "**A retrieval eval before any new layer.** Write 20 golden questions whose answers sit in knowledge-store pages, such as \"which repos share a pipeline\" or \"what is the placement rule\". Run each through the store's search and record whether the right page is in the top three. If the hit rate is 80 percent or more, stop. If not, look at the misses: names that do not match point to a hybrid layer, missing pages point to the capture pass. In code, the agent keeps using grep and file tools.",
+      "pitfalls": [
+        "Adding embeddings or a graph before a measurement shows a gap.",
+        "A tool that returns whole documents instead of a short answer.",
+        "Judging retrieval by one example instead of a golden set.",
+        "Loading whole books into context."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Rely on grep and file tools; write ten golden questions for your notes and check the hit rate once."
+        },
+        {
+          "scope": "Small team",
+          "note": "Add one fetch-on-demand tool for the shared store; keep a golden-question set in the repo and run it monthly."
+        },
+        {
+          "scope": "Org",
+          "note": "A platform-owned search service with per-collection indexes, a retrieval eval per collection and a hit-rate dashboard."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Why Cline doesn't index your codebase",
+          "ref": "https://cline.bot/blog/why-cline-doesnt-index-your-codebase-and-why-thats-a-good-thing"
+        },
+        {
+          "title": "Improving agent with semantic search (Cursor)",
+          "ref": "https://cursor.com/blog/semsearch"
+        },
+        {
+          "title": "Agent Memory Bake-off",
+          "ref": "Agent Memory Bake-off, p.3-5"
+        },
+        {
+          "title": "RAG Field Guide",
+          "ref": "RAG Field Guide, p.5"
+        },
+        {
+          "title": "Harness Engineering: anatomy, architecture and evolution of coding agents (arXiv 2609.00006)",
+          "ref": "https://arxiv.org/pdf/2609.00006"
+        }
+      ]
+    },
+    {
+      "id": "context.memory",
+      "component": "context",
+      "name": "Memory across sessions",
+      "summary": "What persists from one session to the next: notes, files, extraction products, or nothing.",
+      "phase": "Context and docs",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "context.external-store"
+      ],
+      "deep_dive": "docs",
+      "explanation": "A session ends and the agent forgets. **Memory** is whatever carries a fact across that gap. It is not the same as the docs (`context.repo-docs-and-adrs`) or the store (`context.external-store`), which are curated and owned. Memory is what the agent itself writes down and reads back.\n\nAnthropic's guidance is that **compaction, note-taking and sub-agents combine**: compact the live context, keep a notes file the agent updates, and let sub-agents return short summaries. A **filesystem memory** is the simplest persistent form: Letta's plain filesystem with a small model scored 74 percent on LoCoMo, beating specialised tools, though the authors note the benchmark may be weak. **Fact-extraction products** (mem0, Graphiti, Cognee) turn conversation into stored facts. The Agent Memory Bake-off found they lose the original quotes and cost about 2.60 to 2.90 dollars per 1,000 messages, and Cognee leaked data between users in its default setup. Plain hybrid search over the original text tied the best product, so the rule is: add a memory product only if a measurement shows it helps.\n\nMemory has a security side. Two papers study persistent memory poisoning and memory files as an attack surface, so writes to memory that steers behaviour should be gated (see `context.external-store`). Retrieval of memory is `context.retrieval`. This decision is new in v2; it was not a leaf before.",
+      "diagram": {
+        "title": "Memory forms, cheapest first",
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Session ends",
+            "kind": "step"
+          },
+          {
+            "id": "n",
+            "label": "Notes file / scratchpad",
+            "kind": "store"
+          },
+          {
+            "id": "f",
+            "label": "Filesystem memory (memory file, git)",
+            "kind": "store"
+          },
+          {
+            "id": "p",
+            "label": "Extraction product (mem0, Graphiti)",
+            "kind": "store"
+          },
+          {
+            "id": "m",
+            "label": "Measured gain over plain search?",
+            "kind": "gate"
+          },
+          {
+            "id": "x",
+            "label": "Next session reads it",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "s",
+            "n"
+          ],
+          [
+            "s",
+            "f"
+          ],
+          [
+            "p",
+            "m"
+          ],
+          [
+            "m",
+            "x",
+            "only if yes"
+          ],
+          [
+            "n",
+            "x"
+          ],
+          [
+            "f",
+            "x"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Notes file and scratchpad plus compaction",
+          "what": "The agent keeps a notes file inside the session and compacts old context. Sub-agents return short summaries. The notes survive in the repo or in a task folder.",
+          "pros": [
+            "Simple and visible",
+            "Combines with sub-agents and compaction",
+            "No extra system"
+          ],
+          "cons": [
+            "Only as good as what the agent chooses to write",
+            "Lost if not saved"
+          ],
+          "fits_when": "Any long task that spans compaction.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Anthropic Engineering Playbook: compaction, note-taking and sub-agents combine",
+              "url_or_ref": "Anthropic Engineering Playbook, p.9",
+              "type": "book"
+            },
+            {
+              "title": "Effective context engineering for AI agents (Anthropic)",
+              "url_or_ref": "https://www.anthropic.com/research/effective-context-engineering-for-ai-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How Claude remembers your project (Claude Code docs)",
+              "url_or_ref": "https://code.claude.com/docs/en/memory",
+              "type": "vendor-docs"
+            }
+          ],
+          "used_by": "Claude Code: CLAUDE.md plus auto memory; Anthropic's long-running agents keep notes outside the window.",
+          "fails_when": "The notes file grows into a second big instruction file."
+        },
+        {
+          "name": "Filesystem memory (files the agent reads and writes)",
+          "what": "Memory is plain files, optionally in git, that the agent reads on demand and updates; an index file points to the rest.",
+          "pros": [
+            "Beat specialised tools on one benchmark",
+            "Versioned and inspectable",
+            "No vendor lock-in"
+          ],
+          "cons": [
+            "Benchmarks may be weak",
+            "A write path that can be poisoned"
+          ],
+          "fits_when": "One person or team with many sessions; a memory index file.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Benchmarking AI agent memory: is a filesystem all you need? (Letta)",
+              "url_or_ref": "https://www.letta.com/blog/benchmarking-ai-agent-memory/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Introducing context repositories: git-based memory for coding agents (Letta)",
+              "url_or_ref": "https://www.letta.com/blog/context-repositories/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Memory tool (Claude API docs)",
+              "url_or_ref": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Persistent memory can be poisoned with malicious instructions that survive across sessions.",
+              "source": "https://arxiv.org/abs/2609.13889"
+            },
+            {
+              "claim": "Memory files are an attack surface for coding agents.",
+              "source": "https://arxiv.org/abs/2610.38521"
+            },
+            {
+              "claim": "The authors of the benchmark note that benchmarks may be weak.",
+              "source": "https://www.letta.com/blog/benchmarking-ai-agent-memory/"
+            }
+          ],
+          "used_by": "Letta (74.0 percent on LoCoMo with plain files and gpt-4o-mini); Claude Code auto memory.",
+          "fails_when": "Entries pile up unreviewed and stale facts steer the agent."
+        },
+        {
+          "name": "Fact-extraction memory products (mem0, Graphiti, Cognee)",
+          "what": "A product extracts facts from conversations, stores them as a graph or vectors and serves them back.",
+          "pros": [
+            "Automatic",
+            "Structured recall across many users"
+          ],
+          "cons": [
+            "Loses the original quotes",
+            "About 2.60 to 2.90 dollars per 1,000 messages in the bake-off",
+            "Benchmark claims are disputed between vendors"
+          ],
+          "fits_when": "Many users and many conversations, after a measurement shows a gain over plain search.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Agent Memory Bake-off: extraction cost and quote loss",
+              "url_or_ref": "Agent Memory Bake-off, p.3-5",
+              "type": "book"
+            },
+            {
+              "title": "Is Mem0 really SOTA in agent memory? (Zep)",
+              "url_or_ref": "https://www.getzep.com/blog/lies-damn-lies-statistics-is-mem0-really-sota-in-agent-memory/",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Cognee leaked data between users in its default setup.",
+              "source": "Agent Memory Bake-off, p.3-5"
+            },
+            {
+              "claim": "Persistent memory poisoning papers show this write path is attackable.",
+              "source": "https://arxiv.org/abs/2609.13889"
+            }
+          ],
+          "used_by": "mem0, Graphiti (Zep) and Cognee users; Zep and Mem0 dispute each other's benchmarks.",
+          "fails_when": "Facts are extracted without their quotes, so wrong facts cannot be checked.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Path-scoped learned memory served by tools",
+          "what": "Lessons learned from reviews are stored per path and served by an MCP tool or a pre-edit hook, so the agent sees them only when it touches that path.",
+          "pros": [
+            "Small context",
+            "Lessons arrive where they apply"
+          ],
+          "cons": [
+            "Needs capture and curation",
+            "Evidence is one vendor"
+          ],
+          "fits_when": "A team with many repeated review findings.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Self-improving coding agents (Entelligence)",
+              "url_or_ref": "https://entelligence.ai/research/self-improving-coding-agents",
+              "type": "company-eng-blog"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Persistent memory poisoning papers show this write path is attackable.",
+              "source": "https://arxiv.org/abs/2609.13889"
+            }
+          ],
+          "used_by": "Entelligence moved lessons from rules files to path-scoped memory served over MCP with pre-edit hooks (a vendor).",
+          "fails_when": "Lessons are not curated, so contradictions pile up.",
+          "thin_evidence": true
+        },
+        {
+          "name": "No cross-session memory",
+          "what": "Every session starts from the root map and the docs; nothing is carried over except what is committed.",
+          "pros": [
+            "Nothing to poison",
+            "Nothing to curate",
+            "Cheapest"
+          ],
+          "cons": [
+            "Repeats the same corrections",
+            "No carry-over of lessons"
+          ],
+          "fits_when": "A short-lived or one-shot repo.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Context rot: how increasing input tokens impacts LLM performance (Chroma)",
+              "url_or_ref": "https://www.trychroma.com/research/context-rot",
+              "type": "paper"
+            },
+            {
+              "title": "Agent Memory Bake-off: add a product only if a measurement shows it helps",
+              "url_or_ref": "Agent Memory Bake-off, p.5: add a memory product only if a measurement shows it helps",
+              "type": "book"
+            }
+          ],
+          "used_by": "Teams that use only committed docs.",
+          "fails_when": "The same correction is made again every week.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Keep what works: a notes file and compaction in long tasks, and filesystem memory (a memory index file plus auto-update notes in the shared store) with gated writes for anything that steers behaviour. Do not add a fact-extraction product unless the retrieval eval shows plain search over original text falls short.",
+      "why": "Notes and files are the cheapest persistent memory and the one with the strongest evidence in this field: a plain filesystem beat specialised tools on one benchmark and plain hybrid search tied the best product on another. Extraction products cost money, lose quotes and one leaked data between users. Memory also steers behaviour, so it is an attack surface. Cheap and visible first, a product only after a measurement.",
+      "who_does_it": [
+        {
+          "who": "Anthropic (Claude Code)",
+          "what": "CLAUDE.md plus auto memory; the memory tool stores files client-side.",
+          "url": "https://code.claude.com/docs/en/memory"
+        },
+        {
+          "who": "Letta",
+          "what": "Plain filesystem scored 74.0 percent on LoCoMo with gpt-4o-mini; context repositories keep memory as git files.",
+          "url": "https://www.letta.com/blog/benchmarking-ai-agent-memory/"
+        },
+        {
+          "who": "Zep (Graphiti)",
+          "what": "A temporal knowledge-graph memory product that disputes Mem0's benchmark claims.",
+          "url": "https://www.getzep.com/blog/lies-damn-lies-statistics-is-mem0-really-sota-in-agent-memory/"
+        },
+        {
+          "who": "Entelligence",
+          "what": "Moved lessons into path-scoped memory served over MCP with pre-edit hooks (a vendor).",
+          "url": "https://entelligence.ai/research/self-improving-coding-agents"
+        }
+      ],
+      "combines": [
+        [
+          "Notes file and scratchpad plus compaction",
+          "Filesystem memory (files the agent reads and writes)",
+          "Notes within a session, files across sessions; both are plain files."
+        ],
+        [
+          "Filesystem memory (files the agent reads and writes)",
+          "Path-scoped learned memory served by tools",
+          "The files are the store, the tool serves them by path."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Fact-extraction memory products (mem0, Graphiti, Cognee)",
+          "No cross-session memory",
+          "Either something persists across sessions or nothing does."
+        ]
+      ],
+      "compares": [
+        "Agent Memory Bake-off, p.3-5"
+      ],
+      "current_state": "Most teams start with the tool's built-in session memory or a notes file kept by one person. Nothing is shared or reviewed, stale entries are never pruned, and repeated corrections are not counted.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Repeat corrections on the same area",
+          "what_it_tells": "Whether memory carries lessons forward",
+          "how_measured": "Weekly retro counts repeated corrections",
+          "baseline": "Not measured",
+          "target": "Falling"
+        },
+        {
+          "name": "Memory entries untouched for 90 days",
+          "what_it_tells": "Whether memory decays",
+          "how_measured": "File dates of memory entries",
+          "baseline": "Not measured",
+          "target": "Falling month on month"
+        }
+      ],
+      "example": "**A lesson that persists.** A developer corrects an agent for pushing to someone else's pull request. The agent writes a short entry in the memory file with the rule and why. Next session the index is read, the rule is found and the mistake is not repeated. The entry is a file, so it can be reviewed in the diff. If a product were evaluated instead, it would be run against the same golden cases as plain search first and adopted only if it found more of the right pages.",
+      "pitfalls": [
+        "Letting memory grow into a second big instruction file.",
+        "Adopting an extraction product with no measurement against plain search.",
+        "Writing to memory without review when the entry steers behaviour.",
+        "Memory that stores summaries but loses the original quote."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A memory index file the agent reads at session start; write a rule down after the second correction."
+        },
+        {
+          "scope": "Small team",
+          "note": "A shared memory file in the repo plus gated writes for anything that steers behaviour; the retro counts repeated corrections."
+        },
+        {
+          "scope": "Org",
+          "note": "Per-team memory with owners, a review path for behaviour-changing entries and a retention rule."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Agent Memory Bake-off",
+          "ref": "Agent Memory Bake-off, p.3-5"
+        },
+        {
+          "title": "Anthropic Engineering Playbook",
+          "ref": "Anthropic Engineering Playbook, p.9"
+        },
+        {
+          "title": "Benchmarking AI agent memory (Letta)",
+          "ref": "https://www.letta.com/blog/benchmarking-ai-agent-memory/"
+        },
+        {
+          "title": "Persistent memory poisoning on harness-based agents",
+          "ref": "https://arxiv.org/abs/2609.13889"
+        },
+        {
+          "title": "Is Mem0 really SOTA in agent memory? (Zep)",
+          "ref": "https://www.getzep.com/blog/lies-damn-lies-statistics-is-mem0-really-sota-in-agent-memory/"
+        }
+      ]
+    },
+    {
+      "id": "context.enforcement",
+      "component": "context",
+      "name": "Enforcement: rules as hooks and verifiers",
+      "summary": "Which rules must hold, and whether each is enforced by code (hook, check, verifier) or only written down in prose.",
+      "phase": "Context and docs",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "security.must-never-hooks"
+      ],
+      "deep_dive": null,
+      "explanation": "A rule in `CLAUDE.md` is a request. A rule in a hook is a fact. This decision is how each rule is enforced. Spotify moved from long instruction files toward minimal tool allowlists, short task prompts and **executable verifiers**, because tools proved more dependable than instruction documents. Practitioners describe the same shift: prose rules are not guaranteed and hooks are.\n\nMartin Stepanek's **constraint pyramid** gives the order, cheapest and strongest first: structure (make the wrong code impossible), static analysis, self-verification, prose, and finally human review. Each rule is pushed down as low as it goes. A rule with no exceptions becomes a hook or a check; a rule that needs judgement stays prose; a rule that is risky stays with a human.\n\nBe honest about the evidence: there is **no controlled study** of hooks against prose. What exists is company reports, vendor docs and practitioner posts. The costs are known, too: a hook that blocks legitimate work is worse than a rule, and a hook must itself be tested. **Absorbs** the old `constraint-pyramid`. Rules that must never break for safety (secrets, destructive actions, outbound messages) are covered by `security.must-never-hooks`; link to that decision instead of repeating it here.",
+      "diagram": {
+        "title": "Push each rule as low as it goes",
+        "nodes": [
+          {
+            "id": "r",
+            "label": "A rule",
+            "kind": "artifact"
+          },
+          {
+            "id": "q",
+            "label": "Any exceptions?",
+            "kind": "gate"
+          },
+          {
+            "id": "h",
+            "label": "Hook or verifier (code)",
+            "kind": "step"
+          },
+          {
+            "id": "p",
+            "label": "Prose in the map file",
+            "kind": "step"
+          },
+          {
+            "id": "t",
+            "label": "Tag with its layer",
+            "kind": "step"
+          },
+          {
+            "id": "x",
+            "label": "Human review for risky rules",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "r",
+            "q"
+          ],
+          [
+            "q",
+            "h",
+            "none"
+          ],
+          [
+            "q",
+            "p",
+            "judgement"
+          ],
+          [
+            "q",
+            "x",
+            "high risk"
+          ],
+          [
+            "h",
+            "t"
+          ],
+          [
+            "p",
+            "t"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Hooks and verifiers for rules that must hold",
+          "what": "Every rule with no exceptions becomes a hook, a check or an independent verifier that runs on lifecycle events and exits non-zero on failure. The prose line is deleted once the hook exists.",
+          "pros": [
+            "Binding, not advisory",
+            "Same result every run",
+            "Agents cannot forget it"
+          ],
+          "cons": [
+            "A hook that blocks legitimate work",
+            "Must itself be tested",
+            "Takes time to write"
+          ],
+          "fits_when": "Any rule that has no exceptions.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Background coding agents: feedback loops (Spotify, part 3)",
+              "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Automate actions with hooks (Claude Code)",
+              "url_or_ref": "https://code.claude.com/docs/en/hooks-guide",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Claude Code hooks and how Sonar Vortex verifies AI code inside the loop",
+              "url_or_ref": "https://www.sonarsource.com/blog/claude-code-hooks-and-how-sonar-vortex-verifies-ai-code/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ],
+          "used_by": "Spotify (independent verifiers behind MCP, 1,500+ merged agent PRs), Sonar (hooks run verification inside the loop).",
+          "fails_when": "The hook blocks legitimate work or is never tested.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Prose-only rules with human review",
+          "what": "Rules live in CLAUDE.md and are checked by a person at review.",
+          "pros": [
+            "Nothing to build",
+            "Handles judgement rules"
+          ],
+          "cons": [
+            "Agents can skip or forget prose",
+            "Review catches it late"
+          ],
+          "fits_when": "Rules that need judgement and have exceptions.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Best practices for Claude Code",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Steering Claude Code: when to use CLAUDE.md, skills, hooks and subagents",
+              "url_or_ref": "https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "CLAUDE.md rules are not guaranteed to be followed; hooks are.",
+              "source": "https://alexandr.studio/en/posts/force-claude-code-hooks"
+            },
+            {
+              "claim": "Spotify found tools more dependable than instruction documents.",
+              "source": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2"
+            }
+          ],
+          "used_by": "Most repos by default.",
+          "fails_when": "A no-exception rule is only prose and gets broken.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Mixed: constraint pyramid with each rule at its lowest layer",
+          "what": "Tag every rule with its target layer (structure, static analysis, self-verification, prose, human review). Move the three most broken rules down first.",
+          "pros": [
+            "Uses code where code works and judgement where it does not",
+            "Makes the gap visible"
+          ],
+          "cons": [
+            "Needs a one-time tagging pass",
+            "Layers can be arguable"
+          ],
+          "fits_when": "A growing rule set.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Make the wrong code impossible: how we set up our codebase for agents (Martin Stepanek)",
+              "url_or_ref": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Harness engineering for coding agent users (Martin Fowler)",
+              "url_or_ref": "https://www.martinfowler.com/articles/harness-engineering.html",
+              "type": "personal-blog"
+            }
+          ],
+          "used_by": "Practitioners such as Martin Stepanek; Fowler's harness view of guides plus sensors.",
+          "fails_when": "The tags are written once and never used to move a rule.",
+          "thin_evidence": true
+        },
+        {
+          "name": "Everything as hooks",
+          "what": "Convert every rule to a hook or check.",
+          "pros": [
+            "Nothing depends on the agent reading prose"
+          ],
+          "cons": [
+            "Blocks legitimate work",
+            "Judgement rules cannot be expressed",
+            "A large set of hooks to test"
+          ],
+          "fits_when": "Almost never; a very mature rule set only.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Force Claude Code to obey: turn rules into hooks",
+              "url_or_ref": "https://alexandr.studio/en/posts/force-claude-code-hooks",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Hooks reference (Claude Code)",
+              "url_or_ref": "https://code.claude.com/docs/en/hooks",
+              "type": "vendor-docs"
+            }
+          ],
+          "used_by": "One practitioner's account.",
+          "fails_when": "A legitimate action is blocked by an over-broad hook.",
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "**Proposal for your team.** Use the mixed pyramid: tag each rule in the instruction files with its target layer, move the three most broken rules into hooks or checks, keep the commit gate and the line-budget check, and delete the prose once the hook exists. Rules that must never break for safety are owned by security.must-never-hooks.",
+      "why": "Spotify's move from long instruction files to executable verifiers and the practitioner reports all point the same way: a rule in code holds and a rule in prose does not always. But there is no controlled study, and a hook that blocks legitimate work does harm, so only no-exception rules move down. Judgement rules stay prose. The pyramid is a way to decide, rule by rule, rather than all or nothing. Golds: prompts are for judgment, repeatable rules belong in code, and the failure message must tell the agent how to fix it, not only that it failed.",
+      "who_does_it": [
+        {
+          "who": "Spotify (Honk)",
+          "what": "Moved from long instruction files toward executable verifiers; verifiers behind MCP; 1,500+ merged agent PRs.",
+          "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "who": "Martin Stepanek",
+          "what": "Constraint pyramid: make the wrong code impossible before relying on prose.",
+          "url": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg"
+        },
+        {
+          "who": "Sonar",
+          "what": "Uses Claude Code hooks to verify AI code inside the agent loop.",
+          "url": "https://www.sonarsource.com/blog/claude-code-hooks-and-how-sonar-vortex-verifies-ai-code/"
+        },
+        {
+          "who": "Anthropic (Claude Code)",
+          "what": "Hooks run deterministic commands at lifecycle points of the agent loop.",
+          "url": "https://code.claude.com/docs/en/hooks-guide"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Turns repeated mistakes into linters (no database access in routers, no env reads outside config) whose messages tell the agent how to fix the violation.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        }
+      ],
+      "combines": [
+        [
+          "Hooks and verifiers for rules that must hold",
+          "Prose-only rules with human review",
+          "Hooks for no-exception rules, prose for judgement rules, a person for risky ones."
+        ],
+        [
+          "Mixed: constraint pyramid with each rule at its lowest layer",
+          "Hooks and verifiers for rules that must hold",
+          "The pyramid is the policy; hooks are the lowest layer it uses."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Prose-only rules with human review",
+          "Everything as hooks",
+          "Opposite ends: all prose or all code."
+        ]
+      ],
+      "compares": [],
+      "current_state": "Most teams start with rules written as prose in an instruction file and a few lint or CI checks. Nobody has tagged which rules are enforced in code, so the same rule is broken again and again. To see where you are, count the lines in each instruction file and mark every line as enforced, enforceable or judgment.",
+      "maturity": "partial",
+      "metrics": [
+        {
+          "name": "Rules enforced in code versus prose",
+          "what_it_tells": "How many no-exception rules are binding",
+          "how_measured": "Tag count per layer",
+          "baseline": "Not tagged",
+          "target": "Most no-exception rules in code"
+        },
+        {
+          "name": "Agent violations of prose-only rules",
+          "what_it_tells": "Whether prose is enough",
+          "how_measured": "Weekly retro counts repeated corrections on prose rules",
+          "baseline": "Not measured",
+          "target": "Falling"
+        }
+      ],
+      "example": "**Tagging a rule set.** A rule such as \"no internal codename in the public site\" has no exceptions. It is tagged static analysis and becomes a check that fails the commit if the marker appears; the prose line is deleted. A rule such as \"explain choices before building\" has exceptions and stays prose. A rule about outward-facing actions stays with a human. After the pass, the three rules the weekly retro shows broken most are the first to move down.",
+      "pitfalls": [
+        "Converting everything to hooks that block legitimate work.",
+        "Keeping the prose after the hook exists.",
+        "Forgetting that a hook must be tested; break it on purpose once.",
+        "Duplicating the must-never list instead of linking to security.must-never-hooks."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One audit per month of your instruction file; add one hook or lint at a time."
+        },
+        {
+          "scope": "Small team",
+          "note": "Add a pull request template question: could this be a check? Track the enforced-in-code list."
+        },
+        {
+          "scope": "Org",
+          "note": "The platform provides shared lint rules and hooks; teams add their own on top."
+        }
+      ],
+      "sources": [
+        {
+          "title": "Make the wrong code impossible (Martin Stepanek)",
+          "ref": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg"
+        },
+        {
+          "title": "Background coding agents: feedback loops (Spotify, part 3)",
+          "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        },
+        {
+          "title": "Best practices for Claude Code",
+          "ref": "https://code.claude.com/docs/en/best-practices"
+        },
+        {
+          "title": "Field Research",
+          "ref": "Field Research, p.11"
+        }
+      ]
+    },
+    {
+      "id": "context.design-skills-placement",
+      "component": "context",
+      "name": "Where design rules for agents live",
+      "summary": "Whether the design tokens and UI rules an agent follows live in a separate design plugin, in each repo, or behind a design-system server.",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "product.design-system"
+      ],
+      "deep_dive": "docs",
+      "phase": "Context and docs",
+      "current_state": "How to capture it: find every place a UI rule is written today: token files, a design-system package, style guides, DESIGN.md files, lint rules, prompts in skills. Note which one is the source of truth for colors, spacing and type, and whether an agent building UI actually reads it. Typical starting point: tokens live in code, the written guide lives somewhere else, and agents invent values.",
+      "maturity": "none",
+      "explanation": "Agents that build UI need the same rules a designer would give a new hire: which tokens exist, which components to reuse, and what never to do. Where those rules live decides whether every repo gets the same answer.\n\nThree placements are common. A separate design plugin (a skill package installed into each agent) owns the token guide and the checks and is versioned on its own. A DESIGN.md in each repo keeps the rules next to the code they govern. A design-system server exposes tokens and components to agents through a tool call.\n\nWhichever you pick, keep one source of truth for tokens, ideally in a standard token format, and back the prose with a lint that fails on raw values. Prose alone is advisory; the lint is what holds.",
+      "diagram": {
+        "title": "One token source, delivered to agents, enforced by lint",
+        "nodes": [
+          {
+            "id": "tok",
+            "label": "token source (one format)",
+            "kind": "store"
+          },
+          {
+            "id": "plg",
+            "label": "design plugin / repo guide",
+            "kind": "artifact"
+          },
+          {
+            "id": "ag",
+            "label": "agent building UI",
+            "kind": "step"
+          },
+          {
+            "id": "lint",
+            "label": "lint: no raw values",
+            "kind": "gate"
+          },
+          {
+            "id": "pr",
+            "label": "PR",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "tok",
+            "plg",
+            "generates"
+          ],
+          [
+            "plg",
+            "ag",
+            "loaded"
+          ],
+          [
+            "ag",
+            "lint"
+          ],
+          [
+            "lint",
+            "pr",
+            "pass"
+          ],
+          [
+            "lint",
+            "ag",
+            "raw value"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "A separate design plugin owns the token guide (recommended)",
+          "what": "A versioned skill package holds the token guide, component rules and checks; each repo installs it.",
+          "pros": [
+            "Same rules in every repo",
+            "Versioned and reviewed in one place",
+            "Checks ship with the rules"
+          ],
+          "cons": [
+            "One more package to release",
+            "Repo-specific exceptions need a hook"
+          ],
+          "fits_when": "Several repos share one design system.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Claude Code docs: plugins overview",
+              "url_or_ref": "https://code.claude.com/docs/en/plugins",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Skill authoring best practices (Anthropic)",
+              "url_or_ref": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Design Tokens Community Group (W3C token format)",
+              "url_or_ref": "https://www.designtokens.org/",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "A DESIGN.md in each repo",
+          "what": "Each repo carries a design guide next to its code, read through the root map file.",
+          "pros": [
+            "Rules sit beside the code",
+            "No extra install"
+          ],
+          "cons": [
+            "Copies drift between repos",
+            "No shared checks"
+          ],
+          "fits_when": "One repo, or repos with genuinely different designs.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Atlassian's DESIGN.md is here (Atlassian)",
+              "url_or_ref": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "AI-powered prototyping with design systems (Vercel)",
+              "url_or_ref": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "A design-system server agents query",
+          "what": "Tokens and components are served through a tool server the agent calls when it needs them.",
+          "pros": [
+            "Always current",
+            "Works across tools"
+          ],
+          "cons": [
+            "Agents must remember to call it",
+            "Server to run and secure"
+          ],
+          "fits_when": "A large design system with a team that already runs tooling for it.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Figma MCP server docs",
+              "url_or_ref": "https://developers.figma.com/docs/figma-mcp-server/",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Atlassian Design System: building the context engine for the AI era",
+              "url_or_ref": "https://www.atlassian.com/blog/ai-at-work/atlassian-design-system-building-the-context-engine-for-the-ai-era",
+              "type": "company-eng-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Keep tokens in one standard-format source. When more than one repo shares the design, put the token guide, component rules and a raw-value lint in a separate design plugin and install it everywhere; each repo's map file only points to it and lists local exceptions. A single repo can start with a DESIGN.md and move to a plugin when a second repo appears.",
+      "example": "Three front-end repos share one design system. The team publishes a design plugin with a token guide generated from the token JSON, a skill that tells agents to reuse existing components, and a lint that fails on hex colors and pixel spacing outside the token set. Each repo's AGENTS.md has one line pointing to the plugin. When a token changes, the plugin version bumps and every repo picks it up on the next install, instead of three DESIGN.md files drifting apart.",
+      "pitfalls": [
+        "Two sources of truth for tokens.",
+        "A guide with no lint behind it.",
+        "Copying the same DESIGN.md into every repo.",
+        "A design server agents never call."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A DESIGN.md in the one repo plus a raw-value lint."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A design plugin once a second repo shares the design."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Design plugin owned by the design-system team, with versioned releases and a server for large catalogues."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Raw values in agent PRs",
+          "what_it_tells": "Whether agents follow the tokens.",
+          "how_measured": "Lint findings for raw colors or spacing per merged UI PR.",
+          "baseline": "Not measured",
+          "target": "0"
+        },
+        {
+          "name": "Repos on the current design rules",
+          "what_it_tells": "Drift between repos.",
+          "how_measured": "Repos whose installed design guide matches the latest version.",
+          "baseline": "Not measured",
+          "target": "100%"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Claude Code docs: plugins overview",
+          "ref": "https://code.claude.com/docs/en/plugins"
+        },
+        {
+          "title": "Atlassian's DESIGN.md is here",
+          "ref": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice"
+        }
+      ],
+      "why": "Agents copy whatever values are in front of them, so a design system only holds if the rules reach the agent and a check fails when they are broken. One packaged guide keeps every repo on the same version and ships the lint with the prose, which a per-repo copy cannot do once two repos exist. A server is powerful but optional: the agent has to choose to call it, while an installed guide and a lint are always in the loop.",
+      "who_does_it": [
+        {
+          "who": "Atlassian",
+          "what": "A portable DESIGN.md tested as design context for agents.",
+          "url": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice"
+        },
+        {
+          "who": "Figma",
+          "what": "A tool server that gives agents design-system context.",
+          "url": "https://developers.figma.com/docs/figma-mcp-server/"
+        }
+      ],
+      "combines": []
+    },
+    {
+      "id": "context.factory-plugin-shape",
+      "component": "context",
+      "name": "Factory plugin shape: workflow vs practices",
+      "summary": "What the shared factory plugin carries (the workflow: stations, gates, commands) and what each repo keeps (its own practices, commands and rules).",
+      "prerequisites": [
+        "context.map-file"
+      ],
+      "depends_on": [
+        "context.repo-docs-and-adrs"
+      ],
+      "deep_dive": "docs",
+      "phase": "Context and docs",
+      "current_state": "How to capture it: list what is shared across repos today (skills, commands, hooks, prompts) and how it is installed, then list what each repo defines for itself (test command, lint, conventions). Note anything copied by hand between repos. Typical starting point: a few skills copied between repos, with repo rules mixed in.",
+      "maturity": "none",
+      "explanation": "A factory used in more than one repo needs a shared package: the stations, the gates, the commands that start a run. The question is where the line sits between that package and the repo.\n\nThe workable split is that the plugin holds the workflow, which is the same everywhere, and the repo holds its practices: how to run its tests, its lint, its naming and its local rules. The plugin reads the repo's practices through a small, documented file or the root map file, so it never hard-codes one repo's commands.\n\nPutting everything in the plugin makes every repo change a plugin release. Putting everything in each repo means every workflow fix is copied by hand. The split keeps each change in the place that owns it.",
+      "diagram": {
+        "title": "The plugin runs the workflow; the repo supplies its practices",
+        "nodes": [
+          {
+            "id": "plg",
+            "label": "factory plugin (stations, gates, commands)",
+            "kind": "artifact"
+          },
+          {
+            "id": "prac",
+            "label": "repo practices file + map file",
+            "kind": "store"
+          },
+          {
+            "id": "run",
+            "label": "factory run",
+            "kind": "step"
+          },
+          {
+            "id": "chk",
+            "label": "practices file valid?",
+            "kind": "gate"
+          }
+        ],
+        "edges": [
+          [
+            "plg",
+            "run",
+            "workflow"
+          ],
+          [
+            "prac",
+            "chk"
+          ],
+          [
+            "chk",
+            "run",
+            "commands"
+          ],
+          [
+            "chk",
+            "prac",
+            "missing field"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Plugin holds workflow, repo holds practices (recommended)",
+          "what": "One versioned plugin defines stations and gates; each repo keeps a practices file the plugin reads.",
+          "pros": [
+            "Workflow fixes ship once",
+            "Repos keep their own commands",
+            "Clear owner for each change"
+          ],
+          "cons": [
+            "A contract between plugin and repo to document",
+            "Two places to look"
+          ],
+          "fits_when": "More than one repo uses the factory.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Claude Code docs: create a plugin marketplace",
+              "url_or_ref": "https://code.claude.com/docs/en/plugin-marketplaces",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Steering Claude Code: when to use CLAUDE.md, skills, hooks and subagents",
+              "url_or_ref": "https://claude.com/resources/articles/steering-claude-code-skills-hooks-rules-subagents-and-more",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "Everything in the plugin",
+          "what": "The plugin also carries each repo's commands and rules, keyed by repo.",
+          "pros": [
+            "One place to read",
+            "Central control"
+          ],
+          "cons": [
+            "Every repo change is a plugin release",
+            "Plugin grows with every repo"
+          ],
+          "fits_when": "A platform team owns all repos and wants central control.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Claude Code docs: plugins overview",
+              "url_or_ref": "https://code.claude.com/docs/en/plugins",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "How Uber evals 1 million agent skill invocations a month",
+              "url_or_ref": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Everything in each repo",
+          "what": "No shared package: each repo carries its own copy of the workflow in its docs and skills.",
+          "pros": [
+            "No install step",
+            "Agents read it from the repo"
+          ],
+          "cons": [
+            "Workflow fixes copied by hand",
+            "Repos drift apart"
+          ],
+          "fits_when": "One repo only.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "AGENTS.md outperforms skills in our agent evals (Vercel)",
+              "url_or_ref": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "AGENTS.md: a simple open format for guiding coding agents",
+              "url_or_ref": "https://agents.md/",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Ship the workflow (stations, gates, run commands, templates) as one versioned plugin from a shared marketplace. Keep each repo's practices (test, lint, preview commands, local rules) in a small practices file plus the root map file, and have the plugin read and validate that file at the start of every run.",
+      "example": "A team runs the factory in four repos. The plugin defines plan, build, verify and review stations and the gate rules. Each repo has a practices file naming its test command, lint command and preview URL pattern. When the team tightens the review gate, they release the plugin once and all four repos get it. When one repo changes its test runner, only that repo's practices file changes, and the plugin's validation catches a missing field before the run starts.",
+      "pitfalls": [
+        "Hard-coding one repo's commands in the plugin.",
+        "No validation of the practices file, so runs fail late.",
+        "Copying the workflow into repos 'just for now'.",
+        "Unversioned plugin releases."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Workflow and practices can sit in one repo until a second repo appears."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A shared plugin from a team marketplace, one practices file per repo."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Platform team owns the plugin and its release cadence; repos own their practices files."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Workflow copies outside the plugin",
+          "what_it_tells": "Drift risk.",
+          "how_measured": "Repos carrying their own copy of station or gate logic.",
+          "baseline": "Not measured",
+          "target": "0"
+        },
+        {
+          "name": "Runs failing on practices validation",
+          "what_it_tells": "Whether the contract is clear.",
+          "how_measured": "Runs stopped at start for a missing or bad practices field.",
+          "baseline": "Not measured",
+          "target": "Falling to near 0"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Claude Code docs: plugins overview",
+          "ref": "https://code.claude.com/docs/en/plugins"
+        },
+        {
+          "title": "AGENTS.md open format",
+          "ref": "https://agents.md/"
+        }
+      ],
+      "why": "Workflow and practices change for different reasons and at different speeds: the workflow changes when the factory learns, the practices change when a repo changes its tools. Keeping each in the place that owns it means one release fixes the workflow everywhere and one commit fixes a repo, without either side waiting on the other. A validated practices file turns the contract into something a script can check instead of something an agent has to infer.",
+      "who_does_it": [
+        {
+          "who": "Anthropic",
+          "what": "Plugins and marketplaces for sharing skills, commands and hooks across repos.",
+          "url": "https://code.claude.com/docs/en/plugin-marketplaces"
+        },
+        {
+          "who": "Uber",
+          "what": "Shared agent skills evaluated at scale across teams.",
+          "url": "https://www.uber.com/us/en/blog/optimizing-ubers-agent-skills/"
+        }
+      ],
+      "combines": []
+    }
+  ]
+}

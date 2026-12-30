@@ -1,0 +1,943 @@
+{
+ "leaves": [
+  {
+   "id": "spec.clarifying-questions",
+   "component": "spec",
+   "name": "Clarifying questions",
+   "summary": "The agent asks its open questions, each with three ranked answers plus free text.",
+   "prerequisites": [
+    "intake.ticket-template"
+   ],
+   "depends_on": [
+    "context.external-store"
+   ],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "current_state": "Most teams start with the agent building from a short ticket, with the gaps surfacing in review. How to capture it: read the last five specs or plans and mark every decision the agent made silently (names, scope, behavior at the edges, data rules). Ask the people who reviewed the result whether it matched what they imagined. Typically, the agent starts building from a short ticket and the gaps appear in review.",
+   "maturity": "none",
+   "explanation": "Clarifying questions close the gaps in a ticket before planning. The agent first reads the repos and does a gap analysis against current state, so it never asks something the code already answers.\n\nThen it asks the rest. The working format is three candidate answers, the first the most probable, plus a free-text option. This saves a lot of time and the questions can be sharp. If all three are wrong, the free text lets the person correct the anchor.\n\nAsk only when the answer changes the outcome, the architecture or authority, or when a wrong guess is costly. Prefer one sharp question over a large form. Keep planning while waiting and record safe defaults as assumptions.\n\nBound the asking in code. Anything touching access, data, spend or an irreversible action must be asked, never defaulted. An unparseable reply is not consent: re-ask. Silent agent decisions are the main finding after build.",
+   "diagram": {
+    "title": "Ask what code cannot answer, in a fixed format",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "ticket",
+      "kind": "artifact"
+     },
+     {
+      "id": "g",
+      "label": "gap analysis (repo + docs)",
+      "kind": "step"
+     },
+     {
+      "id": "q",
+      "label": "question: 3 ranked + free text",
+      "kind": "artifact"
+     },
+     {
+      "id": "h",
+      "label": "requester",
+      "kind": "actor"
+     },
+     {
+      "id": "a",
+      "label": "answers recorded as decisions",
+      "kind": "store"
+     },
+     {
+      "id": "k",
+      "label": "must-ask rule in code",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "g"
+     ],
+     [
+      "g",
+      "q",
+      "open gaps"
+     ],
+     [
+      "k",
+      "q",
+      "forces ask"
+     ],
+     [
+      "q",
+      "h"
+     ],
+     [
+      "h",
+      "a"
+     ],
+     [
+      "a",
+      "g",
+      "new gaps"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Three ranked answers plus free text (recommended)",
+     "what": "Each question lists three candidates, most probable first, and a free box.",
+     "pros": [
+      "Fast answers",
+      "Surfaces assumptions",
+      "Free text escapes bad anchors"
+     ],
+     "cons": [
+      "Agent may anchor on current design"
+     ],
+     "fits_when": "A person answers in plain text and decisions are cheap to take.",
+     "recommended": true
+    },
+    {
+     "name": "Open questionnaire",
+     "what": "A list of open questions.",
+     "pros": [
+      "Complete"
+     ],
+     "cons": [
+      "Slow, tiring",
+      "Ping-pong"
+     ],
+     "fits_when": "Rare, high-stakes specs.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Few sharp questions, defaults recorded",
+     "what": "At most a few high-value questions; record safe defaults as assumptions.",
+     "pros": [
+      "Less friction"
+     ],
+     "cons": [
+      "Wrong defaults hide"
+     ],
+     "fits_when": "Low-risk tickets; combine with the must-ask rule.",
+     "recommended": false
+    },
+    {
+     "name": "Auto-answer prototype",
+     "what": "Agent assumes all answers and builds a throwaway.",
+     "pros": [
+      "Gives something to react to"
+     ],
+     "cons": [
+      "Not a spec"
+     ],
+     "fits_when": "Product exploration, never merged.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Add a brainstorm template: question, three ranked answers (most probable first), free text, and a code rule listing topics that may never carry a preselected default (access, data, spend, irreversible or outward actions). Keep plain-text asks. Reason: Claude Code's own guidance has the agent interview you before building, and Spec Kit caps the question count so answers get given.",
+   "example": "For the export ticket the agent asks four things. Q1: When an export fails, what should the user see? (a) an email with a retry link, probably, (b) an error banner, (c) nothing until support is contacted, (d) free text. Q2: Maximum file size? (a) 500 MB, (b) 2 GB, (c) no limit. Q3: who may export? It is flagged 'must ask' because it touches access, so it has no preselected default. Q4 is skipped; the agent records 'CSV only' as an assumption because the code supports nothing else.",
+   "pitfalls": [
+    "Asking what the repo already answers.",
+    "Treating a vague reply as a yes.",
+    "Large intake forms.",
+    "Defaults on access, data or spend."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Ask the agent to interview you for five minutes before planning; keep answers in the spec file."
+    },
+    {
+     "scope": "Small team (3-10)",
+     "note": "Questions posted in the ticket thread, answered by the ticket owner within a day; 'must ask' list in the repo."
+    },
+    {
+     "scope": "Org (50+)",
+     "note": "Question templates per work type, a named decider per area, answer latency tracked, and escalation when a decider is silent."
+    }
+   ],
+   "metrics": [
+    {
+     "name": "Silent decisions found in review",
+     "what_it_tells": "How many agent choices nobody approved",
+     "how_measured": "Review comments tagged 'not what I wanted' per merged change",
+     "baseline": "unknown",
+     "target": "under 0.3"
+    },
+    {
+     "name": "Question usefulness",
+     "what_it_tells": "Whether the questions were worth asking",
+     "how_measured": "Share of questions whose answer changed the plan",
+     "baseline": "unknown",
+     "target": "60%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills, tovli-plan methodology (one sharp question; custom answer)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/references/methodology.md"
+    },
+    {
+     "title": "Tovli planner SKILL.md (ask only when answer changes outcome)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-agentic-planner/SKILL.md"
+    },
+    {
+     "title": "Tovli-skills (planning skills study)",
+     "ref": "https://github.com/Tovli/Tovli-skills"
+    }
+   ],
+   "why": "Ranked answers with a free-text escape keep each question quick to answer while preserving the right to say something else. Anthropic's Claude Code guide suggests letting the agent interview you for specs, and Addy Osmani describes surfacing ambiguity before generating the spec. Spec Kit's clarify step limits the number of questions, which is the reason to keep them few. An open questionnaire invites skipping, and auto-answering hides assumptions. For access, data and spend, a code rule must forbid defaults.",
+   "who_does_it": [
+    {
+     "who": "Anthropic Claude Code",
+     "what": "Docs suggest letting Claude interview you to build the spec before coding.",
+     "url": "https://code.claude.com/docs/en/best-practices"
+    },
+    {
+     "who": "GitHub Spec Kit",
+     "what": "A clarify step asks a bounded set of questions and records answers in the spec.",
+     "url": "https://github.com/github/spec-kit"
+    },
+    {
+     "who": "Augment BMAD guide",
+     "what": "Analyst and PM agents ask requirement questions before architecture.",
+     "url": "https://www.augmentcode.com/guides/bmad-method-ai-development"
+    },
+    {
+     "who": "Addy Osmani",
+     "what": "Writes specs for agents by surfacing ambiguity first.",
+     "url": "https://addyosmani.com/blog/good-spec/"
+    }
+   ],
+   "combines": [
+    [
+     "Three ranked answers plus free text (recommended)",
+     "Few sharp questions, defaults recorded",
+     "Ask few questions, rank the answers, and record any unanswered default as an assumption."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Three ranked answers plus free text (recommended)",
+     "Auto-answer prototype",
+     "One has a person choose; the other lets the agent choose and show later."
+    ]
+   ]
+  },
+  {
+   "id": "spec.validation-first",
+   "component": "spec",
+   "name": "Validation defined first",
+   "summary": "Before planning, the spec states how the result will be proven to work.",
+   "prerequisites": [
+    "spec.clarifying-questions"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Plan well",
+   "current_state": "Most teams start with unit tests written by the agent after the code, and no stated proof before building. How to capture it: for the last ten changes, check whether the ticket said how the result would be proven, what kinds of checks actually ran (unit, end-to-end, manual) and whether any check was added or edited by the same agent that wrote the code. Typically, unit tests written by the agent after the code.",
+   "maturity": "none",
+   "explanation": "Validation first means the spec says how the result will be proven before anyone plans. If the ticket does not say, the agent asks: what counts as an implementation that is verified and passes?\n\nFor each outcome write the evidence you can observe, who or what checks it, the pass condition and what happens on failure. A success statement from the executor is not evidence; generated text is not proof.\n\nChoose the strength of proof by evidence type. Agent-written unit tests are weak evidence, because they are written from the code and can be edited. A black-box acceptance test or an end-to-end run that exercises the product as deployed is strong. Hidden scenarios the builder never sees are stronger still. Test-first has mixed evidence: one small measured study found no effect, a practitioner reported a big gain. Use it as scaffolding, not as the gate.\n\nWrite the validation before planning so the plan can be reviewed against it.",
+   "diagram": {
+    "title": "Prove it before you plan it",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "ticket",
+      "kind": "artifact"
+     },
+     {
+      "id": "q",
+      "label": "what counts as passing?",
+      "kind": "step"
+     },
+     {
+      "id": "v",
+      "label": "validation table",
+      "kind": "artifact"
+     },
+     {
+      "id": "l",
+      "label": "plan-lint: verification line",
+      "kind": "gate"
+     },
+     {
+      "id": "p",
+      "label": "plan",
+      "kind": "step"
+     },
+     {
+      "id": "r",
+      "label": "red-first check",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "q"
+     ],
+     [
+      "q",
+      "v"
+     ],
+     [
+      "v",
+      "l"
+     ],
+     [
+      "l",
+      "p",
+      "passes"
+     ],
+     [
+      "l",
+      "q",
+      "missing"
+     ],
+     [
+      "p",
+      "r"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Validation table in the spec (recommended)",
+     "what": "Criterion, observable evidence, verifier, pass threshold, failure response, with a lint.",
+     "pros": [
+      "Reviewable",
+      "Same for all sizes with a minimum"
+     ],
+     "cons": [
+      "Needs discipline"
+     ],
+     "fits_when": "Any change beyond a one-line fix.",
+     "recommended": true,
+     "against": [
+      {
+       "claim": "Heavy up-front validation slows small changes; Spec Kit style pilots report specification overhead.",
+       "source": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+      }
+     ]
+    },
+    {
+     "name": "Unit tests as gate",
+     "what": "Agent writes tests; passing is done.",
+     "pros": [
+      "Easy"
+     ],
+     "cons": [
+      "Weak evidence",
+      "Can be edited"
+     ],
+     "fits_when": "Scaffolding only.",
+     "recommended": false,
+     "against": [
+      {
+       "claim": "Passing-but-wrong PRs are the worst failure, and unit tests alone can produce them.",
+       "source": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+      }
+     ]
+    },
+    {
+     "name": "Holdout scenarios outside the repo",
+     "what": "Hidden scenarios the builder cannot see.",
+     "pros": [
+      "Resists overfitting"
+     ],
+     "cons": [
+      "Needs maintenance and a twin environment"
+     ],
+     "fits_when": "High stakes; StrongDM-style with no human review.",
+     "recommended": false
+    },
+    {
+     "name": "Evaluation contract",
+     "what": "Generator and evaluator agree testable criteria before coding.",
+     "pros": [
+      "Separates builder from judge"
+     ],
+     "cons": [
+      "More tokens"
+     ],
+     "fits_when": "Long, parallel builds.",
+     "recommended": false
+    }
+   ],
+   "recommendation": "Make the plan lint fail whenever a plan lacks a verification line, for every size, with the line naming evidence, verifier and pass condition; prefer black-box or end-to-end proof over unit tests as the gate. Reason: Anthropic's eval guidance and Spotify's failure ranking both say a passing-but-wrong result is worse than a failing one, so the check must be defined before code exists.",
+   "example": "Spec table for the export ticket. Criterion: a 60,000-row export completes. Evidence: the downloaded file has 60,001 lines. Verifier: the end-to-end suite against the branch preview. Pass: finishes in under 90 seconds. On fail: the change does not open a pull request. Criterion: existing tests untouched. Verifier: a script comparing test files to main; fail on any removed or skipped test. Criterion: behavior holds on a hidden scenario (an account with emoji in a name), stored outside the repo and run by the CI verifier only.",
+   "pitfalls": [
+    "Letting the executor's 'done' count as proof.",
+    "Unit tests written by the same agent as the code.",
+    "Skipping validation on small tickets.",
+    "Moving the pass threshold after the build."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Write the pass condition in two lines; one verify command; run end-to-end on a local preview; a script that diffs test files."
+    },
+    {
+     "scope": "Small team (3-10)",
+     "note": "Validation table in the spec template, preview environments per branch, tamper check in CI, challenger tests for risky tickets."
+    },
+    {
+     "scope": "Org (50+)",
+     "note": "Verifier owned by a platform or QA team, holdout scenarios in a restricted repo, per-risk required evidence, audit of overrides."
+    }
+   ],
+   "metrics": [
+    {
+     "name": "Specs with a validation table",
+     "what_it_tells": "Whether proof is defined first",
+     "how_measured": "Specs with a filled table divided by all specs",
+     "baseline": "unknown",
+     "target": "95%"
+    },
+    {
+     "name": "Passing but wrong",
+     "what_it_tells": "Whether verification catches wrong behavior",
+     "how_measured": "Reverts or reopened tickets within 14 days divided by merged changes",
+     "baseline": "unknown",
+     "target": "under 3%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli planner SKILL.md (acceptance checks before implementation)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-agentic-planner/SKILL.md"
+    },
+    {
+     "title": "StrongDM principles (holdout scenarios; vendor claim, directional)",
+     "ref": "https://factory.strongdm.ai/principles"
+    },
+    {
+     "title": "Spotify engineering: feedback loops for background coding agents",
+     "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    }
+   ],
+   "why": "Writing the check before the code stops the agent from grading its own homework. Anthropic's evals guide treats the task plus a grader as the contract, Joe Paravisini's plan stage carries a validation contract, and Spotify reports that a passing-but-wrong PR is the worst failure. Unit tests alone pass while behaviour is wrong, so end-to-end proof is the better gate. Holdout scenarios fit when the spec risks leaking into the tests; use them for money or access work.",
+   "who_does_it": [
+    {
+     "who": "StrongDM",
+     "what": "Validation harness and holdout scenarios outside the repo; loops until scenarios pass and stay passing.",
+     "url": "https://factory.strongdm.ai/principles"
+    },
+    {
+     "who": "Spotify",
+     "what": "Verifiers behind a verify tool; ranks failure modes with passing-but-wrong as worst.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "Joe Paravisini",
+     "what": "Plan is an RFC pull request carrying a validation contract.",
+     "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Eval design with graders defined before running agents.",
+     "url": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+    }
+   ],
+   "combines": [
+    [
+     "Validation table in the spec (recommended)",
+     "Holdout scenarios outside the repo",
+     "The table names the check; holdouts keep a subset of checks out of the agent's reach."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Validation table in the spec (recommended)",
+     "Unit tests as gate",
+     "A table that names end-to-end evidence is not satisfied by unit tests alone."
+    ]
+   ]
+  },
+  {
+   "id": "spec.ticket-spec-file",
+   "component": "spec",
+   "name": "Per-ticket spec and plan file",
+   "summary": "Each ticket gets a spec and plan file in the repo that every sub-agent reads.",
+   "prerequisites": [
+    "spec.validation-first",
+    "context.map-file"
+   ],
+   "depends_on": [],
+   "deep_dive": "docs",
+   "phase": "Plan well",
+   "current_state": "Most teams start with the spec as a prompt in one session, or a ticket comment, that disappears when the session ends. How to capture it: check where the spec lives for recent work (a chat, a ticket comment, a pull request description, nowhere) and whether a second agent or a new session could find it. Typically, the spec is a prompt in one session and disappears.",
+   "maturity": "none",
+   "explanation": "The spec file is where a ticket's intent lives once planning starts. At plan approval write the spec and the plan into the repo, one file each, and give every sub-agent, lane and later session the path. Nobody works from a summary pasted into a prompt.\n\nWhy a file. Parallel lanes and fresh-context stages need one durable source of intent. A path is small, a summary drifts, and the file can be reviewed in the PR. If a design is rejected, edit the earlier files so they match what the human wants.\n\nWhat goes in. The decisions and their answers, the validation table, the plan steps with checks, ruled-out branches with their boundaries, and a rulings channel every prompt includes. Record each human approval by content hash and check it in a script, because prose cannot create authority.\n\nKeep stable context short: a root map, docs next to code, decision records. Do not dump many files into the prompt; retrieve on demand.",
+   "diagram": {
+    "title": "One file per ticket, read by every lane",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "plan approval",
+      "kind": "gate"
+     },
+     {
+      "id": "s",
+      "label": "docs/plans/<ticket>.md",
+      "kind": "artifact"
+     },
+     {
+      "id": "l1",
+      "label": "lane A",
+      "kind": "step"
+     },
+     {
+      "id": "l2",
+      "label": "lane B",
+      "kind": "step"
+     },
+     {
+      "id": "r",
+      "label": "repo docs and CLAUDE.md map",
+      "kind": "store"
+     },
+     {
+      "id": "h",
+      "label": "approval hash check",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "a",
+      "s",
+      "writes"
+     ],
+     [
+      "a",
+      "h",
+      "hash"
+     ],
+     [
+      "r",
+      "s",
+      "grounds"
+     ],
+     [
+      "s",
+      "l1",
+      "path"
+     ],
+     [
+      "s",
+      "l2",
+      "path"
+     ],
+     [
+      "h",
+      "l1",
+      "must match"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "docs/plans/<ticket>.md in the repo (recommended)",
+     "what": "One spec and plan file per ticket, path passed to every executor, committed on the branch.",
+     "pros": [
+      "Reviewable",
+      "Same for every lane",
+      "Survives sessions"
+     ],
+     "cons": [
+      "Some noise in repos"
+     ],
+     "fits_when": "Most repos where agents and humans share the work.",
+     "recommended": true
+    },
+    {
+     "name": "Canonical plan.json with a generated view",
+     "what": "One plan.json per project under planning/, HTML as a view.",
+     "pros": [
+      "Structured",
+      "One plan per project"
+     ],
+     "cons": [
+      "Per project not per ticket"
+     ],
+     "fits_when": "A project plan spans many tickets.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": ".runs/<ticket>/spec.md outside the repo",
+     "what": "Records live outside git.",
+     "pros": [
+      "Private",
+      "No diff noise"
+     ],
+     "cons": [
+      "Not reviewable in PR",
+      "Lost with the folder"
+     ],
+     "fits_when": "Plans contain sensitive detail.",
+     "recommended": false,
+     "thin_evidence": true
+    },
+    {
+     "name": "Prompt summary",
+     "what": "Paste the plan into each prompt.",
+     "pros": [
+      "Zero setup"
+     ],
+     "cons": [
+      "Drifts",
+      "Different per lane"
+     ],
+     "fits_when": "Never.",
+     "recommended": false,
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Standardise one spec-and-plan file per ticket in the repo (for example docs/plans/<ticket>.md), write it at plan approval, and pass the path, not prose, to every executor; add a lint that checks the approval hash at publish. Reason: Spec Kit and Kiro both keep the spec in the repo as the shared source, and Cognition shows summaries lose context between agents. The file convention needs one-time agreement across your repos.",
+   "example": "For ticket FAC-12 the folder runs/FAC-12/ holds spec.md (problem, assumptions, validation table, open questions) and plan.md (three steps: stream writer, load test, docs). The builder lane prompt says: 'Read runs/FAC-12/plan.md first.' The reviewer receives the same path. When the product owner rejects the retry design, the plan file is edited and its hash re-approved; the CI check refuses to merge if the approved hash and the file differ.",
+   "pitfalls": [
+    "Plans as chat summaries.",
+    "Different paths per repo.",
+    "Spec not updated after a rejected design.",
+    "Pasting the whole spec into every prompt."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A runs/ folder with two files per ticket; commit them with the change."
+    },
+    {
+     "scope": "Small team (3-10)",
+     "note": "Spec and plan templates, path convention, a CI check that the folder exists for every ticketed pull request."
+    },
+    {
+     "scope": "Org (50+)",
+     "note": "Template per work class, hash-based approval records, retention policy and links to architecture decision records and service catalogs."
+    }
+   ],
+   "metrics": [
+    {
+     "name": "Changes with a spec file",
+     "what_it_tells": "Whether intent is durable",
+     "how_measured": "Merged changes whose branch contains a spec file, divided by all ticketed changes",
+     "baseline": "unknown",
+     "target": "90%"
+    },
+    {
+     "name": "Spec-plan drift",
+     "what_it_tells": "Whether the file matches what was built",
+     "how_measured": "Changes where a reviewer found a mismatch between plan and diff",
+     "baseline": "unknown",
+     "target": "under 10%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Tovli-skills, tovli-plan (one canonical plan.json)",
+     "ref": "https://github.com/Tovli/Tovli-skills/blob/main/tovli-plan/SKILL.md"
+    },
+    {
+     "title": "GitHub Spec Kit (spec-driven development)",
+     "ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/"
+    },
+    {
+     "title": "Factory docs: specification mode",
+     "ref": "https://docs.factory.com/autonomy-and-safety/specification-mode"
+    }
+   ],
+   "why": "A file in the repo is versioned with the code, readable by every agent and every reviewer, and survives sessions. GitHub's Spec Kit and Kiro both put spec, plan and tasks files beside the code, and Cognition argues agents must share full context rather than summaries. A JSON plan suits machine checks, as Anthropic's long-running harness uses a JSON feature list the agent may only flip; but markdown is easier to review. Files outside the repo suit work whose spec must stay hidden.",
+   "who_does_it": [
+    {
+     "who": "GitHub Spec Kit",
+     "what": "Spec, plan and tasks files in the repo, driven by slash commands.",
+     "url": "https://github.com/github/spec-kit"
+    },
+    {
+     "who": "Kiro (AWS)",
+     "what": "requirements, design and tasks files per feature in the project.",
+     "url": "https://kiro.dev/docs/specs/"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Long-running harness keeps a JSON feature list and a progress file in the repo.",
+     "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "who": "Cognition (Devin)",
+     "what": "Argues that agents must share full context and traces, not summaries.",
+     "url": "https://cognition.com/blog/dont-build-multi-agents"
+    }
+   ],
+   "combines": [
+    [
+     "docs/plans/<ticket>.md in the repo (recommended)",
+     "Canonical plan.json with a generated view",
+     "Markdown for review, JSON for checks: generate one from the other."
+    ]
+   ],
+   "conflicts": [
+    [
+     "docs/plans/<ticket>.md in the repo (recommended)",
+     ".runs/<ticket>/spec.md outside the repo",
+     "The spec lives in one place or the other, not both."
+    ]
+   ]
+  },
+  {
+   "id": "spec.feature-registry",
+   "component": "spec",
+   "name": "Feature registry and product layer",
+   "summary": "A per-repo features.json records each user-visible behaviour, its checks and whether they passed, with a product file and per-screen specs above the plan.",
+   "prerequisites": [
+    "spec.ticket-spec-file"
+   ],
+   "depends_on": [
+    "planning.decisions-first-artifact"
+   ],
+   "deep_dive": null,
+   "explanation": "A **feature registry** is one structured file in the repo, usually `features.json`, that lists every user-visible behaviour the product should have. Each entry names the behaviour, one or more acceptance criteria in EARS form (WHEN an event happens THE SYSTEM SHALL do something), a runnable check per criterion, and whether the checks passed. The agent works from the list one entry at a time, so the list, not the agent's memory or confidence, is the record of progress.\n\nIt fixes two failures: one-shotting a large goal until the context runs out, and a later session declaring victory because the repo looks busy. Think of it as a ledger, not a to-do list: definitions are frozen when a human approves the plan, only the verifier writes evidence, and the pass flag is derived from check runs rather than typed. Above it sits a thin product layer: `product.md` (goal, users, rules) and a short spec per screen with an ordered block list, so intent outlives any single plan.\n\nRetire entries, never delete them: identifiers are never reused, so old commits and tickets still resolve. Parallel builders never write the file; the parent reconciles after they report.",
+   "diagram": {
+    "title": "Registry as the ledger",
+    "nodes": [
+     {
+      "id": "p",
+      "label": "Approved plan",
+      "kind": "artifact"
+     },
+     {
+      "id": "f",
+      "label": "features.json: frozen definitions",
+      "kind": "store"
+     },
+     {
+      "id": "b",
+      "label": "Builder implements one feature",
+      "kind": "step"
+     },
+     {
+      "id": "v",
+      "label": "Verifier runs the checks",
+      "kind": "gate"
+     },
+     {
+      "id": "e",
+      "label": "Evidence and derived status",
+      "kind": "store"
+     },
+     {
+      "id": "c",
+      "label": "CI re-runs passing features",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "p",
+      "f",
+      "adds entry"
+     ],
+     [
+      "f",
+      "b"
+     ],
+     [
+      "b",
+      "v"
+     ],
+     [
+      "v",
+      "e",
+      "writes"
+     ],
+     [
+      "e",
+      "c"
+     ],
+     [
+      "c",
+      "f",
+      "fails naming the feature"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "No registry, progress lives in plans",
+     "what": "Each plan lists its own goals; nothing lasts beyond it.",
+     "pros": [
+      "No new files"
+     ],
+     "cons": [
+      "Later sessions cannot see what the product must do",
+      "Done is judged by impression"
+     ],
+     "fits_when": "A throwaway script.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Effective harnesses for long-running agents (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+       "type": "company-eng-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Feature registry with derived pass state",
+     "what": "features.json with frozen definitions, a runnable check per criterion, evidence per run, a derived passes flag, a CI recount and a floor guard.",
+     "pros": [
+      "Done is a result, not a claim",
+      "Any session sees what remains",
+      "Traceable from criterion to test"
+     ],
+     "cons": [
+      "Upkeep per entry",
+      "Needs a verify script and a guard",
+      "Subjective checks (copy, visuals) need a manual look item"
+     ],
+     "fits_when": "Repos with a UI or many behaviours, and runs that span several sessions.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Spec Kit: spec-driven development",
+       "url_or_ref": "https://github.com/github/spec-kit/blob/main/spec-driven.md",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Kiro feature specs (EARS requirements)",
+       "url_or_ref": "https://kiro.dev/docs/specs/feature-specs/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Exploring gen AI: spec-first, spec-anchored, spec-as-source (Boeckeler)",
+       "url_or_ref": "https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html",
+       "type": "personal-blog"
+      },
+      {
+       "title": "harness-anchor feature-state-keeper (evidence contract, parent-only writes)",
+       "url_or_ref": "https://github.com/redtropig/harness-anchor",
+       "type": "personal-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Stored pass flags that any agent can type drift into optimism; registries that are read but never enforced in CI go stale.",
+       "source": "https://github.com/redtropig/harness-anchor"
+      }
+     ]
+    },
+    {
+     "name": "Spec per change, deltas only",
+     "what": "Keep current truth in a specs folder and propose each change as added, modified and removed requirements.",
+     "pros": [
+      "Fits spec-per-change tools",
+      "Human readable"
+     ],
+     "cons": [
+      "No cross-feature pass status",
+      "Pass state still needs its own file"
+     ],
+     "fits_when": "Teams already on an OpenSpec or Spec Kit flow.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OpenSpec: specs and change deltas",
+       "url_or_ref": "https://github.com/Fission-AI/OpenSpec",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "SDD comparison: spec-first versus spec-anchored",
+       "url_or_ref": "https://github.com/RSMuthu/SDD-comparison",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Start with the registry option: one features.json per repo, JSON rather than Markdown, definitions frozen at plan approval, pass state derived from check runs and recounted in CI. Add a thin product layer above it: product.md (goal, users, rules) and one short spec per screen with an ordered block list. Make the layer opt-in per repo so tooling repos pay nothing. Why: Anthropic's harness post uses a JSON list because models rewrite JSON less, and the stricter repos derive the flag from runs.",
+   "example": "A repo has three features. FEAT-001 (sign in) has an EARS criterion, a pytest check and evidence from commit a1b2c3d, so it is passing. FEAT-002 (reset a forgotten password) is planned, with a check that does not yet pass. The agent picks FEAT-002, builds it, and cannot flip the flag: the verifier runs the check, writes evidence and the status changes. A week later a refactor breaks FEAT-001; the CI recount fails naming it, and the floor guard blocks a diff that tries to delete its test.",
+   "pitfalls": [
+    "Criteria without a runnable check.",
+    "A pass flag any agent can type.",
+    "A registry that is read but never enforced in CI.",
+    "A huge list written up front that goes stale.",
+    "A guard that can be edited away."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A features.json, a verify script and one check per criterion; add entries when a plan is approved."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Registry in the repo, CI recount on every PR, floor guard, parent-only writes."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "Schema shared across repos, registry reports to a dashboard, owner field per feature."
+    }
+   ],
+   "current_state": "Capture what exists: list the user-visible behaviours of one repo and mark which have a runnable check. Count the ones with none; that is your first backlog. Check whether any file already says what the product must do apart from a plan.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Features with a runnable check",
+     "what_it_tells": "How much of the product can be proved done.",
+     "how_measured": "Entries with at least one check divided by all entries.",
+     "baseline": "Not measured",
+     "target": "100% of active entries"
+    },
+    {
+     "name": "Registry recount failures",
+     "what_it_tells": "Whether passing features stay passing.",
+     "how_measured": "Failures per CI run naming a feature.",
+     "baseline": "Not measured",
+     "target": "Trending to 0, each caught on the PR"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic: Effective harnesses for long-running agents",
+     "ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "title": "Spec Kit: spec-driven development",
+     "ref": "https://github.com/github/spec-kit/blob/main/spec-driven.md"
+    },
+    {
+     "title": "Kiro feature specs",
+     "ref": "https://kiro.dev/docs/specs/feature-specs/"
+    }
+   ],
+   "why": "Anthropic's harness post found that agents either one-shot a big goal or declare the job done when it is not, and its answer is a JSON feature list with only a pass flag the agent may touch. Stricter repos go further and derive the flag from check runs, forbid workers from writing the file and recount in CI. A registry is the spec-anchored answer: the spec stays alive and is checked against the code, which is what Spec Kit and Kiro leave open across features.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Initializer writes a JSON feature list with passes false; coding agents do one feature per session.",
+     "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+    },
+    {
+     "who": "GitHub Spec Kit",
+     "what": "Staged commands from constitution to converge with per-feature spec folders and consistency checks.",
+     "url": "https://github.com/github/spec-kit/blob/main/spec-driven.md"
+    },
+    {
+     "who": "Kiro",
+     "what": "EARS requirements, design and tasks with human approval per phase.",
+     "url": "https://kiro.dev/docs/specs/feature-specs/"
+    }
+   ],
+   "combines": [
+    [
+     "Spec per change, deltas only",
+     "Feature registry with derived pass state",
+     "Deltas describe the change; the registry holds the pass state."
+    ]
+   ],
+   "phase": "Plan well"
+  }
+ ]
+}

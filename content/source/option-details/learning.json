@@ -1,0 +1,266 @@
+{
+ "learning.intervention-as-bug": {
+  "Manual note at close": {
+   "do_it": [
+    "At session end, list each time you had to correct the agent in one line each.",
+    "Pick the cheapest durable home per correction: a guidance-file line, a memory file or a skill note.",
+    "Write the cause in a few words (missing context, tool, constraint or unclear task) next to the line.",
+    "Commit the change in the same session so compaction cannot erase it.",
+    "Prune one old line for every line you add."
+   ],
+   "pitfalls": [
+    "Nothing is counted, so you cannot tell whether corrections are getting rarer.",
+    "Skipped when tired, which is exactly when the most corrections happened."
+   ],
+   "example": {
+    "who": "Common team practice",
+    "what": "Corrections land as a guidance-file line, a memory file or a skill note at the end of the task. It works for a handful of corrections, but no count or ticket is produced, which is the gap the auto-ticket option closes.",
+    "url": null
+   }
+  },
+  "Auto-ticket per intervention": {
+   "do_it": [
+    "Add an event type such as `intervention` to the run journal, with a one-line why.",
+    "Have the close step extract every correction from the session transcript and tag each with a cause category.",
+    "File one ticket per cause on the factory project (for example through /ticket), with the journal line as evidence.",
+    "Dedupe against open tickets with the same cause before filing, and cap tickets per session.",
+    "Count tickets per week and show the number as a factory metric, never a personal one."
+   ],
+   "pitfalls": [
+    "Loose extraction files noise: a stylistic preference becomes a ticket.",
+    "Tickets without a cause tag do not tell you which layer to fix.",
+    "Fixing only the output and closing the ticket without a factory change."
+   ],
+   "example": {
+    "who": "Joe Paravisini's software factory (adjacent)",
+    "what": "His pipeline ends with a compound stage where what went wrong feeds back into the factory, and changes to the factory itself are never autonomous. This is the same shape: a human fix becomes a reviewed change to the line. It is a description of design, not a measured result.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Weekly batch from the weekly review": {
+   "do_it": [
+    "Make the weekly audit read the week's session journals and list every intervention it can find.",
+    "Group the list by cause category and show counts in the weekly review.",
+    "Attach each item to its session id so details can be recovered.",
+    "Answer apply, trial or reject per item and let the apply step create the tickets.",
+    "Run it as a backstop beside a per-run capture, not instead of one."
+   ],
+   "pitfalls": [
+    "By Friday the details of Monday's correction are gone, so proposals are vague.",
+    "Items are not tied to a run, so a fix has no regression case to point at."
+   ],
+   "example": {
+    "who": "Common team practice",
+    "what": "A weekly review that proposes changes in one list works from weekly data, not per run, so it plays the backstop role described here.",
+    "url": null
+   }
+  }
+ },
+ "learning.retro-agent": {
+  "Weekly audit only": {
+   "do_it": [
+    "Keep one weekly job that scans the week's runs and proposes factory changes.",
+    "Have it output a short ranked list with evidence links, not prose.",
+    "Cap proposals per week (for example five) so the list gets read.",
+    "Apply accepted items through the normal ticket or change path.",
+    "Revisit per-PR retros only if run volume grows."
+   ],
+   "pitfalls": [
+    "Drift: details are gone by the end of the week.",
+    "Proposals are not tied to a specific PR, so they cannot become regression cases."
+   ],
+   "example": {
+    "who": "Common team practice",
+    "what": "A weekly audit that proposes changes in one batch is the working baseline for teams with low run volume; it loses detail but costs almost nothing.",
+    "url": null
+   }
+  },
+  "Per-PR Haiku retro": {
+   "do_it": [
+    "Trigger the retro when a review closes a PR, passing it the run journal and the PR diff.",
+    "Use a cheap model and a fixed output form: cause, evidence line, proposed diff, layer.",
+    "Cap output at three proposals per run.",
+    "Apply nothing without a yes; open accepted ones as a small change on the factory repo.",
+    "Record each accepted and rejected proposal so you can see the acceptance rate."
+   ],
+   "pitfalls": [
+    "Over-rotating on one loud complaint and adding a rule for a one-off.",
+    "Needs a journal per run; without it the retro has nothing to read.",
+    "Verbose proposals nobody reads."
+   ],
+   "example": {
+    "who": "Joe Paravisini's software factory (adjacent)",
+    "what": "His stages end in a compound step that learns from each shipped change, with factory self-changes held back from autonomy. A per-PR retro on a cheap model is the small-scale version; his post does not report numbers for it.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Autonomous retro that writes docs": {
+   "do_it": [
+    "Limit it to scratch notes outside the factory (a per-run notes file), never the guidance file or skills.",
+    "Mark every file it writes as machine-generated with a date.",
+    "Add a size cap and an expiry so generated notes do not accumulate.",
+    "Review the generated notes weekly and promote only what you confirm.",
+    "Keep factory changes on a human-approved path."
+   ],
+   "pitfalls": [
+    "Wrong or stale docs mislead later agents and nobody notices.",
+    "Changes the factory without review, against the propose-only rule."
+   ],
+   "example": {
+    "who": "OpenAI Codex team (adjacent)",
+    "what": "Their harness used a doc-gardening agent and entropy-cleanup agents that open small cleanup PRs. Those still land as PRs reviewed under their merge rules, which is different from an agent editing the factory's own rules unreviewed.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  }
+ },
+ "learning.rules-from-findings": {
+  "Prose rules in CLAUDE.md": {
+   "do_it": [
+    "Write each repeated finding as one imperative line in the repo's guidance file.",
+    "Reserve this for judgment calls that cannot be a check.",
+    "Set a line budget and enforce it with a script.",
+    "Date each rule and review them on a schedule.",
+    "Delete a rule when removing it would not cause a mistake."
+   ],
+   "pitfalls": [
+    "The weakest layer: agents may skip prose.",
+    "The file grows without bound and the important lines get buried."
+   ],
+   "example": {
+    "who": "Common team practice",
+    "what": "Many teams cap the length of the guidance file and say additions displace a line or become a hook. Rules with no hook depend on the agent reading prose.",
+    "url": null
+   }
+  },
+  "Layered placement with suggestion": {
+   "do_it": [
+    "Collect findings in a ledger with counts per pattern and the PRs they came from.",
+    "Qualify a pattern after it repeats across a set number of PRs.",
+    "For each qualifying pattern, propose the lowest feasible layer in order: hook or lint, then test, then prose, with the evidence attached.",
+    "Approve or reject each proposal yourself; give an approved rule an owner and a review date.",
+    "Prune the prose rule that the new hook replaces.",
+    "Example rule (Golds, ast-grep): id db-access-in-router, severity error, files src/**/*router*.py, any of select($$$), $SESSION.exec($$$), $SESSION.execute($$$), message \"Routers should call a service, not build their own queries.\""
+   ],
+   "pitfalls": [
+    "Layer choice is still judgment, so review the suggestions.",
+    "Without a pruning habit the rule count only grows.",
+    "The reviewed diff must not be able to edit its own rules."
+   ],
+   "example": {
+    "who": "OpenAI Codex team",
+    "what": "They enforced architecture with custom lints whose error messages carry the remediation, rather than prose in AGENTS.md, which stayed a short map. That is the same principle of placing rules where they are enforced.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Triggered rule book": {
+   "do_it": [
+    "Give each rule a trigger: a path glob or a diff regex.",
+    "Store rules as separate small files with the trigger in the header.",
+    "Have the reviewer step load only rules whose trigger matches the diff.",
+    "Log which rules fired so you can find dead ones.",
+    "Add this only once the rule count passes a few dozen."
+   ],
+   "pitfalls": [
+    "Not proven in the research corpus.",
+    "Triggers need upkeep and silently miss files after a rename."
+   ],
+   "example": {
+    "who": "OpenAI Codex team (adjacent)",
+    "what": "They kept AGENTS.md to about 100 lines as a map into a docs directory, so agents load detail on demand. That is the same short-brief goal, though not path-triggered rules.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  }
+ },
+ "learning.factory-backlog": {
+  "Separate improvement list": {
+   "do_it": [
+    "Keep one notes file or backlog for factory ideas.",
+    "Add one line per idea with a date and the cause it came from.",
+    "Cap it at a fixed number of lines (for example 20) and expire the oldest.",
+    "Review it once a week and promote the best idea to a real ticket.",
+    "Move to the tracker when the list stops being read."
+   ],
+   "pitfalls": [
+    "It never competes with product work, so nothing gets built.",
+    "With no cap it grows forever."
+   ],
+   "example": {
+    "who": "Common team practice",
+    "what": "A notes list of improvement ideas with no cap and no automatic filing into tickets is the early-days shape of this option.",
+    "url": null
+   }
+  },
+  "Same tracker, factory project": {
+   "do_it": [
+    "Create a tracker project or label for the factory itself.",
+    "File improvements with the normal ticket template so they look like product work.",
+    "Set a cap on open factory tickets and expire old ones.",
+    "Automate filing from accepted retro items and interventions so nothing is copied by hand.",
+    "Review lead time for factory tickets monthly; do not count open PRs as progress."
+   ],
+   "pitfalls": [
+    "Product work always wins unless you reserve capacity.",
+    "Manual copying between the retro output and the tracker will stall."
+   ],
+   "example": {
+    "who": "Teams that file factory work in the normal tracker",
+    "what": "Factory work sits in the same queue as product work, filed with the same Problem, Idea, Direction shape. The missing piece in many teams is auto-filing accepted retro items.",
+    "url": null
+   }
+  },
+  "Fully automatic fixes": {
+   "do_it": [
+    "Limit it to a narrow, reversible class, for example formatting fixes in generated docs.",
+    "Require every automatic change to be a PR with a revert path.",
+    "Keep a kill switch and an alert on the change rate.",
+    "Exclude rules, skills and hooks from the automatic class.",
+    "Review the full list of automatic changes monthly."
+   ],
+   "pitfalls": [
+    "Factory changes go unreviewed.",
+    "Against the propose-only rule: one wrong auto-fix degrades every later run."
+   ],
+   "example": {
+    "who": "Joe Paravisini's software factory",
+    "what": "He states that factory self-changes are never autonomous, a design stance against this option rather than a measured failure.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  }
+ },
+ "learning.retro-context-prs": {
+  "Fix the output only": {
+   "do_it": [
+    "Correct the output.",
+    "Move on."
+   ],
+   "pitfalls": [
+    "The correction never reaches the next run."
+   ],
+   "example": {
+    "who": "Claude Code docs",
+    "what": "Advises adding to the instructions file when the same mistake happens twice.",
+    "url": "https://code.claude.com/docs/en/memory"
+   }
+  },
+  "Queue, propose and approve context PRs": {
+   "do_it": [
+    "Give each correction an id and a status; mark promoted rows so they are not re-flagged.",
+    "Run the retro step on approval over the journal and queue.",
+    "Write one proposal per cause with target, diff, check or no-check reason, and the human's words.",
+    "Cap the instructions file and name the line each addition displaces.",
+    "Apply only on an explicit yes, in a normal reviewed diff.",
+    "List unaccepted items under what you need from the owner."
+   ],
+   "pitfalls": [
+    "Promoted rows re-flagged forever.",
+    "Proposals with no check.",
+    "Letting the retro write context files itself."
+   ],
+   "example": {
+    "who": "claude-reflect",
+    "what": "Queues corrections by hook, shows them on a command and writes a marked section only on a keypress; repeats merge with a count.",
+    "url": "https://github.com/BayramAnnakov/claude-reflect"
+   }
+  }
+ }
+}

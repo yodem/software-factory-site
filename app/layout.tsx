@@ -1,0 +1,22 @@
+import type { Metadata } from 'next'
+import { Overpass, Overpass_Mono } from 'next/font/google'
+import type { ReactNode } from 'react'
+import Factory from '@/components/factory'
+import Header from '@/components/header'
+import './globals.css'
+
+const sans = Overpass({ subsets: ['latin'], variable: '--sans' })
+const mono = Overpass_Mono({ subsets: ['latin'], variable: '--mono' })
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
+  title: { default: 'Build your own software factory', template: '%s · Software factory' },
+  description: 'Nine rooms, one first question in each. Leave with a template your coding agent can install.',
+}
+const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`
+
+export default function Layout({ children }: { children: ReactNode }) {
+  return <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
+    <body><a className="skip" href="#main">Skip to content</a><Header /><Factory />{children}</body>
+  </html>
+}

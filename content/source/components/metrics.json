@@ -1,0 +1,713 @@
+{
+  "leaves": [
+    {
+      "id": "metrics.north-star-numbers",
+      "component": "metrics",
+      "name": "North-star numbers",
+      "summary": "Three numbers, such as lead time, intervention rate and escaped defects, are measured from run records.",
+      "prerequisites": [
+        "run_records.run-folder"
+      ],
+      "depends_on": [
+        "learning.intervention-as-bug"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Stage 0: measure first",
+      "explanation": "You cannot tell whether the factory is improving without numbers. The risk of measuring everything is that nothing gets acted on, so pick **three north-star numbers** and compute them from data the factory already writes.\n\nA good trio for a small team: **minutes of your attention per merged PR**, the **14-day revert rate** and **dollars per merged PR**. Together they cover speed, quality and cost. Alternatives are lead time, intervention rate and escaped defects. Compute them from the run journal, git history and the ticket tool, and set a baseline from the last four weeks before changing anything.\n\nWhy bother: the claim of \"3x output\" is mostly unmeasured, and one study found developers misjudged their own speed by about 40 points (they were 19% slower while believing 20% faster). Another dataset of 22,000 developers showed throughput up but review time and incidents also up, which shows the binding constraint is review and verification, not generation.\n\nUse the numbers to find bottlenecks and trends, not to grade people. Vendor figures such as a revert rate falling from 1.9% to 0.4% are directional only.",
+      "diagram": {
+        "title": "Three numbers from existing records",
+        "nodes": [
+          {
+            "id": "j",
+            "label": "Run journal",
+            "kind": "store"
+          },
+          {
+            "id": "g",
+            "label": "Git history",
+            "kind": "store"
+          },
+          {
+            "id": "l",
+            "label": "Tracker tickets",
+            "kind": "store"
+          },
+          {
+            "id": "c",
+            "label": "metrics.py",
+            "kind": "step"
+          },
+          {
+            "id": "b",
+            "label": "Weekly board",
+            "kind": "artifact"
+          },
+          {
+            "id": "y",
+            "label": "You: look and decide",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "j",
+            "c"
+          ],
+          [
+            "g",
+            "c"
+          ],
+          [
+            "l",
+            "c"
+          ],
+          [
+            "c",
+            "b"
+          ],
+          [
+            "b",
+            "y"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Many dashboards",
+          "what": "Track flow, quality, attention, cost, review and decision latency.",
+          "pros": [
+            "Complete picture"
+          ],
+          "cons": [
+            "Nobody acts on it",
+            "Heavy to build"
+          ],
+          "fits_when": "A team with an analyst.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Faros: AI acceleration whiplash (telemetry from 22K developers, vendor research)",
+              "url_or_ref": "https://www.faros.ai/research/ai-acceleration-whiplash",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Three north stars from the journal",
+          "what": "Minutes per merged PR, 14-day revert rate, dollars per merged PR, computed weekly by factory/metrics.py from the journal, git and the tracker.",
+          "pros": [
+            "Small",
+            "Derived from records",
+            "Baseline possible"
+          ],
+          "cons": [
+            "Needs the journal first",
+            "Attention minutes need a proxy"
+          ],
+          "fits_when": "Small team with a few repos.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Augment Code: how we built our software factory (vendor self-report)",
+              "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "The Software Factory playbook: set a baseline, keep measuring",
+              "url_or_ref": "https://thesoftwarefactory.site/playbook/set-a-baseline/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Delivery metrics only",
+          "what": "DORA lead time and change failure rate.",
+          "pros": [
+            "Industry anchors"
+          ],
+          "cons": [
+            "Misses cost and attention"
+          ],
+          "fits_when": "Tracking a single deployed service.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "DORA: State of AI-assisted Software Development 2025",
+              "url_or_ref": "https://dora.dev/dora-report-2025/",
+              "type": "paper"
+            },
+            {
+              "title": "DX podcast: DORA's 2025 research on the impact of AI",
+              "url_or_ref": "https://getdx.com/podcast/doras-2025-research-on-the-impact-of-ai/",
+              "type": "podcast"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Throughput up while bugs and incidents rise faster: delivery speed alone misleads.",
+              "source": "https://www.faros.ai/research/ai-acceleration-whiplash"
+            },
+            {
+              "claim": "Do not lead with lines of code or PR count; the first factory would have looked excellent by both while nothing merged.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Adopt the three numbers (attention minutes, 14-day revert rate, dollars per merged PR), computed weekly across all projects and shown on one board. Take a four-week baseline first. This is a **proposal**; most teams already have the raw ledgers but have not computed these numbers. Reason: pairing attention, revert rate and cost covers speed, quality and spend with a board a small team will actually read.",
+      "example": "`factory/metrics.py` reads the last four weeks. In that window 22 PRs merged across three repos. The journal shows 3.1 hours of reviewer attention (proxy: interventions times a fixed minutes estimate plus review time), so 8.5 minutes per merged PR. Two PRs were reverted within 14 days: 9%. Spend was $61, so $2.8 per merged PR. The board shows these three numbers with a four-week line each. Next month the team checks only whether they moved after a factory change.",
+      "pitfalls": [
+        "Using the numbers to grade people.",
+        "Measuring before a baseline exists.",
+        "Counting open PRs instead of clean merged ones.",
+        "Relying on vendor numbers as if they were measured on your work.",
+        "Reading company-wide averages: each repo has its own limit (CI time, culture), so pooled numbers can stay flat while the loop works."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A spreadsheet updated each Friday from git and a notes file."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "A small script that reads the journal and git; one page shared with the team."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "A metrics pipeline from journal and git into a dashboard, with owners and agreed denominators."
+        }
+      ],
+      "current_state": "Capture what exists: list every number you already collect about delivery (PR counts, deploy times, incidents, usage bills). Mark which are trustworthy and which you guess. Pull four weeks of git history as a first baseline.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Minutes of attention per merged PR",
+          "what_it_tells": "How much human time each change costs.",
+          "how_measured": "Timer notes or review time per PR, weekly average.",
+          "baseline": "Measure four weeks",
+          "target": "Down 30% from baseline"
+        },
+        {
+          "name": "14-day revert rate",
+          "what_it_tells": "How often merged work was wrong.",
+          "how_measured": "Reverts within 14 days divided by merged PRs.",
+          "baseline": "Take from git history",
+          "target": "Under 2%"
+        },
+        {
+          "name": "Cost per merged PR",
+          "what_it_tells": "What the factory spends per change.",
+          "how_measured": "Token or usage spend divided by merged PRs.",
+          "baseline": "Take from billing",
+          "target": "Stable or falling"
+        }
+      ],
+      "sources": [
+        {
+          "title": "METR: early-2025 AI experienced open-source developer study",
+          "ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+        },
+        {
+          "title": "Faros AI: AI acceleration whiplash",
+          "ref": "https://www.faros.ai/research/ai-acceleration-whiplash"
+        },
+        {
+          "title": "DORA report 2025",
+          "ref": "https://dora.dev/dora-report-2025/"
+        },
+        {
+          "title": "Overcut webinar: measuring software factory impact (Yotpo, Dec 2026)",
+          "ref": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "why": "Faros telemetry shows throughput rising while bugs, incidents and rework rise faster, and DORA says AI amplifies existing system strengths. Both argue for a small set that pairs speed with quality and cost. Augment and the playbook use a few outcome numbers; many dashboards or delivery-only metrics hide the trade-off for one builder. Golds: slice the numbers by use case, risk, repository and team, and let the dashboard show the next constraint instead of a large number for a launch slide.",
+      "who_does_it": [
+        {
+          "who": "Augment Code",
+          "what": "Tracks a few outcome figures (revert rate, throughput) for its factory (vendor self-report).",
+          "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+        },
+        {
+          "who": "Uber",
+          "what": "Reports cost per session alongside agent PR share for its software factory.",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Dashboards on trust: merge rate, signal-to-verified time, human intervention and waiting, retries, CI failures and missing evidence, cost, reverts and regressions, sliced by use case, risk and repo.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        },
+        {
+          "who": "Yotpo (via Overcut)",
+          "what": "Three north stars: cycle time (ready for review to merged), merged PRs per week, auto-merge (zero-touch) rate, plus incident rate. Merged PRs doubled while median cycle time fell from about 3 to 1.5 hours; pooled averages hid it until each repo was worked on its own.",
+          "url": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "combines": [
+        [
+          "Three north stars from the journal",
+          "Delivery metrics only",
+          "Use DORA-style delivery numbers as inputs under the three."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Three north stars from the journal",
+          "Many dashboards",
+          "Many boards dilute the three; keep the extras in the catalog, not on the board."
+        ]
+      ]
+    },
+    {
+      "id": "metrics.token-cost-per-feature",
+      "component": "metrics",
+      "name": "Token cost per feature",
+      "summary": "Token spend is summed per ticket from run records.",
+      "prerequisites": [
+        "run_records.run-folder"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Stage 0: measure first",
+      "explanation": "Tokens are the factory's fuel, and cost per ticket tells you what a feature really costs. The basic method is simple: every stage of every run writes `tokens` and `cost_usd` into the run journal, tagged with the ticket id. A script sums them per ticket.\n\nWhy it matters. Most tokens go to building and QA, so the biggest saving is using the smallest model that does the job: cheap models for implementation and mechanical QA, stronger models for planning critique, review and orchestration. Attribute cost per sub-agent, including model, tokens and retries, so you see which stage is expensive.\n\nCount the meta-work as well. A review or retro agent spends real tokens: \"you are paying, in effect, for an HR department\". Once you have evals, latency, tokens and cost per task are nearly free to track on fixed task banks.\n\nOptimise the whole process, not one run. Reference spend levels from practitioners and vendors (about $10,000 a month of subscription value for a small team, at least $1,000 a day per engineer at one firm) are unverified and directional. Do not over-invest in today's scaffolding: prefer small scripts you can delete.",
+      "diagram": {
+        "title": "Cost rolled up per ticket",
+        "nodes": [
+          {
+            "id": "s",
+            "label": "Stage run",
+            "kind": "step"
+          },
+          {
+            "id": "j",
+            "label": "Journal: tokens, cost, ticket id",
+            "kind": "store"
+          },
+          {
+            "id": "a",
+            "label": "Sum per ticket",
+            "kind": "step"
+          },
+          {
+            "id": "r",
+            "label": "Cost report",
+            "kind": "artifact"
+          },
+          {
+            "id": "k",
+            "label": "Cap check",
+            "kind": "gate"
+          }
+        ],
+        "edges": [
+          [
+            "s",
+            "j",
+            "writes"
+          ],
+          [
+            "j",
+            "a"
+          ],
+          [
+            "a",
+            "r"
+          ],
+          [
+            "a",
+            "k"
+          ],
+          [
+            "k",
+            "s",
+            "over cap: stop"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Read the vendor bill",
+          "what": "Look at monthly subscription or API usage.",
+          "pros": [
+            "No work"
+          ],
+          "cons": [
+            "No link to a ticket or feature"
+          ],
+          "fits_when": "You only need a total.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Simon Willison on StrongDM's software factory",
+              "url_or_ref": "https://simonwillison.net/2026/Feb/7/software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Claude Code docs: manage costs effectively",
+              "url_or_ref": "https://code.claude.com/docs/en/costs",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "Tag runs with the ticket id and sum",
+          "what": "Token ledger rows and workflow usage rows carry the ticket id; a report sums per ticket and per stage.",
+          "pros": [
+            "Cost per feature",
+            "Shows the expensive stage",
+            "Feeds the cost-per-PR north star"
+          ],
+          "cons": [
+            "Needs consistent tagging",
+            "Subscription use is hard to price"
+          ],
+          "fits_when": "You have token ledgers and your agent workflow carries tracker ids.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "PostHog: how we caught our AI agent embezzling tokens (cost telemetry)",
+              "url_or_ref": "https://posthog.com/blog/optimizing-agent-cost",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Full observability platform",
+          "what": "Traces with cost per sub-agent in a hosted tool.",
+          "pros": [
+            "Deep detail"
+          ],
+          "cons": [
+            "Setup and cost",
+            "Heavy for small-team work"
+          ],
+          "fits_when": "Many agents running unattended on a team.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Spotify background coding agent, part 1",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Langfuse documentation (LLM observability)",
+              "url_or_ref": "https://langfuse.com/docs",
+              "type": "vendor-docs"
+            }
+          ],
+          "against": [
+            {
+              "claim": "A platform needs hosting and attention that a small team cannot spare for a single cost figure.",
+              "source": "https://engineering.zalando.com/posts/2026/08/agentic-engineering-at-zalando-a-snapshot.html"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Tag every run with its ticket id, sum per ticket from the token ledger, and report weekly. Use the report to set per-run budgets in a budget script. This is a **proposal**; many teams already log tokens but do not sum them per ticket. Reason: per-ticket sums are the smallest thing that answers what a feature cost, as PostHog and Uber found.",
+      "example": "Ticket **PROJ-41**: \"Add a retry to the video renderer\". The report shows 6 runs: plan stage $0.40 on the strongest model, build $0.55 on a mid-size model, two QA passes $0.10 on the smallest model, review $0.70 on a second-family reviewer, retro $0.04. Total $1.79. Review is 39% of cost, so the tech lead checks whether the reviewer reads too much context. They trim the brief and the next similar ticket costs $1.30. Because the ticket id is on every row, the comparison needed no manual work.",
+      "pitfalls": [
+        "Rows without a ticket id that cannot be attributed.",
+        "Judging by total spend and not by cost per merged PR.",
+        "Ignoring review and retro tokens.",
+        "Chasing cheap models that raise rework."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Read the provider usage page weekly and divide by merged PRs."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Journal fields plus a summing script; a per-run cost cap."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Cost attribution by ticket, team and stage; budgets with alerts and a chargeback view."
+        }
+      ],
+      "current_state": "Capture what exists: find every place agent usage is billed (provider consoles, subscriptions, cloud runners). Add last month's total and divide by merged PRs for a crude cost per PR.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Cost per merged ticket",
+          "what_it_tells": "The real price of a feature.",
+          "how_measured": "Sum of journal cost_usd per ticket, median monthly.",
+          "baseline": "Crude estimate from the bill",
+          "target": "Falling or stable with rising quality"
+        },
+        {
+          "name": "Share of spend by stage",
+          "what_it_tells": "Where the money goes.",
+          "how_measured": "Stage cost divided by total, monthly.",
+          "baseline": "Unknown",
+          "target": "No stage above 60% without reason"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p. 15",
+          "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p. 15"
+        },
+        {
+          "title": "Building Agents in Production, p. 8",
+          "ref": "Building Agents in Production, p. 8"
+        },
+        {
+          "title": "Claude Code docs: managing costs",
+          "ref": "https://code.claude.com/docs/en/costs"
+        }
+      ],
+      "why": "PostHog found wasted agent spend only through per-run cost telemetry, and Uber cut cost per session 52% by measuring it with the model held fixed. A vendor bill cannot say which feature cost what. Tagging runs with the ticket id and summing is a script over existing ledgers; a hosted platform is worth it only with many users.",
+      "who_does_it": [
+        {
+          "who": "PostHog",
+          "what": "Cost telemetry on its own agent exposed wasted tokens.",
+          "url": "https://posthog.com/blog/optimizing-agent-cost"
+        },
+        {
+          "who": "Uber",
+          "what": "Cost per session down 52% from the June peak, measured with the model held constant.",
+          "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+        }
+      ],
+      "combines": [
+        [
+          "Tag runs with the ticket id and sum",
+          "Read the vendor bill",
+          "Reconcile the sum against the bill monthly."
+        ]
+      ]
+    },
+    {
+      "id": "metrics.regression-watch",
+      "component": "metrics",
+      "name": "Silent regression watch",
+      "summary": "Usage and quality metrics are watched to catch a model getting worse unannounced.",
+      "prerequisites": [
+        "metrics.north-star-numbers"
+      ],
+      "depends_on": [
+        "evals.golden-cases"
+      ],
+      "deep_dive": "feedback",
+      "phase": "Learn and compound",
+      "explanation": "Models change under you. A vendor update can make the factory quietly worse without any error: a skill stops being used because the model now asks for approval first, or answers get a little weaker. This leaf watches for that.\n\nLayer three methods, because no single one catches everything. **Automated evals** give fast feedback before changes. **Production signals** (usage counts, hook timing, compactions, how often output is accepted without rewriting) give ground truth. **Periodic human review** calibrates the rest.\n\nStart with simple counters. Track per-week use of each skill, tool and plugin; flag any skill whose use drops sharply after a model change. Track a rolling \"accepted without rewriting\" score. Real decline often looks like silence: people stop using the agent.\n\nFor reliability, use **pass^k** (all k trials succeed) rather than pass@k (at least one succeeds): 75% per-trial success is only about 42% for three in a row. Regression evals should sit near 100%, so a drop means breakage. Production monitoring alone is reactive and noisy. Pair this leaf with the golden cases, which supply the baseline.",
+      "diagram": {
+        "title": "Three layers, one alert",
+        "nodes": [
+          {
+            "id": "e",
+            "label": "Golden-case evals",
+            "kind": "step"
+          },
+          {
+            "id": "u",
+            "label": "Usage and quality counters",
+            "kind": "store"
+          },
+          {
+            "id": "h",
+            "label": "Human review (weekly)",
+            "kind": "actor"
+          },
+          {
+            "id": "t",
+            "label": "Threshold check",
+            "kind": "gate"
+          },
+          {
+            "id": "a",
+            "label": "alerts.log",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "e",
+            "t"
+          ],
+          [
+            "u",
+            "t"
+          ],
+          [
+            "t",
+            "a",
+            "below threshold"
+          ],
+          [
+            "a",
+            "h"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Wait for complaints",
+          "what": "Notice when something feels off.",
+          "pros": [
+            "No work"
+          ],
+          "cons": [
+            "Late",
+            "Decline looks like silence"
+          ],
+          "fits_when": "Never.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "METR: early-2025 AI and experienced open-source developers study",
+              "url_or_ref": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/",
+              "type": "paper"
+            },
+            {
+              "title": "Coldtea: you are the worst possible judge of whether AI makes you faster",
+              "url_or_ref": "https://www.coldtea.ai/blog/verification-bottleneck",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Thresholds plus an alert file",
+          "what": "An eval ledger and a thresholds file hold scores; add a check that writes alerts.log when a score or the weekly use of a skill drops below its threshold, shown in the weekly review.",
+          "pros": [
+            "Cheap",
+            "Uses existing ledgers",
+            "Catches silent drops"
+          ],
+          "cons": [
+            "Thresholds need tuning",
+            "Small data per week"
+          ],
+          "fits_when": "You already run evals and keep ledgers.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Dan Bodart: harness engineering, building a factory for code",
+              "url_or_ref": "https://dan.bodar.com/2026/04/28/harness-engineering-building-a-factory-for-code/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Google SRE workbook: alerting on SLOs",
+              "url_or_ref": "https://sre.google/workbook/alerting-on-slos/",
+              "type": "book"
+            }
+          ]
+        },
+        {
+          "name": "Hosted monitoring",
+          "what": "Send traces to an observability platform with alerting.",
+          "pros": [
+            "Rich dashboards"
+          ],
+          "cons": [
+            "Heavy setup for small-team use"
+          ],
+          "fits_when": "Many unattended agents.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Spotify background coding agent, part 1",
+              "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Langfuse documentation (LLM observability)",
+              "url_or_ref": "https://langfuse.com/docs",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Add a threshold check over your eval ledger, hook timing and weekly skill usage that writes to an alerts file and surfaces in the weekly review; run it after every model change. **Proposal**; many teams have the ledgers but no alert. Reason: a threshold on existing ledgers detects drift without new infrastructure, and the SRE pattern shows why alerts beat complaints.",
+      "example": "After a model update, the weekly counter shows the ticket-filing skill used 11 times the week before and 2 this week. The check flags it in alerts.log: \"skill use dropped 82% after model change\". A developer looks and finds the new model now asks \"should I file this?\" before calling the skill. They add a line in the skill description to call it without asking, re-run the evals, and the usage returns to 9 the next week. Without the counter the drop would have gone unnoticed for a month.",
+      "pitfalls": [
+        "Alerting on noise from tiny weekly counts.",
+        "Relying only on pass@k for reliability-sensitive steps.",
+        "Production signals with no grading ground truth.",
+        "Alerts nobody reads."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Keep a short checklist of five tasks and run them by hand after each model update."
+        },
+        {
+          "scope": "Small team (2-10)",
+          "note": "Weekly drift page and eval re-run after any model change; one named owner keeps it."
+        },
+        {
+          "scope": "Org (10+)",
+          "note": "Automated drift detection per team and skill, alert routing, and a model change review step."
+        }
+      ],
+      "current_state": "Capture what exists: write down which tools and skills your agent uses, and where you could count their use per run today. Note the last time a model change surprised you.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Skill and tool usage per run",
+          "what_it_tells": "Whether behaviour changed silently.",
+          "how_measured": "Count of each skill or tool call per run, weekly.",
+          "baseline": "Collect two weeks before any change",
+          "target": "No drop above 30% without explanation"
+        },
+        {
+          "name": "Accepted-without-rewrite rate",
+          "what_it_tells": "Whether quality is slipping.",
+          "how_measured": "Merged agent changes with no human edit divided by all merged.",
+          "baseline": "Unknown",
+          "target": "Stable or rising"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p. 15 (ch. 5, 10, 12)",
+          "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p. 15"
+        },
+        {
+          "title": "Building Agents in Production, p. 8",
+          "ref": "Building Agents in Production, p. 8"
+        },
+        {
+          "title": "Anthropic: demystifying evals for AI agents",
+          "ref": "https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents"
+        }
+      ],
+      "why": "Silent regressions show up first in the ledgers, not in complaints. Bodart's harness model separates feedback sensors from guides, and Google's SRE workbook gives the threshold-and-alert pattern. A threshold check writing an alert file is cheap and runs after each model change; waiting for complaints repeats the METR finding that impressions miss real change.",
+      "who_does_it": [
+        {
+          "who": "Google SRE",
+          "what": "Alerting on SLO burn with thresholds rather than ad hoc complaints.",
+          "url": "https://sre.google/workbook/alerting-on-slos/"
+        },
+        {
+          "who": "Spotify",
+          "what": "Judge and verifiers act as sensors that veto bad sessions before PRs open.",
+          "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+        }
+      ],
+      "combines": [
+        [
+          "Thresholds plus an alert file",
+          "Hosted monitoring",
+          "Start with the file; add hosted monitoring if volume grows."
+        ]
+      ]
+    }
+  ]
+}

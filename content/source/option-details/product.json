@@ -1,0 +1,241 @@
+{
+  "product.should-we-build": {
+    "Written bet with a named decider and kill criteria": {
+      "do_it": [
+        "Write five lines in the ticket: problem, audience, success result, kill result, decider.",
+        "Put the kill result as a number or a date, not a feeling.",
+        "Log a stop as a decision, not as silence.",
+        "Skip it for changes under an hour."
+      ],
+      "pitfalls": [
+        "A bet with no kill criterion is a wish.",
+        "Writing it after the code exists."
+      ],
+      "example": {
+        "who": "Amazon",
+        "what": "The written PR/FAQ is the should-we-build gate for a product idea; the working-backwards source is snippet-level here.",
+        "url": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/"
+      }
+    },
+    "Explore then converge (prototype several, pick one)": {
+      "do_it": [
+        "Fix the question each prototype must answer before building it.",
+        "Time-box each prototype and delete the losers.",
+        "Name who converges and by when."
+      ],
+      "pitfalls": [
+        "Keeping every prototype alive.",
+        "Treating a prototype as proof of demand."
+      ],
+      "example": {
+        "who": "Amazon/AWS",
+        "what": "A working prototype built in days showed what the models could do before the PRFAQ was written; it became Diagnose with Amazon Q.",
+        "url": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+      }
+    },
+    "Demo first (demo, do not memo)": {
+      "do_it": [
+        "Demo on a fixed day each week.",
+        "Say out loud the one result the demo must show.",
+        "Record the decision beside the demo link."
+      ],
+      "pitfalls": [
+        "Skipping the why.",
+        "Letting a nice demo bypass the kill criterion."
+      ],
+      "example": {
+        "who": "Vercel",
+        "what": "Demo Fridays and a live v0 prototype stand in for written product documents (Lenny's Podcast transcript).",
+        "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+      }
+    },
+    "Skip the gate for internal tools": {
+      "do_it": [
+        "Set a one-line expiry: unused in 30 days means delete.",
+        "Promote it to a written bet the moment a second person uses it."
+      ],
+      "pitfalls": [
+        "Never revisiting a tool you stopped using."
+      ],
+      "example": {
+        "who": "Linear",
+        "what": "Small teams with no dedicated product managers and craft-led build decisions (Lenny's Newsletter, snippet-level).",
+        "url": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+      }
+    }
+  },
+  "product.prototype-and-brief": {
+    "Prototype first plus a short behavioural brief": {
+      "do_it": [
+        "Name the prototype folder as throwaway and keep it out of main.",
+        "Write the brief in six bullets: user, trigger, success, error, slow, why.",
+        "Link both from the ticket and the plan."
+      ],
+      "pitfalls": [
+        "Shipping the prototype as the product.",
+        "A brief with no error or slow state."
+      ],
+      "example": {
+        "who": "Uber",
+        "what": "Two hours of prototyping reported to unblock four weeks of discussion; a product manager explored six concepts in about 20 minutes (secondary).",
+        "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+      }
+    },
+    "Live prototype as the product document (Vercel v0)": {
+      "do_it": [
+        "Save the prototype link in the ticket.",
+        "Capture the three states as screenshots in the brief."
+      ],
+      "pitfalls": [
+        "Relying on a tool session that expires."
+      ],
+      "example": {
+        "who": "Vercel",
+        "what": "A live v0 prototype acts as the PRD, including its error, success and slow states (Lenny's Podcast transcript).",
+        "url": "https://vercel.com/blog/ai-powered-prototyping-with-design-systems"
+      }
+    },
+    "Prompt set as the new PRD (success criteria as evals)": {
+      "do_it": [
+        "Collect 10 real examples before writing criteria.",
+        "Mark each criterion machine-scorable or named-person-scorable.",
+        "Start with error analysis (Lenny's Newsletter p.87)."
+      ],
+      "pitfalls": [
+        "Criteria nobody can score.",
+        "Evals written from imagination."
+      ],
+      "example": {
+        "who": "Lenny's Newsletter, p.87",
+        "what": "Evals start with error analysis on real outputs, then become the criteria.",
+        "url": "Lenny's Newsletter, p.87"
+      }
+    },
+    "Wireframes required with strategy documents": {
+      "do_it": [
+        "Attach one wireframe per flow.",
+        "List the three states under each."
+      ],
+      "pitfalls": [
+        "Treating a wireframe as a spec for behaviour."
+      ],
+      "example": {
+        "who": "Amazon",
+        "what": "A written document, not a prototype, is the unit of argument (Working Backwards, snippet-level).",
+        "url": "https://workingbackwards.com/concepts/the-amazon-working-backwards-pr-faq-process/"
+      }
+    }
+  },
+  "product.design-system": {
+    "Design-system server and skills (MCP)": {
+      "do_it": [
+        "Only after a token and component file exists.",
+        "Expose components, tokens and usage rules."
+      ],
+      "pitfalls": [
+        "Building a server before the system is stable."
+      ],
+      "example": {
+        "who": "Atlassian",
+        "what": "An MCP server plus skills serve the design system to thousands of product builders.",
+        "url": "https://www.atlassian.com/blog/ai-at-work/atlassian-design-system-building-the-context-engine-for-the-ai-era"
+      }
+    },
+    "Semantic tokens and a component registry in the repo, CI rejects raw values": {
+      "do_it": [
+        "Write tokens with meaning-based names in one file.",
+        "Add a lint rule that fails on raw hex.",
+        "List allowed components in the repo map."
+      ],
+      "pitfalls": [
+        "Primitive token names that agents copy as raw values."
+      ],
+      "example": {
+        "who": "shadcn / Vercel",
+        "what": "A component registry is the agent-readable design system; v0 generates UI from it.",
+        "url": "https://ui.shadcn.com/docs/registry/open-in-v0"
+      }
+    },
+    "DESIGN.md file (portable design context)": {
+      "do_it": [
+        "Keep it under about 100 lines.",
+        "Link it from the repo map file."
+      ],
+      "pitfalls": [
+        "Quoting the 80% and 30% figures before checking Atlassian's post."
+      ],
+      "example": {
+        "who": "Atlassian",
+        "what": "Tested a DESIGN.md as portable design context in practice.",
+        "url": "https://www.atlassian.com/blog/how-we-build/atlassians-design-md-is-here-what-we-learned-testing-portable-design-context-in-practice"
+      }
+    },
+    "Visual reference: screenshots compared with the design (Uber Slate, Ramp)": {
+      "do_it": [
+        "Keep one reference screenshot per screen.",
+        "Run the comparison in the verify station."
+      ],
+      "pitfalls": [
+        "Treating a close match as proof of correctness."
+      ],
+      "example": {
+        "who": "Uber (Slate)",
+        "what": "Screenshots diffed against Figma on web, iOS and Android (via the Pragmatic Engineer and ZenML summaries).",
+        "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+      }
+    },
+    "None: the model picks the style": {
+      "do_it": [
+        "Use only for prototypes you will delete."
+      ],
+      "pitfalls": [
+        "Promoting an unstyled prototype to a real page."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "Prototype-to-production gaps appear when UI is generated without a shared system.",
+        "url": "https://dataforest.ai/blog/is-vibe-coding-bad"
+      }
+    }
+  },
+  "product.decision-flow": {
+    "Async DACI: named decider, comment window, escalation ladder": {
+      "do_it": [
+        "Put decider and window end in the ticket.",
+        "Write the escalation ladder once."
+      ],
+      "pitfalls": [
+        "A window with no named person to escalate to."
+      ],
+      "example": {
+        "who": "Atlassian",
+        "what": "Async DACI with a named decider and a comment window (Product Pace notes, p.1).",
+        "url": "Field Research: Product Pace in AI-Accelerated Engineering, p.1"
+      }
+    },
+    "Weekly review of open decisions": {
+      "do_it": [
+        "Keep one list of open decisions.",
+        "Decide, defer or stop each item; no fourth state."
+      ],
+      "pitfalls": [
+        "Deferring the same item for weeks."
+      ],
+      "example": null
+    },
+    "Owner decides alone, one line in the plan": {
+      "do_it": [
+        "Write 'Decision: X because Y' in the plan.",
+        "Add the line to the decision log."
+      ],
+      "pitfalls": [
+        "Keeping decisions only in chat."
+      ],
+      "example": {
+        "who": "Linear",
+        "what": "Small teams, no dedicated product managers, craft-led build decisions (Lenny's Newsletter, snippet-level).",
+        "url": "https://www.lennysnewsletter.com/p/how-linear-builds-product"
+      }
+    }
+  }
+}

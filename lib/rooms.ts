@@ -1,0 +1,50 @@
+export type RoomDef = {
+  id: string; n: number; name: string; question: string; about: string; topics: string[]
+  first: { leaf: string; ask: string }
+}
+
+// The nine rooms, in the order work moves through them. Groundwork is the floor under all of them.
+export const ROOMS: RoomDef[] = [
+  { id: 'product', n: 1, name: 'Product', question: 'Is it worth building?',
+    about: 'Agents make building cheap, so choosing what to build becomes the hard part. This room settles whether an idea goes on the line, who says yes, and what would make you stop.',
+    topics: ['product'], first: { leaf: 'product.should-we-build', ask: 'How do you decide that something is worth building?' } },
+  { id: 'intake', n: 2, name: 'Intake', question: 'How does work get in?',
+    about: 'Requests come from chat, alerts, customers and your own head. This room turns them into tickets of one shape, in one queue, with a size and a priority.',
+    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What does every request have to say?' } },
+  { id: 'plan', n: 3, name: 'Plan', question: 'What exactly, and what proves it?',
+    about: 'An agent that gets a vague ticket does not stop to ask. It guesses. This room closes the gaps, says what will count as proof, and puts the decisions in front of a person before any code exists.',
+    topics: ['spec', 'planning'], first: { leaf: 'spec.validation-first', ask: 'How will you know the result works?' } },
+  { id: 'build', n: 4, name: 'Build', question: 'Who writes it, and how?',
+    about: 'Agents write the change here. You decide who hands out the work, how many agents run and on which models, and when an agent that keeps failing must stop.',
+    topics: ['orchestration_model', 'topology', 'impl_loop'], first: { leaf: 'impl_loop.build-verify-fix-loop', ask: 'What happens when the agent’s code fails its checks?' } },
+  { id: 'verify', n: 5, name: 'Verify', question: 'Does it really work?',
+    about: 'An agent that grades its own work gives itself good grades. This room runs checks the builder cannot argue with: tests, a real click-through, accessibility and how it looks.',
+    topics: ['verification', 'product_verify'], first: { leaf: 'verification.verify-entrypoint', ask: 'How does an agent check its own work?' } },
+  { id: 'review', n: 6, name: 'Review', question: 'Would a fresh reader agree?',
+    about: 'Passing checks does not make a change right. Here someone who did not write it reads it: how many reviewers, what each one looks for, and what happens to what they find.',
+    topics: ['review'], first: { leaf: 'review.lens-library', ask: 'Who reviews the code, and what do they look for?' } },
+  { id: 'ship', n: 7, name: 'Ship', question: 'What may go out, and who says so?',
+    about: 'This is the gate. It settles which changes merge without a person, how a release goes out, how you take it back, and who watches it afterwards.',
+    topics: ['merge_gates', 'deploy', 'monitoring', 'product_ship'], first: { leaf: 'merge_gates.unattended-merge-graduation', ask: 'Which changes may merge without you?' } },
+  { id: 'learn', n: 8, name: 'Learn', question: 'What did this run teach us?',
+    about: 'Every correction you make is a fault in the factory. This room records each run, turns corrections into fixes, and sends what it learned back to the start of the line.',
+    topics: ['run_records', 'learning', 'metrics', 'evals', 'product_learn'], first: { leaf: 'learning.intervention-as-bug', ask: 'What happens each time you have to step in?' } },
+  { id: 'groundwork', n: 9, name: 'Groundwork', question: 'What must be in place first?',
+    about: 'The floor under every other room: what agents know about your code, where they run, what they must never touch, where people stand, and the numbers you start from.',
+    topics: ['context', 'environment', 'security', 'human_roles', 'baseline'], first: { leaf: 'context.map-file', ask: 'What should every agent read first?' } },
+]
+
+export const TOPIC_NAMES: Record<string, string> = {
+  product: 'Should we build it', intake: 'Collecting work', triage: 'Sizing and priority', spec: 'Spec and requirements',
+  planning: 'Planning and decisions', orchestration_model: 'Orchestration', topology: 'Agents and models', impl_loop: 'The build loop',
+  verification: 'Tests and proof', product_verify: 'Accessibility and looks', review: 'Code review', merge_gates: 'Merge gates',
+  deploy: 'Release and rollback', monitoring: 'Watching after release', product_ship: 'Analytics and experiments',
+  run_records: 'Run records', learning: 'Learning from corrections', metrics: 'Numbers and cost', evals: 'Testing the factory itself',
+  product_learn: 'Feedback and errors', context: 'What agents know', environment: 'Where agents run', security: 'Limits and secrets',
+  human_roles: 'Where people stand', baseline: 'Where you start from',
+}
+
+export const LINKS = {
+  notebook: 'https://notebook.google.com/notebook/d100b4c3-5458-48e3-8974-cd21f88d3663',
+  trove: 'https://heytrove.ai/marketplace/the-software-factory-for-agents-25-components-summarised-and-w3z03d',
+}

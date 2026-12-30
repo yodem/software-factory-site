@@ -1,0 +1,248 @@
+{
+  "baseline.current-state-inventory": {
+    "Hand-written inventory page": {
+      "do_it": [
+        "Create one markdown page, factory/inventory.md, with a row per repo in your repo list (remote, CI, test command, CLAUDE.md or AGENTS.md, hooks, skills used).",
+        "Fill each row by running the commands yourself, and write the date and the command next to every value.",
+        "Mark unknown values as unknown instead of leaving blanks, so the gaps are visible.",
+        "Put a review reminder in your weekly team review and re-edit the page when a repo changes.",
+        "Plan to replace it with a generated file once you pass about five repos."
+      ],
+      "pitfalls": [
+        "Counts and statuses go stale within a week because nothing regenerates them.",
+        "A value with no note on which check produced it reads as a fact when it was a guess."
+      ],
+      "example": null
+    },
+    "Generated inventory file (recommended)": {
+      "do_it": [
+        "Write one script, inventory.py, that reads your repo list, your agent settings files and each repo's git state.",
+        "Emit one dated JSON per run (factory/inventory-YYYY-MM-DD.json) with per repo: remote, CI present, test command, CLAUDE.md or AGENTS.md present, hook count.",
+        "Record the command or file that produced each field, and write null with a reason when it cannot be read.",
+        "Commit the output so two runs can be diffed.",
+        "Run it weekly from a scheduler such as cron or a CI job and commit the files; the diff between two runs is your first evidence that a change landed."
+      ],
+      "pitfalls": [
+        "Recording tools installed instead of how work really flows (who triggers what, where results go).",
+        "Treating the inventory as a plan; it states facts only and the nulls become the todo list."
+      ],
+      "example": {
+        "who": "OpenAI harness team (adjacent)",
+        "what": "Their agent-facing knowledge lives in the repo behind a short AGENTS.md map, with docs as the system of record rather than prose in chat. This is adjacent: a machine-readable, versioned description of the repo is what an agent can check, which is the same property a generated inventory gives you.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    },
+    "Survey by an agent each time": {
+      "do_it": [
+        "Open a fresh session in the repo and ask for the build command, test command, CI setup and docs layout.",
+        "Tell it to cite the file and line for every claim and to say 'not found' instead of inferring.",
+        "Save the answer as a one-off note, not as the baseline.",
+        "Spot-check two claims by running the commands it named.",
+        "If you find yourself repeating this, promote it to a script."
+      ],
+      "pitfalls": [
+        "Two runs give two different descriptions, so you cannot diff them.",
+        "A fluent but wrong claim (a test command that does not exist) gets copied into later plans."
+      ],
+      "example": null
+    }
+  },
+  "baseline.metrics-catalog": {
+    "Three north-star numbers only": {
+      "do_it": [
+        "Define minutes per merged PR, 14-day revert rate and dollars per merged PR in a metrics.md table: definition, source file, owner, target bar.",
+        "Pick sources you already have (ticket timestamps, git revert history, token ledgers) and note which are missing for interactive sessions.",
+        "Give each row a status: ready, stale or missing, so the catalog doubles as a build list.",
+        "Do not add a fourth number until all three have an emitter that runs.",
+        "Review the table at the weekly mirror and drop any number nobody read."
+      ],
+      "pitfalls": [
+        "Counting hours saved from self-report instead of timestamps.",
+        "Copying one vendor's percentage as your target; they are directional only."
+      ],
+      "example": {
+        "who": "Augment Code (vendor self-report)",
+        "what": "Augment tracks a small set of outcome numbers across its factory, including merge time falling from 11.2 hours to 3.1 hours and 14-day revert rate from 1.9% to 0.4% between Nov 2025 and Jul 2026. These are vendor self-reports, so treat them as an example of which numbers to watch, not as targets.",
+        "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+      }
+    },
+    "Full DORA-style set": {
+      "do_it": [
+        "List lead time, deploy frequency, change failure rate and time to restore, and decide how each maps to a repo.",
+        "Only adopt the ones where you actually deploy something; mark the rest not applicable.",
+        "Pull each from git tags, CI or the deploy log, not from memory.",
+        "Compare trends over eight weeks, never single weeks.",
+        "Add the review-side number (time a PR waits) because AI shifts the bottleneck there."
+      ],
+      "pitfalls": [
+        "Four numbers for a repo with no deploys mostly measure nothing.",
+        "Metrics built for many contributors are noisy for a small team."
+      ],
+      "example": {
+        "who": "DORA 2025 report (adjacent)",
+        "what": "DORA's 2025 report frames AI as an amplifier of the existing delivery system and points to value-stream management as the way to see where it helps or hurts. That supports using delivery metrics, but it studies teams, so it is adjacent to a one-person factory.",
+        "url": "https://dora.dev/dora-report-2025/"
+      }
+    },
+    "Spend as the only number": {
+      "do_it": [
+        "Sum tokens and dollars per day from the existing ledgers.",
+        "Set a daily ceiling that pages you or pauses unattended jobs.",
+        "Treat the number only as a guardrail, and write a date by which you will add an outcome metric.",
+        "Split interactive spend from scheduled-job spend since often only the latter is recorded."
+      ],
+      "pitfalls": [
+        "Spend says nothing about whether work merged or was reverted.",
+        "Low spend can mean idle, not efficient."
+      ],
+      "example": {
+        "who": "Faros (vendor telemetry, adjacent)",
+        "what": "Faros reports throughput rising while incidents per PR rose about 3x and review time about 5x, which shows a single activity number can look good while outcomes degrade. This is adjacent evidence against reading cost or volume alone.",
+        "url": "https://www.faros.ai/research/ai-acceleration-whiplash"
+      }
+    }
+  },
+  "baseline.instrumentation": {
+    "Journal per run in analytics (recommended)": {
+      "do_it": [
+        "Define a row schema: ticket id, stage, model, tokens, cost, minutes, verdict, interventions.",
+        "Have the workflow append one row per stage to journal.jsonl under a shared analytics folder outside the repos, written by a hook or script rather than by the model.",
+        "Require the ticket id on every row so rows join to a merged PR.",
+        "Write a nightly staleness check that flags any emitter file unchanged for 14 days into alerts.log.",
+        "Sum the file per ticket to get dollars and minutes per PR."
+      ],
+      "pitfalls": [
+        "cost_usd left empty in every row, a common gap when the field exists but nothing fills it.",
+        "Instrumenting everything and reading nothing."
+      ],
+      "example": {
+        "who": "Spotify Honk (adjacent)",
+        "what": "Spotify's background coding agent, which merged 1,500+ PRs, records traces and runs an LLM judge on each diff so runs can be inspected afterwards. Adjacent: it is a company platform, but the per-run record is the same idea as one journal row per stage.",
+        "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+      }
+    },
+    "Journal committed on the branch": {
+      "do_it": [
+        "Create .runs/<ticket>/journal.jsonl in the repo and have the workflow append to it.",
+        "Commit it with the work so the record travels with the PR.",
+        "Keep secrets and absolute paths out of the rows; they are now in git history.",
+        "Add the folder to the PR template so a reviewer can open it.",
+        "Roll up the rows with a script when you need cross-repo numbers."
+      ],
+      "pitfalls": [
+        "Private details end up in a public repo's history.",
+        "Cross-repo totals need a second script to collect scattered files."
+      ],
+      "example": null
+    },
+    "Session capture tool only": {
+      "do_it": [
+        "Pick a recorder that stores transcripts and tool calls per session.",
+        "Store the captures outside the repos and set a retention limit.",
+        "Use them to debug a failed run, not to compute metrics.",
+        "Add at least a ticket id tag to each capture so it can be found later."
+      ],
+      "pitfalls": [
+        "Transcripts are heavy and unstructured; no dollars-per-PR comes out of them.",
+        "Capturing sensitive content with no retention rule."
+      ],
+      "example": null
+    }
+  },
+  "baseline.baseline-snapshot": {
+    "Replay 8 weeks of history (recommended)": {
+      "do_it": [
+        "Write baseline.py that computes merged PRs per week, revert rate within 14 days and any available timing from git, your tracker and the ledgers for the last 8 weeks.",
+        "Write null with a reason where a metric has no data (for example no start timestamp), never a plausible guess.",
+        "Freeze the output as baseline-YYYY-MM-DD.json and mark it read-only.",
+        "Keep the scoring script locked so the agent being measured cannot edit it.",
+        "Rerun the same script after eight weeks and compare against the frozen file."
+      ],
+      "pitfalls": [
+        "Editing the baseline after seeing results.",
+        "Taking the baseline from a quiet month, which makes later changes look like gains."
+      ],
+      "example": {
+        "who": "METR",
+        "what": "METR ran a randomized study of experienced open-source developers: they were 19% slower with AI tools while believing they were about 20% faster. It is the standard reminder that a measured baseline beats recollection.",
+        "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+      }
+    },
+    "Instrument first, then wait 8 weeks": {
+      "do_it": [
+        "Add the journal and ticket-id tags first.",
+        "Set a calendar date 8 weeks out and do not draw conclusions before it.",
+        "Freeze the snapshot on that date with the same script you will rerun later.",
+        "Meanwhile, avoid big factory changes so the window stays comparable."
+      ],
+      "pitfalls": [
+        "A month of stalled improvements while you wait.",
+        "Changing the factory during the window ruins the comparison."
+      ],
+      "example": null
+    },
+    "Self-reported estimate": {
+      "do_it": [
+        "Write down how long you think a typical PR takes, from ticket to merge.",
+        "Date it and keep it with the baseline files, labeled 'estimate'.",
+        "Replace it with measured numbers as soon as the first replay runs.",
+        "Use it only to sanity check the measured value."
+      ],
+      "pitfalls": [
+        "People mis-estimate their own speed in a documented way, so it can mislead the decision.",
+        "An estimate written down starts to look like a result."
+      ],
+      "example": {
+        "who": "METR",
+        "what": "In METR's study, developers predicted AI would speed them up by about 20% and still believed so afterwards, while measured time was 19% longer. That is direct evidence that a self-reported baseline can point the wrong way.",
+        "url": "https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/"
+      }
+    }
+  },
+  "baseline.improvement-scorecard": {
+    "Trials with baseline delta (recommended)": {
+      "do_it": [
+        "Add baseline_metric, baseline_value and delta_bar fields to each entry in trials.json.",
+        "Keep the existing keep-if check, and add the delta bar as a second condition.",
+        "Set a review date at creation and render one scorecard page from the file.",
+        "At review, mark keep, drop or extend, and drop trials that pass their own check but move no north-star number.",
+        "Re-test kept scaffolding after a model upgrade; it may now be dead weight."
+      ],
+      "pitfalls": [
+        "Moving the bar after seeing data.",
+        "Scoring a trial only against its own check."
+      ],
+      "example": {
+        "who": "Augment Code",
+        "what": "Reports its factory effect as deltas on its own earlier numbers, such as the 14-day revert rate falling from 1.9% to 0.4% (vendor self-report).",
+        "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+      }
+    },
+    "Evals only": {
+      "do_it": [
+        "Write 5 to 10 golden cases for the one skill or hook you changed.",
+        "Run them before and after the change and read which cases flipped.",
+        "Keep the grader code locked and outside the agent's write paths.",
+        "Report pass rate, then check one real run separately before calling it done."
+      ],
+      "pitfalls": [
+        "Pass rate on golden cases can rise while real work gets no faster.",
+        "The grader has bugs too; a grader bug can move the number."
+      ],
+      "example": null
+    },
+    "Gut feel at the weekly review": {
+      "do_it": [
+        "Hold the weekly review and ask for each experiment: keep, drop or extend.",
+        "Write the reason in one line in the trial record.",
+        "Limit this mode to throwaway experiments with no lasting config.",
+        "If a trial survives two reviews, promote it to the delta-bar mode."
+      ],
+      "pitfalls": [
+        "Impressions drift toward whatever you built last.",
+        "No record means you cannot learn which kind of change worked."
+      ],
+      "example": null
+    }
+  }
+}

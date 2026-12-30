@@ -1,0 +1,526 @@
+{
+  "orchestration_model.who-orchestrates": {
+    "Code engine / state machine": {
+      "do_it": [
+        "List the stages of the repeated job and mark which need judgment (agent) and which are plain code (lint, push, tests).",
+        "Write the order as a script or graph in version control; keep retries, caps and model routing inside it.",
+        "Give each agent node a bounded box: its files, its tools, its round count.",
+        "Write your own stage names; do not copy another company's blueprint."
+      ],
+      "pitfalls": [
+        "A graph nobody reads becomes decoration; run it from code, not from docs.",
+        "Rigid graphs hide quality losses (Cursor's Bugbot found a fully agentic design won)."
+      ],
+      "example": {
+        "who": "Stripe (Minions)",
+        "what": "Blueprints interleave deterministic nodes (lint, push) with agent nodes (implement, fix CI); more than 1,300 merged PRs a week, every PR human-reviewed.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      }
+    },
+    "LLM coordinator": {
+      "do_it": [
+        "Give the coordinator tools to plan, delegate and read short summaries, and keep it away from edit tools.",
+        "Have workers return structured summaries, not transcripts.",
+        "Record the plan it produced in the run record so the order of steps can be audited later.",
+        "Use it only when the subtasks cannot be listed in advance."
+      ],
+      "pitfalls": [
+        "The coordinator reads every diff and its context rots.",
+        "A flat swarm without a coordinator failed in Cursor's tests, so do not remove structure entirely."
+      ],
+      "example": {
+        "who": "Factory.ai",
+        "what": "An Opus Task Coordinator turns requirements into validation contracts and delegates code, security and diff work to specialised Droids.",
+        "url": "https://docs.factory.com/missions/overview"
+      }
+    },
+    "LLM-written script run as code (hybrid: draft, commit, rerun)": {
+      "do_it": [
+        "Let the model draft the workflow for a new job and read the plan before approving the run.",
+        "Pass a schema to every agent whose result the script routes on.",
+        "After the first clean run, review the script, commit it to the team's shared workflow library and give it a name.",
+        "Later runs call the saved script; changes to it go through review like code."
+      ],
+      "pitfalls": [
+        "A script is plain code: it cannot pause to ask you something mid-run.",
+        "Keeping a drafted script unreviewed in chat history."
+      ],
+      "example": {
+        "who": "Anthropic (Claude Code)",
+        "what": "Dynamic workflows went generally available on 2026-05-28; many teams draft a workflow dynamically, review and commit it, then run the saved version.",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    },
+    "Surrounding infrastructure": {
+      "do_it": [
+        "Move irreversible actions (push, post, deploy) out of the agent and into code that runs after checks pass.",
+        "Run a verifier before any PR opens, in a stop hook.",
+        "Keep prompt authoring in your own repo, not in the agent's hands."
+      ],
+      "pitfalls": [
+        "Taking the whole platform instead of the idea.",
+        "Treating the boxed agent as a reason to skip review."
+      ],
+      "example": {
+        "who": "Spotify (Honk)",
+        "what": "Pushing code, Slack and prompt authoring are managed by surrounding infrastructure; an LLM judge vetoes about 25% of sessions and the agent self-corrects half of those.",
+        "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+      }
+    },
+    "Human as orchestrator": {
+      "do_it": [
+        "Run each agent in its own named pane with a spec file path and 2-5 checkable criteria.",
+        "Limit yourself to as many panes as you can read in a sitting.",
+        "Whenever you repeat the same handoff three times, turn it into a saved script."
+      ],
+      "pitfalls": [
+        "No record of what ran and why.",
+        "Review capacity, not generation, becomes the limit."
+      ],
+      "example": {
+        "who": "OpenAI (Symphony)",
+        "what": "The issue tracker is the control plane with one agent per open task; people manage only 3-5 interactive sessions and review the results.",
+        "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+      }
+    }
+  },
+  "orchestration_model.orchestrator-writes-code": {
+    "No: routes and counts only": {
+      "do_it": [
+        "Give the lead tools to read plans and summaries, write contracts and checks, and spawn workers; no edit tools on product paths.",
+        "Make workers return a fixed-schema summary (what changed, what passed, open questions).",
+        "Have the lead count finished lanes and read the verifier's verdict, not the diffs.",
+        "Keep a hook that blocks the lead from writing product code."
+      ],
+      "pitfalls": [
+        "A summary format that omits decisions.",
+        "The lead reading diffs to 'check' them."
+      ],
+      "example": {
+        "who": "Anthropic (Claude Code)",
+        "what": "In dynamic workflows the orchestrator is plain JavaScript: it holds loops, branches and results, and the model never writes through it.",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    },
+    "Yes, in single-agent sessions only": {
+      "do_it": [
+        "Treat xs and small coupled tickets as one-agent work.",
+        "Use subagents only for exploration or review, with a request for a 1-2k token summary.",
+        "Move to lanes when the plan has independent parts."
+      ],
+      "pitfalls": [
+        "Staying in one session too long; compact or hand off before context rots."
+      ],
+      "example": {
+        "who": "Claude Code",
+        "what": "A session edits files itself and can spawn subagents with their own context that return a summary.",
+        "url": "https://code.claude.com/docs/en/sub-agents"
+      }
+    },
+    "Yes, always (single linear agent)": {
+      "do_it": [
+        "Give the one agent the full spec, the repo map and the verify command.",
+        "Share full traces if any second agent (a reviewer) is added.",
+        "Add a fresh-context reviewer after the write, not parallel writers."
+      ],
+      "pitfalls": [
+        "Wide mechanical jobs become slow and costly."
+      ],
+      "example": {
+        "who": "Cognition (Devin)",
+        "what": "Writes stay single-threaded; Devin Review catches an average of 2 bugs per PR when coder and reviewer share no context.",
+        "url": "https://cognition.com/blog/multi-agents-working"
+      }
+    }
+  },
+  "orchestration_model.subagents-vs-workflows": {
+    "Single agent with full context": {
+      "do_it": [
+        "Make one agent the default for xs, small and any coupled ticket.",
+        "Give it the spec file, the repo map and the verify command.",
+        "Add a fresh-context reviewer after the work, not parallel writers.",
+        "Escalate to a script only when the plan shows independent parts."
+      ],
+      "pitfalls": [
+        "Letting a long session rot instead of handing off with a summary."
+      ],
+      "example": {
+        "who": "Cognition (Devin)",
+        "what": "Argues parallel subagents make conflicting implicit decisions and recommends one linear agent sharing full traces.",
+        "url": "https://cognition.com/blog/dont-build-multi-agents"
+      }
+    },
+    "Subagents spawned by the model": {
+      "do_it": [
+        "Use subagents for exploration and review, not for writing code.",
+        "Ask for a 1-2k token summary back.",
+        "Always set the model on each spawn.",
+        "Never let two subagents write the same files."
+      ],
+      "pitfalls": [
+        "Token cost is roughly 15x a chat in Anthropic's research system.",
+        "Summaries can lose decisions."
+      ],
+      "example": {
+        "who": "Anthropic Research",
+        "what": "A lead agent spawns 3-5 parallel subagents for breadth-first research; token use explains about 80% of the performance variance.",
+        "url": "https://www.anthropic.com/research/multi-agent-research-system"
+      }
+    },
+    "Dynamic workflow (script written per task)": {
+      "do_it": [
+        "Let the model draft the script and show the plan; approve it before the run.",
+        "Pass a schema when the script routes on a result.",
+        "Use isolation:'worktree' only for parallel file mutation.",
+        "Put the invariant in every spawn prompt to resist goal drift."
+      ],
+      "pitfalls": [
+        "Agentic laziness: stopping early on long item lists.",
+        "A self-checking builder is biased; use a separate verifier."
+      ],
+      "example": {
+        "who": "Uber",
+        "what": "An automated pipeline migrated 75,000+ test classes (1.25M lines) in 4 months across 5,000+ diffs.",
+        "url": "https://www.uber.com/us/en/blog/junit-migration/"
+      }
+    },
+    "Saved deterministic workflow": {
+      "do_it": [
+        "Write the size-to-script map as data (a small JSON or YAML file) and have the size step print the script name.",
+        "Keep retries, caps and routing inside the script.",
+        "Review the map monthly: count small tickets that needed the full script, and the reverse.",
+        "Keep skills clean: they say how to do a job, the workflow says when and how often."
+      ],
+      "pitfalls": [
+        "Copying a vendor blueprint verbatim.",
+        "No check of misrouted tickets."
+      ],
+      "example": {
+        "who": "Shopify (Roast)",
+        "what": "Open-sourced a saved, declarative workflow tool; breaking tasks into discrete steps was key to reliability.",
+        "url": "https://shopify.engineering/introducing-roast"
+      }
+    },
+    "Agent teams (peer agents)": {
+      "do_it": [
+        "Use only for independent modules with fast tests.",
+        "Add quality gates with hooks.",
+        "Set a money cap before you start (see caps)."
+      ],
+      "pitfalls": [
+        "Sequential or same-file work.",
+        "Token cost far above a single agent."
+      ],
+      "example": {
+        "who": "Anthropic (N. Carlini)",
+        "what": "16 peer agents with git-file task locks and a restart loop built a 100k-line Rust compiler for about $20,000.",
+        "url": "https://www.anthropic.com/research/building-c-compiler"
+      }
+    }
+  },
+  "orchestration_model.workflow-shapes": {
+    "Pipeline (prompt chaining)": {
+      "do_it": [
+        "Write each stage as one narrow job with a fixed output schema.",
+        "Put a mechanical gate (lint, schema, test) between stages.",
+        "Store each stage's artifact so a run can resume.",
+        "Add a stage only when a failure shows it is needed."
+      ],
+      "pitfalls": [
+        "Too many stages for a small ticket.",
+        "No gate, so an early error flows through."
+      ],
+      "example": {
+        "who": "Slack Security",
+        "what": "Replaced one 300-word prompt with chained single-purpose model calls with structured outputs; prompts are guidelines, not control.",
+        "url": "https://slack.engineering/streamlining-security-investigations-with-agents/"
+      }
+    },
+    "Routing (classify and act)": {
+      "do_it": [
+        "Have the classifier output a size, a risk and a script name.",
+        "Keep the label-to-lane map as data.",
+        "Audit misrouted tickets monthly.",
+        "Let a human override upward only."
+      ],
+      "pitfalls": [
+        "A classifier nobody audits.",
+        "Everything labelled large."
+      ],
+      "example": {
+        "who": "Cloudflare",
+        "what": "AI code review is risk-tiered with a coordinator over up to 7 specialist reviewers; average $1.19 and a median 3m39s per review.",
+        "url": "https://blog.cloudflare.com/ai-code-review/"
+      }
+    },
+    "Fan-out and synthesize": {
+      "do_it": [
+        "Check that items are independent before splitting.",
+        "One worktree per agent that writes files.",
+        "Give each item an objective acceptance check.",
+        "Make the synthesis step read summaries only."
+      ],
+      "pitfalls": [
+        "Semantic conflicts with zero textual conflicts.",
+        "Token cost many times a single agent."
+      ],
+      "example": {
+        "who": "Uber",
+        "what": "A JUnit migration changed 1.25M lines across 75,000+ test classes in 4 months through an automated pipeline.",
+        "url": "https://www.uber.com/us/en/blog/junit-migration/"
+      }
+    },
+    "Orchestrator-workers": {
+      "do_it": [
+        "Keep the planner out of edit tools.",
+        "Have workers return fixed-schema summaries.",
+        "Add a judge per cycle.",
+        "Cap the number of worker rounds."
+      ],
+      "pitfalls": [
+        "Flat self-coordination with locks failed in Cursor's tests.",
+        "Planner context rot."
+      ],
+      "example": {
+        "who": "Cursor",
+        "what": "Planners, workers and a judge per cycle ran for about a week with hundreds of concurrent workers.",
+        "url": "https://cursor.com/blog/scaling-agents"
+      }
+    },
+    "Evaluator-optimizer (maker-checker)": {
+      "do_it": [
+        "Put the checker in a fresh context, ideally another model family.",
+        "Write the criteria as a checklist the checker returns findings against.",
+        "Cap rounds and record the exit reason.",
+        "Measure the veto rate."
+      ],
+      "pitfalls": [
+        "A judge that never goes dry.",
+        "Round costs adding up to $200 against $9 for a solo run."
+      ],
+      "example": {
+        "who": "Spotify (Honk)",
+        "what": "An LLM judge vetoes about 25% of sessions; about half of those self-correct.",
+        "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+      }
+    },
+    "Loop until done (bounded)": {
+      "do_it": [
+        "Pick a deterministic check (tests, lint, CI).",
+        "Set a round cap in code, plus one escalation to a stronger model.",
+        "Write the exit reason (success, cap, stuck) to the run record.",
+        "Detect repeated identical actions as stuck."
+      ],
+      "pitfalls": [
+        "The agent deletes the failing test.",
+        "No cap."
+      ],
+      "example": {
+        "who": "Stripe (Minions)",
+        "what": "Blueprints allow at most two CI rounds before the work goes to a human.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      }
+    },
+    "Adversarial verification": {
+      "do_it": [
+        "Give the verifier no builder context, only the source of truth.",
+        "Use a different model family where possible.",
+        "Cap fix rounds at two or three.",
+        "Record each finding with its disposition."
+      ],
+      "pitfalls": [
+        "Verifier sees the builder's reasoning.",
+        "A verifier told to find problems invents them."
+      ],
+      "example": {
+        "who": "Cognition (Devin Review)",
+        "what": "Catches an average of 2 bugs per PR (about 58% severe) and works best when coder and reviewer share no context.",
+        "url": "https://cognition.com/blog/multi-agents-working"
+      }
+    },
+    "Generate-and-filter (tournament)": {
+      "do_it": [
+        "Only try it where a cheap trustworthy judge exists.",
+        "Cap the candidate count and the cost.",
+        "Compare pairwise rather than scoring each in isolation.",
+        "Run it as a trial and measure against one attempt."
+      ],
+      "pitfalls": [
+        "Cost grows with N.",
+        "A weak judge picks the wrong winner."
+      ],
+      "example": {
+        "who": "Meta Superintelligence Labs",
+        "what": "Recursive Tournament Voting raised Opus 4.5 from 70.9% to 77.6% on SWE-Bench Verified.",
+        "url": "https://arxiv.org/html/2604.16529v1"
+      }
+    }
+  },
+  "orchestration_model.human-gates": {
+    "Plan and result gates only": {
+      "do_it": [
+        "Make the plan an artifact with decisions and checks, and stop the plan workflow there.",
+        "Start the build workflow only from an approved plan file.",
+        "Give the result gate one summary with evidence, not the whole transcript.",
+        "Keep your go-ahead for merge and deploy each time."
+      ],
+      "pitfalls": [
+        "A plan that hides decisions in prose.",
+        "Result gate with no evidence."
+      ],
+      "example": {
+        "who": "OpenAI (Symphony)",
+        "what": "One agent per open task with humans reviewing the results.",
+        "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+      }
+    },
+    "Per-stage gates (each stage its own workflow)": {
+      "do_it": [
+        "Run each stage as its own workflow ending in a stored artifact.",
+        "Use only for new or high-stakes workflows.",
+        "Drop gates stage by stage as a stage proves reliable."
+      ],
+      "pitfalls": [
+        "Approving without reading.",
+        "Gate waiting time dominating the run."
+      ],
+      "example": {
+        "who": "Opsera (Forge)",
+        "what": "A five-stage governed pipeline requires authorization before any coding agent executes (vendor description).",
+        "url": "https://opsera.ai/blog/factory-ai-alternatives"
+      }
+    },
+    "Risk-routed gates": {
+      "do_it": [
+        "Define path classes (docs, tests, app code, auth, data, infra) and their tier.",
+        "Route by tier: ship with a notice, show, block.",
+        "Record each routing decision and any incident it missed.",
+        "Review the table monthly."
+      ],
+      "pitfalls": [
+        "Path-only risk.",
+        "A router no one audits."
+      ],
+      "example": {
+        "who": "Cloudflare",
+        "what": "Risk tiers and circuit breakers; 0.6% of reviews manually overridden.",
+        "url": "https://blog.cloudflare.com/ai-code-review/"
+      }
+    },
+    "No gate for xs work": {
+      "do_it": [
+        "List the xs classes (docs, test-only, dependency bumps) that qualify.",
+        "Require clean runs before a class graduates.",
+        "Revoke the class after one incident.",
+        "Log every no-gate merge."
+      ],
+      "pitfalls": [
+        "Class creep.",
+        "No rollback path."
+      ],
+      "example": {
+        "who": "OpenAI harness team",
+        "what": "About 1M lines in 5 months with no hand-written code and an autonomous merging flow.",
+        "url": "https://openai.com/index/harness-engineering/"
+      }
+    }
+  },
+  "orchestration_model.caps": {
+    "Concurrency ceilings (16 concurrent, 1,000 total per run)": {
+      "do_it": [
+        "Use the runtime ceiling as the fan-out limit and do not add an agent-count guard.",
+        "Pair it with a time and money limit, since the ceiling bounds only count.",
+        "Use isolation:'worktree' only when agents write files in parallel."
+      ],
+      "pitfalls": [
+        "Assuming the ceiling controls cost.",
+        "Quoting 16 and 1,000 from one secondary account."
+      ],
+      "example": {
+        "who": "Anthropic (Claude Code)",
+        "what": "A workflow run is limited to 16 concurrent and 1,000 total subagents.",
+        "url": "https://code.claude.com/docs/en/workflows"
+      }
+    },
+    "Retry rounds: fixed count, escalate once": {
+      "do_it": [
+        "Set fix rounds 3, review rounds 2 and plan re-do 3 in config, not in prompts.",
+        "After the last round run one round on a stronger model, then stop.",
+        "Write the exit reason (success, cap, stuck) to the run record.",
+        "Stop early when the same tool call repeats byte for byte.",
+        "Review the numbers after a month of data."
+      ],
+      "pitfalls": [
+        "A flat count wastes rounds on tiny tickets and starves big ones.",
+        "Escalating can hide a bad spec; check the plan before round three."
+      ],
+      "example": {
+        "who": "Stripe (Minions)",
+        "what": "At most two full CI attempts before a human takes over.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      }
+    },
+    "Dry-round stop for discovery loops": {
+      "do_it": [
+        "Define a round as one find-and-fix pass and a dry round as zero new findings.",
+        "Stop after two dry rounds in a row.",
+        "Keep a hard turn budget beside it.",
+        "Dedupe findings by file and message."
+      ],
+      "pitfalls": [
+        "A reviewer that invents new nits never goes dry.",
+        "Needs finding identity."
+      ],
+      "example": null
+    },
+    "Token and money budget per run": {
+      "do_it": [
+        "Write tokens and cost_usd into the run journal for every run, keyed by ticket.",
+        "Set a dollar budget per unattended loop in the loops file.",
+        "Cut the run at the budget and mark it partial.",
+        "Report cost per merged change weekly."
+      ],
+      "pitfalls": [
+        "Budgets set once and never compared with outcomes."
+      ],
+      "example": {
+        "who": "Cloudflare",
+        "what": "Average $1.19 per AI code review over 131k runs, with circuit breakers and risk tiering.",
+        "url": "https://blog.cloudflare.com/ai-code-review/"
+      }
+    },
+    "No cap, observe spend only": {
+      "do_it": [
+        "Use only for a supervised one-off.",
+        "Set an alarm on spend even when there is no cap.",
+        "Record the final cost for future budgets."
+      ],
+      "pitfalls": [
+        "Leaving an uncapped run unattended overnight."
+      ],
+      "example": {
+        "who": "Anthropic (N. Carlini)",
+        "what": "16 parallel agents over about 2,000 sessions cost about $20,000 to build a 100k-line Rust compiler.",
+        "url": "https://www.anthropic.com/research/building-c-compiler"
+      }
+    },
+    "Approved-loops file for unattended loops": {
+      "do_it": [
+        "Create `factory/loops.yaml` with one entry per unattended loop: trigger, engine, model, max iterations, budget, wall clock, exit, failure action, writable paths.",
+        "Migrate existing loops first: scheduled triage, weekly digests and every cron or CI schedule that starts an agent.",
+        "Have the runner and the cap hook refuse an unlisted loop.",
+        "Give each entry the four-field stop condition: end state, evidence, constraints, budget."
+      ],
+      "pitfalls": [
+        "A file nobody reads.",
+        "Letting interactive sessions bypass the file and then assuming it shows total spend.",
+        "Secrets or hosts in the file."
+      ],
+      "example": {
+        "who": "Stripe (Minions)",
+        "what": "Blueprints bound each agent node so no unattended loop is open-ended.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+      }
+    }
+  }
+}

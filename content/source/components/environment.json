@@ -1,0 +1,3516 @@
+{
+ "leaves": [
+  {
+   "id": "environment.sandbox",
+   "component": "environment",
+   "name": "Sandbox",
+   "summary": "Agents run in a sandbox that limits the blast radius so prompts can be removed.",
+   "prerequisites": [],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "A **sandbox** is a place where an agent can run commands, edit files and make mistakes without being able to hurt anything that matters. It limits the **blast radius**. The payoff is practical: if the worst an agent can do is wreck a disposable box with no real credentials, you can stop approving every command. Studies of permission prompts show people approve most of them without reading, so prompts give a feeling of safety and little of the real thing. Isolation works unattended; prompts do not.\n\nIsolation has layers, and one layer is not enough. Think of four boundaries: **compute** (a container shares the host kernel; a microVM or a user-space kernel does not), **network** (deny by default, allow only named domains, block the cloud metadata address), **filesystem** (a fresh disk per run, with config, hooks and dotfiles write-protected), and **identity** (short-lived, task-scoped credentials, never the owner's keys).\n\nAnthropic's own design splits three things apart: the session (an append-only event log), the harness (the loop) and the sandbox (where code runs). Sandboxes are treated as cattle, not pets: if one dies, the harness sees a tool error and a new one wakes with the session id. A useful rule of thumb is the **Rule of Two**: do not let one context hold untrusted input, powerful tools or secrets, and autonomous network access together; two of three at most.",
+   "diagram": {
+    "title": "Four boundaries around one agent run",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "Agent harness (outside)",
+      "kind": "actor"
+     },
+     {
+      "id": "s",
+      "label": "Sandbox (disposable)",
+      "kind": "step"
+     },
+     {
+      "id": "n",
+      "label": "Network allowlist",
+      "kind": "gate"
+     },
+     {
+      "id": "fs",
+      "label": "Scratch filesystem",
+      "kind": "store"
+     },
+     {
+      "id": "k",
+      "label": "Scoped token (via proxy)",
+      "kind": "artifact"
+     },
+     {
+      "id": "r",
+      "label": "Result and event log",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "a",
+      "s",
+      "execute(cmd)"
+     ],
+     [
+      "s",
+      "n",
+      "outbound"
+     ],
+     [
+      "s",
+      "fs",
+      "read, write"
+     ],
+     [
+      "k",
+      "s",
+      "proxy only"
+     ],
+     [
+      "s",
+      "r",
+      "output"
+     ],
+     [
+      "r",
+      "a"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "OS-level sandbox in the harness",
+     "what": "Namespace tools built into the CLI (Seatbelt on macOS, Bubblewrap or Landlock on Linux) restrict files and network for each command.",
+     "pros": [
+      "No extra infrastructure",
+      "Cuts prompts a lot"
+     ],
+     "cons": [
+      "Shares the host kernel",
+      "Weaker than a VM"
+     ],
+     "fits_when": "Trusted code, your own machine, one developer.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: Beyond permission prompts, making Claude Code more secure and autonomous (sandboxing cut prompts 84% internally)",
+       "url_or_ref": "https://www.anthropic.com/research/claude-code-sandboxing",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Claude Code docs: sandboxing",
+       "url_or_ref": "https://code.claude.com/docs/en/sandboxing",
+       "type": "vendor-docs"
+      }
+     ],
+     "against": [
+      {
+       "claim": "OS sandboxes share the host kernel, which is weaker than a microVM for hostile code.",
+       "source": "https://zylos.ai/research/2026-04-04-ai-agent-sandboxing-security-isolation/"
+      }
+     ]
+    },
+    {
+     "name": "Dedicated host as the blast radius",
+     "what": "Unattended work runs on a separate always-on machine with no production secrets and no personal data; laptops only plan.",
+     "pros": [
+      "Cheap and already exists",
+      "Clear routing rule"
+     ],
+     "cons": [
+      "Host is shared across tasks",
+      "Needs an egress allowlist to be a real boundary"
+     ],
+     "fits_when": "A small team with one spare server or cloud VM.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "The Software Factory playbook: guardrails before autonomy",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/guardrails-before-autonomy/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Container or devcontainer per repo",
+     "what": "Each repo has a container definition; agents run inside it.",
+     "pros": [
+      "Reproducible toolchain",
+      "Per-repo mounts"
+     ],
+     "cons": [
+      "Shared kernel",
+      "Docker alone is not a security boundary for untrusted code"
+     ],
+     "fits_when": "Repos with fragile toolchains; as a layer, not the only one.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: development containers",
+       "url_or_ref": "https://code.claude.com/docs/en/devcontainer",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Development Containers specification",
+       "url_or_ref": "https://containers.dev/",
+       "type": "vendor-docs"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Containers package services well but are often a poor substitute for a development environment: real repos need browsers, databases, Docker, background services and credentials.",
+       "source": "https://x.com/AdamGolds/status/2127724072268087551"
+      }
+     ]
+    },
+    {
+     "name": "MicroVM or cloud sandbox",
+     "what": "Firecracker, gVisor or a vendor sandbox gives each run its own kernel and a snapshot start of seconds.",
+     "pros": [
+      "Strongest isolation",
+      "Disposable"
+     ],
+     "cons": [
+      "Cost and setup",
+      "Vendor lock-in"
+     ],
+     "fits_when": "Untrusted input, many parallel runs, or secrets nearby.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Firecracker microVM project",
+       "url_or_ref": "https://firecracker-microvm.github.io/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "How to build a no-slop software factory (Adam Golds)",
+       "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Treat a dedicated build host as the blast radius: all unattended and long runs happen there, with no production secrets on it. Add one devcontainer for the repo with the riskiest scripts as a first layer, an egress allowlist on the host and, for any run that reads untrusted web content, apply the Rule of Two. Revisit a microVM only if parallel runs grow past three or four, or secrets must sit nearby. Reason: a dedicated host is the isolation Stripe uses and costs little that is new; the sandbox layers on top for the riskiest runs.",
+   "example": "A team asks an agent for a scraper that pulls many web pages into a research folder. The lead starts the run on the build host, not on a developer laptop. The run's shell holds no tokens beyond the one the executor needs, and the folder is a fresh git worktree. Outbound traffic is limited to the search backends. The scraper reads untrusted HTML, so it holds no write access to the main checkout. When the run ends, the worktree is archived and removed. If the page content tries a prompt injection, the worst result is a bad file in a scratch folder, which the review step catches.",
+   "pitfalls": [
+    "Trusting a container as an isolation boundary for untrusted code.",
+    "Isolating the compute but leaving real credentials in the environment.",
+    "No network control, so a compromised run can post data out.",
+    "Prompts left on 'to be safe' after isolation exists, which restores babysitting.",
+    "Treating the sandbox as permanent state; a run should be rebuildable from the log."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Use the harness sandbox; keep agents off the machine that holds production keys."
+    },
+    {
+     "scope": "small team",
+     "note": "Container per task from a pinned image; network allow list; proxy for the model key."
+    },
+    {
+     "scope": "org",
+     "note": "MicroVM or devbox fleet with warm snapshots, central egress policy, audit of every allow-list change."
+    }
+   ],
+   "current_state": "Where do agents run today and what can they reach from there? Check: which directories are readable, whether production or personal credentials are in the environment, which hosts are reachable, and how many permission prompts a normal session shows. Write the answers down for each machine an agent touches.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Prompts per session",
+     "what_it_tells": "How much human attention sandboxing saves",
+     "how_measured": "Count of permission prompts per hour in session logs",
+     "baseline": "Often 20 or more",
+     "target": "Near 0 for unattended lanes"
+    },
+    {
+     "name": "Runs with real credentials in reach",
+     "what_it_tells": "Exposure",
+     "how_measured": "Audit of environment and mounts per run",
+     "baseline": "Often most runs",
+     "target": "0"
+    },
+    {
+     "name": "Sandbox start time",
+     "what_it_tells": "Friction to adopt",
+     "how_measured": "Seconds from request to ready",
+     "baseline": "Minutes or none",
+     "target": "Under 30 seconds"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Playbook, session, harness and sandbox decoupled; auto-mode data",
+     "ref": "Anthropic Playbook, p. 2 and p. 3"
+    },
+    {
+     "title": "Anthropic: Making Claude Code more secure and autonomous with sandboxing",
+     "ref": "https://www.anthropic.com/research/claude-code-sandboxing"
+    }
+   ],
+   "why": "Stripe runs unattended agents with full permissions inside isolated devboxes and Anthropic's OS sandbox cut permission prompts 84%, so both a box and a boundary are proven. For most teams a dedicated build host is the cheapest box: the blast radius is that host, with no production secrets. A devcontainer adds a layer for risky scripts; microVMs matter at company scale or for hostile code. Golds adds a functional reason beyond security: if an agent can edit code but cannot run the product or reproduce CI, it guesses.",
+   "who_does_it": [
+    {
+     "who": "Stripe",
+     "what": "Minions run on isolated EC2 devboxes in QA with full permissions and no production access.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Ramp",
+     "what": "Inspect sessions run in Modal sandboxes; Inspect writes over half of merged PRs.",
+     "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+    },
+    {
+     "who": "Anthropic",
+     "what": "OS-level filesystem and network sandbox in Claude Code.",
+     "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+    },
+    {
+     "who": "Adam Golds' team",
+     "what": "Gives agents an isolated machine or VM that behaves like the developer and CI environment, persists across stages, resets between jobs and enforces network, secret and permission policy.",
+     "url": "https://x.com/AdamGolds/status/2127724072268087551"
+    }
+   ],
+   "compares": [
+    "https://zylos.ai/research/2026-04-04-ai-agent-sandboxing-security-isolation/",
+    "https://www.qovery.com/blog/secure-isolation-ai-agent-workloads-platforms-compared"
+   ],
+   "combines": [
+    [
+     "OS-level sandbox in the harness",
+     "Dedicated host as the blast radius",
+     "Sandbox inside the pane on the server: two layers."
+    ],
+    [
+     "Container or devcontainer per repo",
+     "Dedicated host as the blast radius",
+     "Devcontainer on the server for the riskiest repos."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Container or devcontainer per repo",
+     "MicroVM or cloud sandbox",
+     "Pick one per-task isolation tier to avoid running both."
+    ]
+   ]
+  },
+  {
+   "id": "environment.worktree-per-task",
+   "component": "environment",
+   "name": "Worktree per task",
+   "summary": "Each task runs in its own worktree and branch so parallel lanes never collide.",
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "A **git worktree** is a second checkout of the same repository in another folder, on its own branch. Git lets many exist at once. 'Worktree per task' means each task, and each writing agent, gets its own. Two agents editing the same files in one folder is the same problem as two engineers committing the same lines; separate folders make that impossible.\n\nA workable policy has four parts. The main checkout is for reading and merging only. Every writing agent works in its own worktree, created at the start of the task. A backstop blocks writes in the main checkout. Read-only work is exempt. You can tell the main checkout from a worktree by comparing `git rev-parse --git-dir` with `--git-common-dir`: if they match, it is the main one.\n\nWorktrees remove file collisions. They do not remove the review bottleneck: humans can only review so much, so parallelism is limited by review capacity, not by folders. They also share ports, databases and caches on the same machine. Derive per-task ports and paths from the task id so two instances cannot collide and no registry needs cleaning.\n\nPlan for cleanup: unused worktrees pile up and an open question in several sources is who prunes them. Worktrees fit about two to five concurrent agents on one machine; beyond that or with conflicting runtimes, move to containers or cloud sandboxes.",
+   "diagram": {
+    "title": "One worktree and branch per task",
+    "nodes": [
+     {
+      "id": "m",
+      "label": "Main checkout (read, merge)",
+      "kind": "store"
+     },
+     {
+      "id": "t",
+      "label": "Task starts",
+      "kind": "actor"
+     },
+     {
+      "id": "w",
+      "label": "Create worktree + branch",
+      "kind": "step"
+     },
+     {
+      "id": "a",
+      "label": "Agent works",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Checks and review pass?",
+      "kind": "gate"
+     },
+     {
+      "id": "p",
+      "label": "Prune worktree",
+      "kind": "step"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "w"
+     ],
+     [
+      "m",
+      "w",
+      "branch from"
+     ],
+     [
+      "w",
+      "a"
+     ],
+     [
+      "a",
+      "g"
+     ],
+     [
+      "g",
+      "m",
+      "merge"
+     ],
+     [
+      "g",
+      "p",
+      "done or abandoned"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Harness-native worktrees",
+     "what": "Use the agent tool's own enter and exit worktree commands, auto-cleaned per subagent.",
+     "pros": [
+      "Zero setup",
+      "Automatic for subagents"
+     ],
+     "cons": [
+      "Cleanup rules vary by tool"
+     ],
+     "fits_when": "Interactive sessions and short tasks.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: common workflows (parallel sessions with git worktrees)",
+       "url_or_ref": "https://code.claude.com/docs/en/common-workflows",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Script-created worktrees with a lock",
+     "what": "A wrapper creates the worktree, takes a lock so only one writer holds it, and a sweep prunes idle ones.",
+     "pros": [
+      "One writer enforced",
+      "Predictable paths and ports"
+     ],
+     "cons": [
+      "You maintain the wrapper"
+     ],
+     "fits_when": "Unattended runs and background sessions on one host.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Worktrees separate the code and nothing else: ports, database and migrations still collide.",
+       "source": "https://thesoftwarefactory.site/playbook/environment-per-agent/"
+      }
+     ]
+    },
+    {
+     "name": "Wave-scheduled fixed slots",
+     "what": "Pre-compute which tasks do not overlap and assign each a fixed slot.",
+     "pros": [
+      "No collisions by design"
+     ],
+     "cons": [
+      "Needs static analysis of the backlog"
+     ],
+     "fits_when": "A large backlog of independent tasks.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    },
+    {
+     "name": "Containers or cloud sandboxes",
+     "what": "Escalate from worktrees to a container or sandbox per task.",
+     "pros": [
+      "Own runtime and ports"
+     ],
+     "cons": [
+      "Heavier"
+     ],
+     "fits_when": "Conflicting package versions or many parallel jobs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: give every agent its own environment",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/environment-per-agent/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Make worktree-per-task the default, with a wrapper script that creates it, derive each task's ports from its id, block writes in a main checkout with a hook as the backstop, and run a cleanup sweep weekly on a scheduler. Read-only research tasks stay exempt. Reason: per-task worktrees are the pattern both OpenAI sources use, and a lock plus derived ports closes the gaps the playbook names.",
+   "example": "Two tasks start on the same web repo the same afternoon: a footer fix and a new page. Each lead creates `web-wt/footer` and `web-wt/new-page`, with dev-server ports 3101 and 3102 derived from the task ids. Both agents run tests without touching each other. The footer task merges first; the sweep later finds `footer` merged and idle for a week, and removes it only because every guard passes (clean, merged, no open lock). The new page's worktree stays because it still has an open branch.",
+   "pitfalls": [
+    "Main checkout used for writing 'just this once', then dirty when a second agent starts.",
+    "Hard-coded ports or a shared dev database that two worktrees fight over.",
+    "Worktrees never pruned, filling the disk and hiding stale branches.",
+    "Assuming more worktrees means more throughput when review is the limit.",
+    "Starting a worktree in the wrong repo path when several repos sit in one workspace."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "`git worktree add` by hand or an alias; prune monthly."
+    },
+    {
+     "scope": "small team",
+     "note": "Task-start script, write-guard hook, ports derived from the task id, weekly prune."
+    },
+    {
+     "scope": "org",
+     "note": "Worktrees inside per-task containers; cleanup tied to PR merge events; disk quotas per host."
+    }
+   ],
+   "current_state": "Run `git worktree list` in your main repos and count them. Check whether more than one agent or person has ever edited the same checkout at once, and whether anything stops writes to the main checkout. Write down how ports and databases are chosen for local runs.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Writes in main checkout",
+     "what_it_tells": "Whether isolation holds",
+     "how_measured": "Hook denials or commits authored directly on main by agents",
+     "baseline": "Unknown",
+     "target": "0"
+    },
+    {
+     "name": "Stale worktrees",
+     "what_it_tells": "Cleanup health",
+     "how_measured": "Worktrees with merged or idle branches",
+     "baseline": "Unknown",
+     "target": "Under 5"
+    },
+    {
+     "name": "Collision incidents",
+     "what_it_tells": "Parallel safety",
+     "how_measured": "Tasks that failed from shared files or ports",
+     "baseline": "Unknown",
+     "target": "0 per month"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Dynamic Workflows, worktree isolation and the review ceiling",
+     "ref": "Dynamic Workflows, p. 33"
+    },
+    {
+     "title": "git-worktree documentation",
+     "ref": "https://git-scm.com/docs/git-worktree"
+    },
+    {
+     "title": "OpenAI: Harness engineering (app bootable per worktree)",
+     "ref": "https://openai.com/index/harness-engineering/"
+    }
+   ],
+   "why": "OpenAI's harness boots a separate app instance per worktree and Symphony gives each task its own workspace, so per-task worktrees are the shared base. The playbook warns worktrees isolate code only, not ports or data, so a wrapper should derive ports from the task id and a hook should block main-checkout writes. Containers are better when many agents share one host.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Codex harness team",
+     "what": "App bootable per git worktree so each agent run has its own instance.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "OpenAI Symphony",
+     "what": "One agent and workspace per open issue.",
+     "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+    }
+   ],
+   "compares": [
+    "https://git-scm.com/docs/git-worktree"
+   ],
+   "combines": [
+    [
+     "Script-created worktrees with a lock",
+     "Containers or cloud sandboxes",
+     "Worktree for code, container for ports and data when work collides."
+    ]
+   ]
+  },
+  {
+   "id": "environment.bootable-preview-env",
+   "component": "environment",
+   "name": "Bootable preview environment",
+   "summary": "Every PR or worktree can boot its own running copy of the app.",
+   "prerequisites": [
+    "environment.worktree-per-task"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "A **bootable preview environment** is a running copy of the app that can be started for one pull request or one worktree. The principle is plain: an agent can only verify what it can build and run. If the only way to see the change is to merge it, then no automated QA can happen before merge.\n\nThere are four main styles. **Host-based**: worktrees plus local services or a worktree-scoped Docker Compose file on a build host. **Per-PR cloud preview**: a platform (for example Railway) boots the whole stack, database included, when a PR opens and returns a URL. **Snapshot sandboxes**: Ramp-style sandboxes restore a periodic snapshot of code and dependencies in seconds. **Mesh-routed previews** (Signadot, Uber Slate) run only the changed service and route test traffic to it by header. OpenAI's harness team boots the app per worktree with an ephemeral observability stack and a browser driver.\n\nThe concrete deliverable per app repo is small: a compose file or start script for a worktree, and a **seed-data script** with a test login and a way to create scenarios. Developer experience for agents matters as much as for humans. Where an app has no preview yet, mark it 'human verifies' in the class file and open a ticket; do not let missing E2E infrastructure block adoption of the rest of the factory.\n\nOne source holds that the PR should be opened at the end of implementation, specifically to trigger the preview. Sources disagree on whether E2E must pass before a PR is opened or after; pick one and write it down.",
+   "diagram": {
+    "title": "Preview as the target for agent QA",
+    "nodes": [
+     {
+      "id": "w",
+      "label": "Worktree or PR",
+      "kind": "artifact"
+     },
+     {
+      "id": "b",
+      "label": "Boot script + seed data",
+      "kind": "step"
+     },
+     {
+      "id": "e",
+      "label": "Running preview (URL)",
+      "kind": "store"
+     },
+     {
+      "id": "q",
+      "label": "Agent QA (browser, scenarios)",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Evidence ok?",
+      "kind": "gate"
+     },
+     {
+      "id": "h",
+      "label": "Human accepts or rejects",
+      "kind": "actor"
+     }
+    ],
+    "edges": [
+     [
+      "w",
+      "b"
+     ],
+     [
+      "b",
+      "e"
+     ],
+     [
+      "e",
+      "q"
+     ],
+     [
+      "q",
+      "g",
+      "screenshots, logs"
+     ],
+     [
+      "g",
+      "h",
+      "yes"
+     ],
+     [
+      "g",
+      "w",
+      "no, fix"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Worktree compose plus seed script",
+     "what": "A compose file and seed script per repo boot the app on the build host from any worktree.",
+     "pros": [
+      "Cheap",
+      "Under your control"
+     ],
+     "cons": [
+      "Shares the host and its ports"
+     ],
+     "fits_when": "Small team with one or two web apps.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "The Software Factory playbook: give every agent its own environment",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/environment-per-agent/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Hosted per-PR preview",
+     "what": "A platform spins the full stack for each PR and posts a URL.",
+     "pros": [
+      "Full isolation",
+      "Humans can click it"
+     ],
+     "cons": [
+      "Cost and setup",
+      "Billing or lock-in"
+     ],
+     "fits_when": "A repo with a database and a frontend worth testing end to end.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Vercel docs: environments and preview deployments",
+       "url_or_ref": "https://vercel.com/docs/deployments/environments",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Vercel docs: software factory (approval tied to the reviewed commit, preview deployments)",
+       "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Snapshot sandbox",
+     "what": "Warm snapshot of repo and dependencies restored per task.",
+     "pros": [
+      "Seconds to start"
+     ],
+     "cons": [
+      "Needs a sandbox vendor or your own tooling"
+     ],
+     "fits_when": "Large repos with slow installs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Pragmatic Engineer: why Ramp built Inspect",
+       "url_or_ref": "https://newsletter.pragmaticengineer.com/p/why-ramp-built-inspect",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "No preview, human verifies",
+     "what": "Mark the repo as human-verified and ticket the gap.",
+     "pros": [
+      "Honest",
+      "No wasted setup"
+     ],
+     "cons": [
+      "Human becomes the bottleneck"
+     ],
+     "fits_when": "CLI tools, scripts and content repos where a run is the test.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spotify background coding agent, part 3: feedback loops, judge and verifiers",
+       "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Sandro Buetler: the review bottleneck, writing code got cheap, trusting it got expensive",
+       "url_or_ref": "https://blog.sandrobuetler.com/blog/the-review-bottleneck-ai-made-writing-code-cheap-it-made-trusting-code-expensive/",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Start with the web repos and add a worktree compose file plus a seed script to each. Put a preview-URL step into the verify stage for web repos. Repos with no UI (skills, scripts, CLIs) are marked 'run is the test'. Consider hosted previews only once one app has a database worth isolating. Reason: the agent can only prove its work against a running copy, and a compose file is the lowest-cost way to get one.",
+   "example": "A change to a site's hero section finishes in a worktree. The verify step runs `preview-up`, which starts the site on a port derived from the task id with seed content and a test login. A browser agent opens the page at phone and desktop width, saves two screenshots to the run record and checks the console for errors. Then the reviewer receives one link and the two screenshots instead of reading the diff. If the screenshot check fails, the loop returns to the builder with the failing screenshot attached, and `preview-down` frees the port at the end.",
+   "pitfalls": [
+    "Seed data and test logins left out, so the agent cannot reach interesting states.",
+    "Previews that share one database and corrupt each other.",
+    "Treating a green build as proof the preview works.",
+    "Previews never torn down, filling memory on a 14 GB server.",
+    "Waiting for perfect E2E everywhere before using the factory at all."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "A compose file and a seed script; run it in your worktree."
+    },
+    {
+     "scope": "small team",
+     "note": "Compose file per repo, a seeded test user, preview command in the agent start script; hosted PR previews for the web app."
+    },
+    {
+     "scope": "org",
+     "note": "Warm-snapshot environments, ephemeral observability stack per preview, a platform team that owns boot time."
+    }
+   ],
+   "current_state": "For each repo, time how long a new person (or agent) takes to get the app running with data and a login, starting from a clean checkout. Record the steps, which of them are manual, and whether two copies can run at once. Mark each repo preview-ready, partial or none.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Time to running app",
+     "what_it_tells": "Preview friction",
+     "how_measured": "Minutes from clean checkout to logged-in page",
+     "baseline": "Often 30 minutes or unknown",
+     "target": "Under 5 minutes"
+    },
+    {
+     "name": "Repos with a one-command preview",
+     "what_it_tells": "Coverage",
+     "how_measured": "Repos with working command divided by active repos",
+     "baseline": "Unknown",
+     "target": "80 percent of active repos"
+    },
+    {
+     "name": "Agent runs with visual evidence",
+     "what_it_tells": "Self-verification",
+     "how_measured": "PRs with screenshots or logs attached",
+     "baseline": "Near 0",
+     "target": "Above 70 percent of UI changes"
+    }
+   ],
+   "sources": [
+    {
+     "title": "OpenAI: Harness engineering",
+     "ref": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "title": "Ramp: Why we built our background agent",
+     "ref": "https://engineering.ramp.com/post/why-we-built-our-background-agent"
+    },
+    {
+     "title": "Modal: How Ramp built a full-context background coding agent",
+     "ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+    }
+   ],
+   "why": "OpenAI made the app bootable per worktree so the agent drives and checks it, and the playbook says verification before merge needs an environment of its own. A compose file plus seed script gives that on the build host for web repos at no hosting cost; hosted previews fit when many PRs need sharable links. Skipping a preview leaves human review as the bottleneck.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Codex harness team",
+     "what": "Per-worktree bootable app with its own observability so the agent can reproduce bugs.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Vercel",
+     "what": "Preview deployments for factory-produced changes with a person present.",
+     "url": "https://vercel.com/docs/agent-resources/software-factory"
+    }
+   ],
+   "combines": [
+    [
+     "Worktree compose plus seed script",
+     "Hosted per-PR preview",
+     "Local compose for the agent; hosted link for human review."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Worktree compose plus seed script",
+     "No preview, human verifies",
+     "Choice per repo type."
+    ]
+   ]
+  },
+  {
+   "id": "environment.always-on-server",
+   "component": "environment",
+   "name": "Always-on server",
+   "summary": "Long runs execute on an always-on machine instead of a laptop.",
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "An **always-on server** is a machine that stays powered and reachable, so long agent runs keep going while you are in a meeting, asleep or travelling. A laptop sleeps, moves between networks and runs out of memory. Agent work is slow and patient, so it fits a machine that does not.\n\nThe goal is **throughput, not latency**. A task may take longer on a server than on the laptop in front of you, but you are not watching it, and you can start several. You reach the server from any device through a terminal multiplexer or a remote-control session, and get a chat ping when a run needs you.\n\nSeveral practices make a server dependable. Put the clock outside the model: cron, a queue or a webhook wakes a short, idempotent run; never ask a model to 'check every five minutes'. Keep session state in a real store, not in one process's memory, so a restart resumes instead of restarting. Detach long jobs and checkpoint per slice, because long jobs die with the session. Keep production secrets off it, or use a self-hosted runner for repos that need them.\n\nThe sources' advice is to build on your own machines first, move to a cloud instance when you outgrow it, and not to build agent infrastructure that vendors already sell. The cost of a server is operations: power, boot reliability, disk, updates and a health check that tells you it died.",
+   "diagram": {
+    "title": "Laptop plans, server runs",
+    "nodes": [
+     {
+      "id": "y",
+      "label": "You (laptop or phone)",
+      "kind": "actor"
+     },
+     {
+      "id": "t",
+      "label": "Trigger (cron, queue, hand-off)",
+      "kind": "step"
+     },
+     {
+      "id": "s",
+      "label": "Always-on server",
+      "kind": "step"
+     },
+     {
+      "id": "d",
+      "label": "Session state and run records",
+      "kind": "store"
+     },
+     {
+      "id": "h",
+      "label": "Health probe",
+      "kind": "gate"
+     },
+     {
+      "id": "n",
+      "label": "Chat notification",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "y",
+      "t",
+      "start"
+     ],
+     [
+      "t",
+      "s"
+     ],
+     [
+      "s",
+      "d",
+      "checkpoint"
+     ],
+     [
+      "h",
+      "s",
+      "probe"
+     ],
+     [
+      "s",
+      "n",
+      "needs you or done"
+     ],
+     [
+      "n",
+      "y"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Laptop only",
+     "what": "Agents run on the machine you work on.",
+     "pros": [
+      "Simplest",
+      "No setup"
+     ],
+     "cons": [
+      "Stops on sleep",
+      "Competes with your work"
+     ],
+     "fits_when": "Short interactive tasks.",
+     "recommended": false,
+     "sources": [],
+     "against": [
+      {
+       "claim": "Eight tabs on a laptop cap throughput at what one engineer can watch.",
+       "source": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Team always-on server + multiplexer",
+     "what": "A shared or rented box runs sessions under a service manager, reachable by SSH or remote control.",
+     "pros": [
+      "Cheap",
+      "Runs while you are away",
+      "You control secrets"
+     ],
+     "cons": [
+      "You operate it",
+      "Single machine limits parallelism"
+     ],
+     "fits_when": "A small team, up to about three or four concurrent runs.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: take people out of the synchronous loop",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Stripe moved from long-lived to disposable pooled devboxes: pets drift; cattle do not.",
+       "source": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      }
+     ]
+    },
+    {
+     "name": "Disposable cloud sandboxes with warm snapshots",
+     "what": "Spin an isolated box per task from a snapshot.",
+     "pros": [
+      "Elastic",
+      "Isolated"
+     ],
+     "cons": [
+      "Cost",
+      "Setup"
+     ],
+     "fits_when": "Beyond roughly three or four concurrent runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Vendor background agents",
+     "what": "Hosted agent runtimes run the task.",
+     "pros": [
+      "No ops"
+     ],
+     "cons": [
+      "Credentials and repo access leave your machines"
+     ],
+     "fits_when": "Repos without production secrets.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Jules documentation (hosted background coding agent)",
+       "url_or_ref": "https://jules.google/docs/llms-full.txt",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code docs: Claude Code on the web (hosted sessions)",
+       "url_or_ref": "https://code.claude.com/docs/en/claude-code-on-the-web",
+       "type": "vendor-docs"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Keep one always-on host: laptops collect notes and plan; the host builds, tests, merges and publishes. Run a health check from a daily scheduled job and escalate any alert that repeats three days in a row. Record why the host went down each time, since boot reliability is the usual weakness. Reason: only an always-on host removes the human from the synchronous loop.",
+   "example": "On Friday evening a developer hands a research-and-build task to a session on the build host, then closes the laptop. The session runs for three hours under a systemd user unit with linger, so it survives logout. A health probe every 15 minutes confirms the box is up; a heartbeat from the laptop checks every 10 minutes. At 22:10 the session finishes and sends one chat message with the link to the run record. On Saturday morning the developer reads the evidence, not the transcript. Had the host rebooted at 21:00, the run would resume from its last checkpoint, and an alert would have shown the reboot.",
+   "pitfalls": [
+    "Treating the server as a pet: state only in one process and one disk.",
+    "Prose rule 'builds run on the server' with routing that sends them to a laptop anyway.",
+    "No alert when a scheduled job fails repeatedly, so a job can fail for days with no escalation.",
+    "Production secrets stored on the server.",
+    "Hardware numbers quoted from an old page; re-measure RAM and disk first."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "One small VM or spare machine, SSH, a multiplexer, cron, a phone notification."
+    },
+    {
+     "scope": "small team",
+     "note": "One shared server per team or one per person; service manager; shared notify channel; weekly updates."
+    },
+    {
+     "scope": "org",
+     "note": "Treat servers as fleet members with provisioning scripts; move bulk and unattended work to cloud runners."
+    }
+   ],
+   "current_state": "List which agent runs last longer than ten minutes today and where they run. Note how often a run was lost to sleep, disconnect or reboot, and whether you ever needed to check progress from another device. Record the specs of any spare machine or server you already pay for.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Runs lost to machine state",
+     "what_it_tells": "Reliability of long runs",
+     "how_measured": "Runs killed by sleep, disconnect or reboot per month",
+     "baseline": "Unknown",
+     "target": "0"
+    },
+    {
+     "name": "Share of long runs on the server",
+     "what_it_tells": "Adoption",
+     "how_measured": "Runs over 10 minutes on the server divided by all",
+     "baseline": "Near 0",
+     "target": "Above 80 percent"
+    },
+    {
+     "name": "Time from finish to human aware",
+     "what_it_tells": "Notification quality",
+     "how_measured": "Minutes between run end and notification read",
+     "baseline": "Unknown",
+     "target": "Under 10 minutes"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Dynamic Workflows, long jobs die with the session",
+     "ref": "Dynamic Workflows, p. 30"
+    },
+    {
+     "title": "OpenAI: Harness engineering",
+     "ref": "https://openai.com/index/harness-engineering/"
+    }
+   ],
+   "why": "The playbook says agents that only work while you do make a faster keyboard, and Symphony shows people manage only three to five interactive sessions. An always-on team server with a multiplexer lets unattended work run overnight. Stripe's disposable devboxes are better at company scale, where hosts must not drift.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Symphony",
+     "what": "Always-on orchestrator running one agent per open task.",
+     "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+    },
+    {
+     "who": "Stripe",
+     "what": "Warm pool of disposable devboxes for unattended minions.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    }
+   ],
+   "combines": [
+    [
+     "Team always-on server + multiplexer",
+     "Disposable cloud sandboxes with warm snapshots",
+     "Server as home base; disposable sandboxes for one-off risky runs."
+    ]
+   ]
+  },
+  {
+   "id": "environment.agent-hosts",
+   "component": "environment",
+   "name": "Agent hosts",
+   "summary": "Which machines run agents (laptop, always-on server, cloud) and how work is routed to each.",
+   "prerequisites": [
+    "environment.always-on-server"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "An **agent host** is a machine that runs agents. Most setups have more than one: the laptop where you work, an always-on server, maybe a cloud runner. The question is which task runs where, and who decides.\n\nA good routing rule is short and written as code, not only as prose. A common one: the laptop collects notes and plans; the server builds, tests, merges and publishes. A laptop session that makes files for a server build copies them over and commits nothing, because the server session owns the repo. Route by **judgment, not compute**: fan out only work that decomposes cleanly, and cap the tasks that need your attention at about two or three at once.\n\nHosts differ in more than power. Some engines or tools may exist on one host only; then default routing can contradict the rule. A host registry (names, ssh targets, repo roots, which engines each host may run) lets a picker choose engine, model and effort and record the host it chose. Check health: every host needs a probe, and numbers about RAM, GPU and disk go stale, so re-measure before relying on them.\n\nWhere credentials matter, prefer your own server or a self-hosted runner over vendor cloud. Consider cloud or vendor agents beyond about three or four concurrent runs.",
+   "diagram": {
+    "title": "Routing a task to a host",
+    "nodes": [
+     {
+      "id": "t",
+      "label": "Task",
+      "kind": "artifact"
+     },
+     {
+      "id": "p",
+      "label": "executor picker (engine, model, host)",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "Host registry",
+      "kind": "store"
+     },
+     {
+      "id": "m",
+      "label": "Laptop (interactive, laptop-only engines)",
+      "kind": "step"
+     },
+     {
+      "id": "s",
+      "label": "Build host (builds, unattended)",
+      "kind": "step"
+     },
+     {
+      "id": "l",
+      "label": "Ledger row with host",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "t",
+      "p"
+     ],
+     [
+      "r",
+      "p",
+      "hosts and engines"
+     ],
+     [
+      "p",
+      "m",
+      "needs laptop"
+     ],
+     [
+      "p",
+      "s",
+      "default"
+     ],
+     [
+      "m",
+      "l"
+     ],
+     [
+      "s",
+      "l"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Two hosts with a written routing rule",
+     "what": "Laptops for planning, a build host for builds; a registry lists which engines run where.",
+     "pros": [
+      "Simple",
+      "Already in place"
+     ],
+     "cons": [
+      "Rule can drift from routing defaults"
+     ],
+     "fits_when": "A small team with laptops and one shared server.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "The Software Factory playbook: take people out of the synchronous loop",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Laptop only",
+     "what": "Everything runs locally.",
+     "pros": [
+      "No ops"
+     ],
+     "cons": [
+      "Sleep, memory, parallelism limits"
+     ],
+     "fits_when": "Tiny workloads.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Add disposable cloud sandboxes",
+     "what": "A third host class for bursts, from warm snapshots.",
+     "pros": [
+      "Elastic"
+     ],
+     "cons": [
+      "Cost, setup, secrets story"
+     ],
+     "fits_when": "More than three or four concurrent runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Modal: How Ramp built a full-context background coding agent (vendor customer story)",
+       "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Qovery: secure isolation platforms for AI agent workloads compared",
+       "url_or_ref": "https://www.qovery.com/blog/secure-isolation-ai-agent-workloads-platforms-compared",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Vendor background agents",
+     "what": "Hosted agents on repos you choose.",
+     "pros": [
+      "No hosting"
+     ],
+     "cons": [
+      "Credentials leave your machines"
+     ],
+     "fits_when": "Low-risk repos.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Jules documentation (hosted background coding agent)",
+       "url_or_ref": "https://jules.google/docs/llms-full.txt",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code docs: Claude Code on the web (hosted sessions)",
+       "url_or_ref": "https://code.claude.com/docs/en/claude-code-on-the-web",
+       "type": "vendor-docs"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Keep two kinds of host: laptops for planning and interactive work, a build host for unattended and long runs. Make the rule code: the executor picker writes the chosen host into its ledger, and a start that breaks the rule (unattended or over ten minutes on a laptop without a reason) is refused or flagged. Either install every executor engine on the build host or record why some are laptop-only, so default routing stops contradicting the rule. Re-measure host RAM, GPU and disk before routing heavy work. Reason: splitting by attended versus unattended is how Stripe routes work, and a rule enforced in code is cheap to keep.",
+   "example": "A team asks for a refactor of one repo plus a research sweep. The picker sees two independent batches. The refactor needs a Claude or Codex executor, so it goes to the build host in a worktree. The sweep goes to the same host with a lower priority. A third request wants an engine that only exists on laptops, so the picker marks that task `host: laptop` and the ledger records the reason. At the weekly review, the count of unattended laptop runs shows whether the rule holds.",
+   "pitfalls": [
+    "A rule that says 'server' while the best engine lists only laptops.",
+    "No record of which host ran what, so the rule cannot be audited.",
+    "Routing by compute when the real limit is your attention.",
+    "Hardware figures from an old page used for capacity planning.",
+    "Starting a lead in plain tmux, so the fleet cannot see or track it."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Laptop plus one VM; the routing rule is a sentence in your notes."
+    },
+    {
+     "scope": "small team",
+     "note": "Shared server, a class label per ticket, written routing rule, one vendor runner for no-secret repos."
+    },
+    {
+     "scope": "org",
+     "note": "Host pools per class (sandbox fleet, self-hosted runners, vendor) with a scheduler and quotas."
+    }
+   ],
+   "current_state": "Inventory every machine and service where an agent has run in the last month: laptops, servers, CI runners, vendor clouds. For each record specs, who has access, what secrets are present and what ran there. Then write down the routing you actually follow, even if it is accidental.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Runs per host",
+     "what_it_tells": "Load balance and where work really lands",
+     "how_measured": "Run records grouped by host",
+     "baseline": "Unknown",
+     "target": "No host over 80 percent busy hours"
+    },
+    {
+     "name": "Misrouted runs",
+     "what_it_tells": "Routing rule health",
+     "how_measured": "Runs that had to be restarted on a different host",
+     "baseline": "Unknown",
+     "target": "Under 5 percent"
+    },
+    {
+     "name": "Queue wait on the server",
+     "what_it_tells": "Whether to add hosts",
+     "how_measured": "Minutes between request and start",
+     "baseline": "Unknown",
+     "target": "Under 5 minutes"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "title": "The Software Factory playbook: take people out of the synchronous loop",
+     "ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/"
+    },
+    {
+     "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+     "ref": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+    }
+   ],
+   "why": "Stripe's unattended minions run on devboxes while humans work locally, which is the routing rule worth writing down: laptop for planning and interactive work, server for unattended and long runs. Symphony shows the ceiling of interactive sessions. Cloud sandboxes or vendor agents add cost and secrets exposure that two kinds of host avoid at small scale.",
+   "who_does_it": [
+    {
+     "who": "Stripe",
+     "what": "Human sessions local; fully unattended minions on devboxes.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Ramp",
+     "what": "Background agent in cloud sandboxes for everyone, local agents for interactive work.",
+     "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+    }
+   ],
+   "combines": [
+    [
+     "Two hosts with a written routing rule",
+     "Add disposable cloud sandboxes",
+     "Cloud sandboxes later for bursts."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Two hosts with a written routing rule",
+     "Laptop only",
+     "Mutually exclusive."
+    ]
+   ]
+  },
+  {
+   "id": "environment.agent-runtime-panes",
+   "component": "environment",
+   "name": "Agent runtime and panes",
+   "summary": "A session or pane manager that starts, watches and closes executor agents, interactive or headless.",
+   "prerequisites": [
+    "environment.agent-hosts"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "A **pane** is a terminal window that holds one running agent. A **pane manager** (an agent-aware terminal multiplexer, or tmux with extras) starts agents, shows their state, keeps them alive when you close the lid and lets you attach from another device. The important difference from plain tmux is that the manager *knows* the pane contains an agent: its session id, transcript and lifecycle state. A lead started in plain tmux does not appear in the sidebar, cannot be tracked and cannot have its model switched from outside.\n\nRun the manager as a service so it survives logout. Use one workstream per tab. Start every session through the same entry point so that model, profile and remote control are consistent. Interactive and headless executors both fit: a headless run is a pane too, so it can be watched and closed.\n\nA settled pane is **not proof of completion**: an agent waiting at an unrecognised prompt looks idle. Judge against acceptance criteria: output, diff, tests. Notify on completion rather than babysitting, and route 'needs you' events to a chat channel with a link to the pane.\n\nKeep the split Anthropic describes: the pane can die, the record must not. Capture output into a durable per-run record, release the worktree lock on exit and clean up panes on termination signals.",
+   "diagram": {
+    "title": "Pane lifecycle",
+    "nodes": [
+     {
+      "id": "h",
+      "label": "Handoff (spec path + checks)",
+      "kind": "artifact"
+     },
+     {
+      "id": "x",
+      "label": "wrapper start",
+      "kind": "step"
+     },
+     {
+      "id": "p",
+      "label": "Pane with agent",
+      "kind": "step"
+     },
+     {
+      "id": "a",
+      "label": "Fleet audit and sidebar",
+      "kind": "gate"
+     },
+     {
+      "id": "d",
+      "label": "Accepted against criteria?",
+      "kind": "gate"
+     },
+     {
+      "id": "c",
+      "label": "Close pane, ledger row",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "h",
+      "x"
+     ],
+     [
+      "x",
+      "p"
+     ],
+     [
+      "p",
+      "a",
+      "state, tokens"
+     ],
+     [
+      "a",
+      "p",
+      "stuck: nudge"
+     ],
+     [
+      "p",
+      "d",
+      "settled"
+     ],
+     [
+      "d",
+      "c",
+      "yes"
+     ],
+     [
+      "d",
+      "p",
+      "no, send fix"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Agent-aware pane manager",
+     "what": "A multiplexer that tracks agent sessions, with a wrapper for start, send, check, ledger and close.",
+     "pros": [
+      "Tracked and resumable",
+      "Remote follow"
+     ],
+     "cons": [
+      "Another tool to run"
+     ],
+     "fits_when": "Several concurrent agents; small team.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "OpenHands: open-source control surface for coding agents",
+       "url_or_ref": "https://github.com/openhands/openhands",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "The Software Factory playbook: take people out of the synchronous loop",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+       "type": "personal-blog"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Plain tmux or screen",
+     "what": "Sessions you start by hand.",
+     "pros": [
+      "Ubiquitous"
+     ],
+     "cons": [
+      "Agents invisible to fleet tools",
+      "Easy to start wrong"
+     ],
+     "fits_when": "One or two sessions.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    },
+    {
+     "name": "Headless runs with log files",
+     "what": "Scripts call the CLI and write logs.",
+     "pros": [
+      "Scriptable"
+     ],
+     "cons": [
+      "No live view"
+     ],
+     "fits_when": "Batch and cron work.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: run Claude Code programmatically (headless)",
+       "url_or_ref": "https://code.claude.com/docs/en/headless",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Geoffrey Huntley: Ralph Wiggum as a software engineer",
+       "url_or_ref": "https://ghuntley.com/ralph/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "IDE-integrated agents",
+     "what": "Agents inside an editor.",
+     "pros": [
+      "Familiar"
+     ],
+     "cons": [
+      "Tied to a desktop session"
+     ],
+     "fits_when": "Interactive pairing.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Interactive agents cap at three to five sessions per person.",
+       "source": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**Proposal.** Keep one wrapper script as the only way to start an executor. Run a fleet audit on a scheduler, and write exit 1 or 2 findings to the alerts log. Capture pane output into the run record so it outlives the pane. Add a guard against starting a lead outside the manager. Reason: an agent-aware manager shows state across many runs, which tmux and tabs cannot; headless remains right for scheduled work.",
+   "example": "The lead writes a spec file and three acceptance checks, then runs the start wrapper. The wrapper takes the worktree lock, starts a pane and writes the pick to the ledger. Twenty minutes later the sidebar shows the pane settled. The lead does not trust that: it runs the three checks against the diff, finds one failing, sends a one-line fix prompt and checks again. All pass, so it closes the pane with the accepted flag, the lock releases, and the ledger row records duration and outcome.",
+   "pitfalls": [
+    "Plain tmux start: the fleet cannot see the agent.",
+    "Calling an idle pane done.",
+    "Output only in scrollback, lost when the pane closes.",
+    "Stale handoffs that copy an old mistake into a new session.",
+    "Zombie panes left holding a worktree lock."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "tmux or a pane manager, a start script, notifications to your phone."
+    },
+    {
+     "scope": "small team",
+     "note": "Shared start recipe, naming convention by ticket, fleet list visible to the team."
+    },
+    {
+     "scope": "org",
+     "note": "Control plane that starts agents on any host, stores logs centrally and exposes an API."
+    }
+   ],
+   "current_state": "Count how many agent sessions you have open now and how many you can name the task for. Check whether you can list them, see which are waiting for input and recover one after a disconnect. Note how agents get started (typed by hand, recipe, script).",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Untracked agents",
+     "what_it_tells": "Visibility gap",
+     "how_measured": "Agent processes not in the manager's list",
+     "baseline": "Unknown",
+     "target": "0"
+    },
+    {
+     "name": "Idle-waiting time",
+     "what_it_tells": "How long agents wait on a human",
+     "how_measured": "Minutes in waiting state per run",
+     "baseline": "Unknown",
+     "target": "Median under 5 minutes"
+    },
+    {
+     "name": "Panes closed without acceptance",
+     "what_it_tells": "Discipline of completion",
+     "how_measured": "Closed panes with no passing check",
+     "baseline": "Unknown",
+     "target": "0"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Playbook, session, harness and sandbox decoupled",
+     "ref": "Anthropic Playbook, p. 2"
+    },
+    {
+     "title": "Dynamic Workflows, detach long jobs and checkpoint",
+     "ref": "Dynamic Workflows, p. 30"
+    }
+   ],
+   "why": "Eight sessions in eight tabs is the case the playbook calls a faster keyboard, and OpenHands is an open-source control surface for several agents, so an agent-aware pane manager answers a real need. Headless log-file runs are better for scheduled jobs. Evidence for any one pane manager specifically is thin.",
+   "who_does_it": [
+    {
+     "who": "OpenHands",
+     "what": "Open-source control surface for running and watching several coding agents (94k stars).",
+     "url": "https://github.com/openhands/openhands"
+    },
+    {
+     "who": "Geoffrey Huntley",
+     "what": "Ralph loop runs headless in a bash loop with logs.",
+     "url": "https://ghuntley.com/ralph/"
+    }
+   ],
+   "combines": [
+    [
+     "Agent-aware pane manager",
+     "Headless runs with log files",
+     "Panes for interactive runs, headless for scheduled ones."
+    ]
+   ]
+  },
+  {
+   "id": "environment.cloud-agent-runners",
+   "component": "environment",
+   "name": "Cloud agent runners",
+   "summary": "Hosted agents, CI-triggered agents and scheduled routines that run without the developer's machine.",
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "A **cloud agent runner** runs an agent without your machine: a vendor's hosted background agent, an agent started by CI on a pull request, or a scheduled routine that fires on a clock. It matters because laptops sleep and a single server is a single point of failure.\n\nThree shapes exist. **Hosted background agents** (Codex cloud, Claude Code in the cloud, Cursor background agents, Copilot coding agent) take a task and return a branch or PR. **CI-triggered agents** run in GitHub Actions or similar on events such as a labelled issue. **Scheduled routines** run a prompt on a cron schedule. A reference issue-to-PR service shows the safe shape: each run in its own sandbox, keys held by a proxy outside it, deny-all network with an allowlist, a durable webhook queue, signed webhooks that fail closed, and a push only after lint and tests.\n\nThe podcast advice is not to build this infrastructure; vendors are. Where credentials matter, use a self-hosted runner. Cloud sessions carry one trap: **settings registered at user level do not travel**. Deny rules and gate hooks must be committed in the repo, or the cloud agent runs without them. Scheduled agents need declared caps first, and every wake should be a short idempotent run with state in a real store.",
+   "diagram": {
+    "title": "A guarded cloud run",
+    "nodes": [
+     {
+      "id": "e",
+      "label": "Event or schedule",
+      "kind": "actor"
+     },
+     {
+      "id": "q",
+      "label": "Durable queue",
+      "kind": "store"
+     },
+     {
+      "id": "l",
+      "label": "In loop-caps file, under caps?",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "Runner (sandbox, no real keys)",
+      "kind": "step"
+     },
+     {
+      "id": "c",
+      "label": "Repo-committed deny rules + gate",
+      "kind": "gate"
+     },
+     {
+      "id": "pr",
+      "label": "Branch or PR",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "e",
+      "q"
+     ],
+     [
+      "q",
+      "l"
+     ],
+     [
+      "l",
+      "r",
+      "yes"
+     ],
+     [
+      "r",
+      "c"
+     ],
+     [
+      "c",
+      "pr",
+      "lint and tests pass"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Do not use cloud yet",
+     "what": "Stay on your own build host until a trigger fires.",
+     "pros": [
+      "No new attack surface",
+      "No billing"
+     ],
+     "cons": [
+      "Depends on one server and an awake laptop for schedules"
+     ],
+     "fits_when": "Fewer than three or four concurrent runs.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: guardrails before autonomy",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/guardrails-before-autonomy/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "OWASP GenAI: LLM06 Excessive Agency",
+       "url_or_ref": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Vendor hosted background agent",
+     "what": "Hand a task to the vendor's cloud.",
+     "pros": [
+      "No hosting",
+      "Elastic"
+     ],
+     "cons": [
+      "Repo access and secrets leave your hosts"
+     ],
+     "fits_when": "Low-risk repos.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Jules documentation (hosted background coding agent)",
+       "url_or_ref": "https://jules.google/docs/llms-full.txt",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code docs: Claude Code on the web (hosted sessions)",
+       "url_or_ref": "https://code.claude.com/docs/en/claude-code-on-the-web",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "CI-triggered agent",
+     "what": "A workflow runs the agent on an event.",
+     "pros": [
+      "Fits PR flow",
+      "Auditable"
+     ],
+     "cons": [
+      "Needs CI access and minutes"
+     ],
+     "fits_when": "Review or fix agents on PRs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: GitHub Actions",
+       "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "GitHub docs: security hardening for GitHub Actions",
+       "url_or_ref": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Scheduled cloud routine",
+     "what": "Prompt on a cron, run by the vendor.",
+     "pros": [
+      "Independent of your machines"
+     ],
+     "cons": [
+      "Needs caps and committed gates"
+     ],
+     "fits_when": "Propose-only daily jobs such as triage.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: routines (scheduled cloud runs)",
+       "url_or_ref": "https://code.claude.com/docs/en/routines",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+       "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Stay on your own build host for now. Plan the trial first: commit deny rules and a gate hook to the repo so they travel with it. When your trial trigger fires, or earlier as a low-risk step, run one propose-only routine (for example a daily triage proposal) in the cloud, with its entry in the loop-caps file and a credit-limited key. Reason: guardrails must exist before autonomy moves to a host with other secrets, so the trial waits for deny rules and starts propose-only.",
+   "example": "A daily triage proposal is a scheduled job on a developer laptop, so it does not run if the laptop is asleep. As a trial, the same prompt becomes a scheduled cloud routine at 07:00. It reads the tracker export, writes a proposal file to a branch and opens no PR. Its entry in the loop-caps file gives it three iterations, two dollars and twenty minutes. The repo carries deny rules that block writes outside the proposals folder. If the routine misses a day, a staleness alert fires instead of nothing.",
+   "pitfalls": [
+    "Assuming user-level gates apply to a cloud session.",
+    "A scheduled agent with no cap, running while nobody watches.",
+    "Giving a cloud agent the owner's real keys instead of a credit-limited one.",
+    "Building your own runner platform for a small team.",
+    "Vendor figures taken as fact; they are marketing numbers."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "One CI workflow for review or issue-to-PR; one scheduled routine."
+    },
+    {
+     "scope": "small team",
+     "note": "Self-hosted or CI runners, labels as triggers, caps in the file, notify channel."
+    },
+    {
+     "scope": "org",
+     "note": "Central runner platform, queue with idempotency keys, per-team budgets, allow-listed egress."
+    }
+   ],
+   "current_state": "List every place an agent already runs without your machine: CI jobs, vendor agents, schedules. For each: what triggers it, which secrets it has, how it is capped and who sees its output. Note which of your settings (gates, deny rules, hooks) live only on your own machine.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Cloud runs with declared caps",
+     "what_it_tells": "Governance of unattended work",
+     "how_measured": "Cloud runs whose loop is in the approved file",
+     "baseline": "Unknown",
+     "target": "100 percent"
+    },
+    {
+     "name": "Cost per cloud run",
+     "what_it_tells": "Economics versus local",
+     "how_measured": "Token plus compute cost per completed task",
+     "baseline": "Unknown",
+     "target": "Within budget class"
+    },
+    {
+     "name": "Duplicate actions",
+     "what_it_tells": "Idempotency",
+     "how_measured": "Runs that did the same side effect twice",
+     "baseline": "Unknown",
+     "target": "0"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Playbook, stateless harness, crash must not lose the session",
+     "ref": "Anthropic Playbook, p. 2"
+    },
+    {
+     "title": "Claude Code on GitHub Actions",
+     "ref": "https://code.claude.com/docs/en/github-actions"
+    }
+   ],
+   "why": "The playbook says guardrails come before autonomy, and OWASP names excessive permissions and autonomy as the root of agent harm. Teams without committed deny rules for cloud runs are safer staying on their own host. A propose-only routine is the low-risk first step; Uber's cloud agents show the later payoff.",
+   "who_does_it": [
+    {
+     "who": "Uber",
+     "what": "Managed agents for review, CI self-heal and on-call triage with human review.",
+     "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    },
+    {
+     "who": "Ramp",
+     "what": "Cloud background agent writes over half of merged PRs.",
+     "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+    }
+   ],
+   "combines": [
+    [
+     "Do not use cloud yet",
+     "Scheduled cloud routine",
+     "Propose-only routines as the first step."
+    ]
+   ]
+  },
+  {
+   "id": "environment.concurrency-and-queues",
+   "component": "environment",
+   "name": "Concurrency and queues",
+   "summary": "A task queue with lanes, concurrency caps and back-pressure so parallel agents never overload hosts or quotas.",
+   "prerequisites": [
+    "environment.agent-runtime-panes"
+   ],
+   "depends_on": [
+    "orchestration_model.caps"
+   ],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "When several agents run at once, something has to decide how many, in what order and what happens when a host or a provider is busy. That something is a **queue with lanes**: work waits in a line, each lane has a **concurrency cap** (for example at most two panes per host, or one per engine), and **back-pressure** means a full lane says 'not now' instead of starting more.\n\nThere are two limits to respect. The **machine** limit is memory, CPU and disk; a 14 GB server can hold only so many panes. The **attention** limit is you: evidence says about two concurrent agents per engineer before you become the bottleneck, and judgment-needing work should stay at two or three. Vendor and preprint numbers on error amplification (centralised control around 4x versus about 17x for independent agents) are directional. Cap judgment-concurrency, not compute.\n\nRetries need rules too, or a queue amplifies outages. Reliability books give a compact set: at most three attempts per request; exponential backoff with jitter; retry at exactly one layer; a retry budget around 10 percent of requests; an explicit 'overloaded, do not retry' answer; a timeout on every outbound call; circuit breakers; and an idempotency key for each side-effecting action, saved before the call, so a resumed run does not act twice.\n\nBackstops belong in config and hooks, independent of prompt wording: max concurrent subagents, max spawn depth, and a required fan-out cap in every workflow script.",
+   "diagram": {
+    "title": "Lanes with caps and back-pressure",
+    "nodes": [
+     {
+      "id": "w",
+      "label": "Work items",
+      "kind": "artifact"
+     },
+     {
+      "id": "q",
+      "label": "Queue (priority)",
+      "kind": "store"
+     },
+     {
+      "id": "g",
+      "label": "Lane has room?",
+      "kind": "gate"
+     },
+     {
+      "id": "x",
+      "label": "Start pane",
+      "kind": "step"
+     },
+     {
+      "id": "b",
+      "label": "Wait or reject (exit code)",
+      "kind": "step"
+     },
+     {
+      "id": "lg",
+      "label": "Ledger and alerts",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "w",
+      "q"
+     ],
+     [
+      "q",
+      "g"
+     ],
+     [
+      "g",
+      "x",
+      "yes"
+     ],
+     [
+      "g",
+      "b",
+      "no"
+     ],
+     [
+      "b",
+      "q",
+      "retry later"
+     ],
+     [
+      "x",
+      "lg"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Lane caps in executor config",
+     "what": "A lanes section sets max panes per host and per engine; the start wrapper refuses above it with a clear exit code.",
+     "pros": [
+      "Tiny",
+      "Enforced in code"
+     ],
+     "cons": [
+      "No queue, only refusal"
+     ],
+     "fits_when": "Small team, hand-launched work.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Google SRE book: handling overload",
+       "url_or_ref": "https://sre.google/sre-book/handling-overload/",
+       "type": "book"
+      },
+      {
+       "title": "J McCarthy: hidden costs of longer agent tasks",
+       "url_or_ref": "https://blog.jmccarthy.au/post/time-horizon-scaling",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Real task queue",
+     "what": "A durable queue with priorities and workers.",
+     "pros": [
+      "Back-pressure and retries built in",
+      "Survives restarts"
+     ],
+     "cons": [
+      "More moving parts"
+     ],
+     "fits_when": "Unattended fan-out and scheduled work at scale.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OpenAI: Symphony, open-source spec for Codex orchestration (issue tracker as control plane)",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Temporal: dynamic AI agents with durable execution",
+       "url_or_ref": "https://temporal.io/blog/of-course-you-can-build-dynamic-ai-agents-with-temporal",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Prompt-level limits",
+     "what": "Tell the lead to run at most N agents.",
+     "pros": [
+      "Free"
+     ],
+     "cons": [
+      "Not enforceable or auditable"
+     ],
+     "fits_when": "Never alone.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Agent guardrails: loop limits, cost caps, human approval gates (practitioner post)",
+       "url_or_ref": "https://dev.to/gabrielanhaia/agent-guardrails-loop-limits-cost-caps-and-human-approval-gates-56fn",
+       "type": "personal-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Prompts are guidance, not control.",
+       "source": "https://slack.engineering/streamlining-security-investigations-with-agents/"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Workflow-level cap only",
+     "what": "Each workflow declares MAX_AGENTS.",
+     "pros": [
+      "Works now"
+     ],
+     "cons": [
+      "Does not see other workflows or panes"
+     ],
+     "fits_when": "As one layer.",
+     "recommended": false,
+     "sources": [],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**Proposal.** Add a `lanes` section to the executor config (max panes per host, per engine, and a judgment lane of 2 to 3) and make the start wrapper refuse a start above it. Add retry rules to the wrapper: three attempts, backoff with jitter, retry in one layer, and an overloaded exit code. A queue can wait until lanes show they overflow. Reason: explicit lane caps are the proven overload control, and they cost one config section.",
+   "example": "Four batches are ready on a Monday. The server lane cap is three panes; the judgment lane cap is two. The wrapper starts the first three, and a fourth start returns exit code 75 'lane full'. The lead queues it. One executor fails with a provider rate-limit: the wrapper waits 20 seconds plus jitter, retries once, then switches to the next engine in the fallback chain and logs both events. When a pane closes, the fourth batch starts. The ledger shows peak panes of three and one retry.",
+   "pitfalls": [
+    "Retrying at every layer so one failure multiplies.",
+    "No jitter: all retries land at once.",
+    "Capping compute while attention is the real limit.",
+    "Retried tasks that repeat side effects because there is no idempotency key.",
+    "Assuming worktrees remove the review bottleneck."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "A file or tiny database of tasks and a shell loop with a limit of two or three."
+    },
+    {
+     "scope": "small team",
+     "note": "Table-backed queue with lanes, config limits, backoff with jitter, queue wait on a dashboard."
+    },
+    {
+     "scope": "org",
+     "note": "Workflow engine or message queue with priorities, quotas per team, circuit breakers per provider."
+    }
+   ],
+   "current_state": "Count the maximum number of agents you have ever run at once and what happened (rate limits, slow machine, review pile-up). Note whether any limit exists in code or config today, and how retries are handled at each layer from the agent to the model API.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Queue wait time",
+     "what_it_tells": "Whether lanes are too small",
+     "how_measured": "Minutes from task created to started",
+     "baseline": "Unknown",
+     "target": "Median under 5 minutes"
+    },
+    {
+     "name": "Rate-limit errors",
+     "what_it_tells": "Quota pressure",
+     "how_measured": "429 or overloaded responses per 100 calls",
+     "baseline": "Unknown",
+     "target": "Under 2"
+    },
+    {
+     "name": "Review backlog",
+     "what_it_tells": "Whether concurrency exceeds review capacity",
+     "how_measured": "Open agent PRs waiting over 24 hours",
+     "baseline": "Unknown",
+     "target": "Under 3 per reviewer"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Task Reliability, retry budgets, backoff, jitter, one retry layer",
+     "ref": "Task Reliability, p. 5"
+    },
+    {
+     "title": "Task Reliability, timeouts, breakers, bulkheads",
+     "ref": "Task Reliability, p. 7"
+    },
+    {
+     "title": "Google SRE book, handling overload",
+     "ref": "https://sre.google/sre-book/handling-overload/"
+    }
+   ],
+   "why": "Google's SRE book shows overload is handled with explicit limits, and McCarthy's analysis suggests only a few concurrent agents pay off. Symphony says people manage three to five sessions. Per-lane caps in executor config are the smallest enforced control; a real queue such as durable execution is better only when work must survive crashes.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Symphony",
+     "what": "One agent per open task with a bounded number of concurrent runs.",
+     "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+    },
+    {
+     "who": "Google SRE",
+     "what": "Load shedding and limits at each layer to avoid overload and cascades.",
+     "url": "https://sre.google/sre-book/handling-overload/"
+    }
+   ],
+   "combines": [
+    [
+     "Lane caps in executor config",
+     "Real task queue",
+     "Caps now; a queue when work must survive crashes."
+    ]
+   ]
+  },
+  {
+   "id": "environment.cost-and-rate-caps",
+   "component": "environment",
+   "name": "Cost and rate caps",
+   "summary": "Hard budget caps per run and per day plus rate-limit handling, enforced in code rather than in prompts.",
+   "prerequisites": [
+    "environment.agent-hosts"
+   ],
+   "depends_on": [
+    "metrics.token-cost-per-feature"
+   ],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "Agents spend money by the token, and a loop that runs unattended can spend a lot before anyone looks. A **cost cap** is a limit enforced in code, not in a prompt. A **rate cap** handles the provider's limits on requests per minute and tokens, so one busy hour does not break every run.\n\nA sound design has three levels: a token budget per request, a step cap and spend cap per agent run (halt and alert), and a monthly or daily cap per team or app. Record cost per *completed task*, not per token, so you learn what a feature costs. A **metering proxy** that holds the only provider key adds control: containers get a dummy key, the proxy tags each call and reserves an upper-bound cost before forwarding. For unsandboxed executors, give the provider key its own credit limit and treat that limit as the cap on a leaked key.\n\nReduce spend by routing each step to the cheapest model that passes your own eval, escalating on failure; cache the static prompt prefix; use the batch API for bulk work nobody waits for. Vendor price ratios are directional. Remember that cheap calls with retries can cost more overall. For calibration only: reported spend ranges from about ten thousand dollars a month in subscription value for one team to over a thousand dollars a day per engineer at another; these are anecdotes.\n\nEnforce a parent budget across delegates and retries so child limits cannot silently multiply it.",
+   "diagram": {
+    "title": "Budgets enforced outside the model",
+    "nodes": [
+     {
+      "id": "l",
+      "label": "Loop-caps file budgets",
+      "kind": "artifact"
+     },
+     {
+      "id": "r",
+      "label": "Run starts",
+      "kind": "step"
+     },
+     {
+      "id": "m",
+      "label": "Meter (tokens, dollars)",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Under run and daily cap?",
+      "kind": "gate"
+     },
+     {
+      "id": "h",
+      "label": "Halt pane, alert",
+      "kind": "actor"
+     },
+     {
+      "id": "s",
+      "label": "Cost ledger per task",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "l",
+      "g",
+      "limits"
+     ],
+     [
+      "r",
+      "m"
+     ],
+     [
+      "m",
+      "g"
+     ],
+     [
+      "g",
+      "r",
+      "yes"
+     ],
+     [
+      "g",
+      "h",
+      "no"
+     ],
+     [
+      "m",
+      "s"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Budgets in a loop-caps file, enforced by the runner",
+     "what": "Each loop and run has budget_usd, iterations and wall clock; the runner stops a pane that exceeds them; a daily total goes to alerts.",
+     "pros": [
+      "Simple",
+      "Uses existing ledgers"
+     ],
+     "cons": [
+      "Estimates from transcripts, not exact billing"
+     ],
+     "fits_when": "Small team.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "PostHog: how we caught our AI agent embezzling tokens (cost telemetry)",
+       "url_or_ref": "https://posthog.com/blog/optimizing-agent-cost",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+       "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Metering proxy with a single key",
+     "what": "A proxy holds the provider key and reserves cost per call.",
+     "pros": [
+      "Exact and per-group",
+      "Containers hold no key"
+     ],
+     "cons": [
+      "Another service to run"
+     ],
+     "fits_when": "Many unattended agents or untrusted code.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "LiteLLM docs: proxy users, budgets and rate limits",
+       "url_or_ref": "https://docs.litellm.ai/docs/proxy/users",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Zalando: agentic engineering snapshot (LiteLLM proxy from day one)",
+       "url_or_ref": "https://engineering.zalando.com/posts/2026/08/agentic-engineering-at-zalando-a-snapshot.html",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Provider-side credit limit only",
+     "what": "Set a spending limit on the key at the provider.",
+     "pros": [
+      "Zero code",
+      "Caps a leak"
+     ],
+     "cons": [
+      "Coarse; fails closed for everything"
+     ],
+     "fits_when": "As a backstop beside code caps.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: manage costs effectively",
+       "url_or_ref": "https://code.claude.com/docs/en/costs",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Prompt instruction to be frugal",
+     "what": "Tell the agent to watch cost.",
+     "pros": [
+      "None"
+     ],
+     "cons": [
+      "Not enforceable"
+     ],
+     "fits_when": "Never as the only control.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Slack engineering: security investigations with agents (prompts are guidance, not control)",
+       "url_or_ref": "https://slack.engineering/streamlining-security-investigations-with-agents/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Force Claude Code to obey: turn rules into hooks",
+       "url_or_ref": "https://alexandr.studio/en/posts/force-claude-code-hooks",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** Create `factory/loops.yaml` with budget_usd, max_iterations and wall clock per loop, have the start wrapper read it and stop a pane over budget, and send a daily total from the token ledgers to the alerts log. Document a provider-side credit limit for every key an unattended pane can reach. Fill any empty cost field in your work ledger. Keep model routing in code and measure cost per completed task. Reason: a budget enforced in code stops a runaway pane; a prompt asking for frugality does not.",
+   "example": "A nightly capture job is listed with a budget of one dollar and ten minutes. At 00:12 the meter reads $1.05 from the transcript counter, so the runner stops the pane, writes `exit: budget` to the ledger and an alerts line. The daily roll-up at 07:00 sums every loop: $6.40 against a daily cap of $15, with the top spender named. Separately, the provider key used by this job has a $20 monthly limit, so even a runaway that bypassed the runner could not exceed it.",
+   "pitfalls": [
+    "Measuring spend without enforcing any limit.",
+    "Per-token metrics with no cost per finished task.",
+    "Child loops with their own caps multiplying the parent's budget.",
+    "No rate-limit handling, so the fallback chain thrashes.",
+    "Using old vendor price or cache ratios without checking."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Provider-side spend limit per key; check the usage counter weekly."
+    },
+    {
+     "scope": "small team",
+     "note": "Keys per lane, a proxy or wrapper with per-run caps, a weekly cost per PR report."
+    },
+    {
+     "scope": "org",
+     "note": "Central metering gateway with team budgets, chargeback, anomaly alerts, model routing policy."
+    }
+   ],
+   "current_state": "Gather last month's provider invoices or usage counters, per key if possible. Estimate cost per merged agent change. Note which keys exist, where they live, what limits each has, and whether anyone has been surprised by a bill or a rate limit. Check whether per-run spend is recorded anywhere.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Cost per merged change",
+     "what_it_tells": "Unit economics",
+     "how_measured": "Total spend divided by merged agent PRs, by size class",
+     "baseline": "Often unknown",
+     "target": "Known and trending down by class"
+    },
+    {
+     "name": "Runs halted by cap",
+     "what_it_tells": "Whether caps work and are sized right",
+     "how_measured": "Runs ending at a spend cap",
+     "baseline": "0 because no caps",
+     "target": "5 to 15 percent, none runaway"
+    },
+    {
+     "name": "Spend variance",
+     "what_it_tells": "Predictability",
+     "how_measured": "Weekly spend divided by 4-week average",
+     "baseline": "Unknown",
+     "target": "Within 30 percent"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Task Reliability, rate-limit handling",
+     "ref": "Task Reliability, p. 5"
+    },
+    {
+     "title": "PostHog: how we caught our AI agent embezzling tokens (cost telemetry)",
+     "ref": "https://posthog.com/blog/optimizing-agent-cost"
+    },
+    {
+     "title": "Uber: Running a software factory efficiently at scale (cost per session down 52% from peak)",
+     "ref": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    }
+   ],
+   "why": "PostHog found wasted agent spend through its own cost telemetry and Uber cut cost per session 52%, so a per-loop budget with enforcement in code fits. Slack and hooks practitioners show prompt instructions are not controls. A metering proxy suits many users; a provider-side limit is the backstop for one.",
+   "who_does_it": [
+    {
+     "who": "PostHog",
+     "what": "Cost telemetry on its own agent revealed token waste.",
+     "url": "https://posthog.com/blog/optimizing-agent-cost"
+    },
+    {
+     "who": "Uber",
+     "what": "Cost per session down 52% from peak with the model held constant.",
+     "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    }
+   ],
+   "combines": [
+    [
+     "Budgets in a loop-caps file, enforced by the runner",
+     "Provider-side credit limit only",
+     "Provider limit as the backstop behind the budget."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Budgets in a loop-caps file, enforced by the runner",
+     "Prompt instruction to be frugal",
+     "A prompt is not a cap."
+    ]
+   ]
+  },
+  {
+   "id": "environment.agent-secrets",
+   "component": "environment",
+   "name": "Agent secrets",
+   "summary": "How agents get credentials: scoped tokens, env files outside repos, never secrets in prompts or chat.",
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "explanation": "Agents run code and read untrusted text, so a secret that an agent can see can leak. The rule is **least privilege**: give an agent only the credentials the task needs, for as short a time as possible, and never in a place it can print or be tricked into sending.\n\nAnthropic's structural fix is that tokens are never reachable from the sandbox where generated code runs. Two ways: bundle a token with the resource and use it at start-up, or keep OAuth tokens in a vault reached through a proxy that fetches credentials server-side. A related pattern is a proxy outside the sandbox that holds the provider key while the container sees a dummy key. Where that is impossible, give the key its own credit limit.\n\nHard rules belong in code. 'Never mix these two accounts' and 'no ticket ids in this repo' are the kind of must-never rules that need a deterministic hook, not prose. Apply the **Rule of Two**: do not combine untrusted input, powerful tools or secrets, and autonomous network access in one context. Split agents by trust domain with separate memory, permissions and secrets.\n\nHuman habits count: credentials are typed by a person in their own terminal, or through a hidden-input script that writes a mode-600 file outside any repo; never in prompts, chat or memory. Scan commits for secrets, and strip secret headers on cross-origin redirects.",
+   "diagram": {
+    "title": "Secrets stay outside the agent",
+    "nodes": [
+     {
+      "id": "h",
+      "label": "Human types secret (hidden input)",
+      "kind": "actor"
+     },
+     {
+      "id": "f",
+      "label": "Mode-600 file or keychain",
+      "kind": "store"
+     },
+     {
+      "id": "p",
+      "label": "Proxy outside sandbox",
+      "kind": "step"
+     },
+     {
+      "id": "a",
+      "label": "Agent (dummy key only)",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Egress allowlist and commit scan",
+      "kind": "gate"
+     },
+     {
+      "id": "o",
+      "label": "Provider or service",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "h",
+      "f"
+     ],
+     [
+      "f",
+      "p"
+     ],
+     [
+      "a",
+      "p",
+      "request"
+     ],
+     [
+      "p",
+      "g"
+     ],
+     [
+      "g",
+      "o",
+      "allowed"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Env files outside repos plus scoped tokens",
+     "what": "Files mode 600 outside repos, a scoped per-run token for unattended panes, commit-time secret scan.",
+     "pros": [
+      "Practical now",
+      "No new service"
+     ],
+     "cons": [
+      "Panes still hold a token"
+     ],
+     "fits_when": "Small team with a few keys.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The Twelve-Factor App: config in the environment",
+       "url_or_ref": "https://12factor.net/config",
+       "type": "book"
+      },
+      {
+       "title": "gitleaks: secret scanning for git repos",
+       "url_or_ref": "https://github.com/gitleaks/gitleaks",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "The Software Factory playbook: guardrails before autonomy",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/guardrails-before-autonomy/",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Proxy holds keys",
+     "what": "A metering or credential proxy outside the sandbox; the agent holds a dummy key.",
+     "pros": [
+      "Key unreadable",
+      "Per-group cost"
+     ],
+     "cons": [
+      "Another service"
+     ],
+     "fits_when": "Unattended or untrusted runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: LLM gateway configuration",
+       "url_or_ref": "https://code.claude.com/docs/en/llm-gateway",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "LiteLLM docs: virtual keys",
+       "url_or_ref": "https://docs.litellm.ai/docs/proxy/virtual_keys",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Vault with short-lived tokens",
+     "what": "Dynamic credentials issued per task.",
+     "pros": [
+      "Strongest",
+      "Auditable"
+     ],
+     "cons": [
+      "Setup and cost"
+     ],
+     "fits_when": "Team or production secrets.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "HashiCorp Vault: secrets engines (dynamic, short-lived credentials)",
+       "url_or_ref": "https://developer.hashicorp.com/vault/docs/secrets",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "GitHub docs: security hardening for GitHub Actions",
+       "url_or_ref": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Secrets in the prompt or repo",
+     "what": "Paste a key where the agent can see it.",
+     "pros": [
+      "Fast"
+     ],
+     "cons": [
+      "Leaks into chat, memory and logs"
+     ],
+     "fits_when": "Never.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OWASP Top 10 for LLM applications",
+       "url_or_ref": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Simon Willison: the lethal trifecta for AI agents",
+       "url_or_ref": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "**Proposal.** First put the must-never rules (for example, never mix two accounts, never write a given id pattern into source) into a deterministic PreToolUse hook rather than prose. Then decide the credential set an unattended pane gets and give it a scoped token with its own credit limit instead of a person's full login. Add a gitleaks-style scan to the commit gate, and an egress allowlist on the build host. Keep typing secrets yourself through hidden-input scripts. Reason: nothing the agent can read should reach production, and env files plus a pre-commit scan achieve that at small-team scale.",
+   "example": "A nightly pane needs one provider key. A developer runs the rotation script, which reads the key from a hidden prompt, writes it to a mode-600 file outside the repo and verifies it. The pane receives only an environment variable pointing to that file's loader, and the key carries a $20 monthly credit limit. At commit time the gate scans the diff for key patterns and fails if one appears. If the agent reads a poisoned web page that asks it to send the key to a URL, the egress allowlist blocks the request and the audit log records the attempt.",
+   "pitfalls": [
+    "Unattended panes inheriting a person's full login.",
+    "A must-never rule left in prose after its guard hook was retired.",
+    "Secrets pasted into chat, prompts or memory notes.",
+    "No egress allowlist, so any secret in reach can leave.",
+    "Passing secrets on a command line, where they land in process lists and history."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Hidden-input script, mode-600 file, per-key limits, short-lived tokens where offered."
+    },
+    {
+     "scope": "small team",
+     "note": "Secret manager, scoped tokens per lane, proxy for model keys, secret scanning in CI."
+    },
+    {
+     "scope": "org",
+     "note": "Vault with short-lived dynamic credentials, per-run identity, audited egress, trust-domain separation."
+    }
+   ],
+   "current_state": "Search your agent environments, shell history and repo for secrets (a secret scanner helps). List every credential an agent can read today, with its scope, expiry and who issued it. Note whether any key was ever pasted into a chat or committed, and which keys have a spend or permission limit.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Agent-readable broad credentials",
+     "what_it_tells": "Exposure",
+     "how_measured": "Count of agent-visible tokens with write or admin scope",
+     "baseline": "Unknown",
+     "target": "0"
+    },
+    {
+     "name": "Secrets found by scanner",
+     "what_it_tells": "Leak rate",
+     "how_measured": "Findings per month in repos and logs",
+     "baseline": "Unknown",
+     "target": "0"
+    },
+    {
+     "name": "Token age",
+     "what_it_tells": "Rotation hygiene",
+     "how_measured": "Median age of agent tokens in days",
+     "baseline": "Unknown or never rotated",
+     "target": "Under 14 days"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Playbook, tokens never reachable from the sandbox",
+     "ref": "Anthropic Playbook, p. 2"
+    },
+    {
+     "title": "Anthropic: Claude Code sandboxing",
+     "ref": "https://www.anthropic.com/research/claude-code-sandboxing"
+    }
+   ],
+   "why": "Twelve-factor config and secret scanning are the long-standing baseline, and the playbook says agents should not hold credentials that reach production. Env files outside repos with scoped tokens is the least machinery for a small team. A key proxy or a vault is better with several agents or users; secrets in prompts or repos are the failure OWASP lists.",
+   "who_does_it": [
+    {
+     "who": "Stripe",
+     "what": "Devboxes in QA with no production secrets or arbitrary egress.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Zalando",
+     "what": "LiteLLM proxy as the single point holding provider keys and measuring use.",
+     "url": "https://engineering.zalando.com/posts/2026/08/agentic-engineering-at-zalando-a-snapshot.html"
+    }
+   ],
+   "combines": [
+    [
+     "Env files outside repos plus scoped tokens",
+     "Proxy holds keys",
+     "Add the proxy when more agents or people share keys."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Env files outside repos plus scoped tokens",
+     "Secrets in the prompt or repo",
+     "Mutually exclusive."
+    ]
+   ]
+  },
+  {
+   "id": "environment.agent-observability",
+   "component": "environment",
+   "name": "Agent observability",
+   "summary": "Live status of every running agent: what it is doing, its cost so far, stuck detection and traces.",
+   "prerequisites": [
+    "environment.agent-runtime-panes"
+   ],
+   "depends_on": [
+    "run_records.journal"
+   ],
+   "deep_dive": "feedback",
+   "phase": "Infrastructure and guardrails",
+   "explanation": "Observability answers one question: what is each running agent doing right now, and what has it cost so far? Without it you either watch every pane or find out hours later that one was stuck. The sources' rule is **traces before autonomy**: build the visibility before you hand over more freedom.\n\nFour layers help. **Live status**: state of each pane, model, elapsed time and cost so far, shown in the multiplexer sidebar. Values should expire, so a dead publisher shows blank, not a stale clock. **Stuck and orphan detection**: a deterministic audit over the pane list with distinct exit codes, where 'could not audit' is never read as 'clean'. **Traces**: per run, the loops, prompts, tool calls, cost, turns, duration, model and retries per subagent, so a whole run can be replayed. **Alerts**: notify once per event, route 'needs you' to a chat channel with a link, and alert when a data source goes stale (an analytics file stale for 48 hours while a sibling is fresh).\n\nKeep the session log outside the context window so it can be re-read. Run records (a folder per ticket and a timestamped journal) double as an audit trail. Post-merge and production observability is immature in the source talks; a monitoring loop for an agreed window is the cheapest first step.",
+   "diagram": {
+    "title": "From events to a human decision",
+    "nodes": [
+     {
+      "id": "p",
+      "label": "Panes and hooks",
+      "kind": "actor"
+     },
+     {
+      "id": "e",
+      "label": "Event stream (jsonl)",
+      "kind": "store"
+     },
+     {
+      "id": "m",
+      "label": "Fleet monitor (zero LLM)",
+      "kind": "step"
+     },
+     {
+      "id": "g",
+      "label": "Stuck, orphan, stale, over cost?",
+      "kind": "gate"
+     },
+     {
+      "id": "n",
+      "label": "Notification once per event",
+      "kind": "artifact"
+     },
+     {
+      "id": "b",
+      "label": "Board / sidebar / trace",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "p",
+      "e"
+     ],
+     [
+      "e",
+      "m"
+     ],
+     [
+      "m",
+      "g"
+     ],
+     [
+      "g",
+      "n",
+      "yes"
+     ],
+     [
+      "m",
+      "b"
+     ],
+     [
+      "n",
+      "p",
+      "human acts"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Extend the existing event and fleet tooling",
+     "what": "Add cost-so-far to the sidebar, a staleness alert and a per-run trace file to what exists.",
+     "pros": [
+      "Builds on working parts",
+      "No new vendor"
+     ],
+     "cons": [
+      "Home-grown dashboards"
+     ],
+     "fits_when": "Small team.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "PostHog: how AI agents behave, lessons from 63M MCP tool calls",
+       "url_or_ref": "https://posthog.com/blog/how-ai-agents-behave",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Hosted LLM observability platform",
+     "what": "Send traces to a platform (for example Braintrust-style tooling).",
+     "pros": [
+      "Replay, evals, dashboards"
+     ],
+     "cons": [
+      "Another service, data leaves host"
+     ],
+     "fits_when": "When you need evals across many runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spotify background coding agent, part 1",
+       "url_or_ref": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Langfuse documentation (LLM observability)",
+       "url_or_ref": "https://langfuse.com/docs",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Logs only",
+     "what": "Read transcripts when something looks wrong.",
+     "pros": [
+      "Free"
+     ],
+     "cons": [
+      "Slow; no alerts"
+     ],
+     "fits_when": "Throwaway runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Google SRE book: monitoring distributed systems",
+       "url_or_ref": "https://sre.google/sre-book/monitoring-distributed-systems/",
+       "type": "book"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Notify on completion only",
+     "what": "Chat message at the end of each run.",
+     "pros": [
+      "Minimal"
+     ],
+     "cons": [
+      "No stuck detection"
+     ],
+     "fits_when": "Short runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: take people out of the synchronous loop",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+       "type": "personal-blog"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "**Proposal.** Add a cost-so-far token to the sidebar publisher from the transcript token counter, schedule the fleet audit, and add a staleness alert for any analytics file older than 48 hours while a sibling is fresh. Then write one replayable trace per run, with tool calls, tokens and cost per subagent, into the run record. A single dashboard that joins status, cost and events comes last. Reason: traces tied to runs let the agent and the owner see the same evidence, and existing tools already emit most of it.",
+   "example": "At 14:00 three panes run. The sidebar shows pane A at 22 minutes and $0.80, pane B at 3 minutes, and pane C blank because its publisher died. The fleet monitor flags C as stalled, sends one chat message with the link and does not repeat it. The owner opens C's trace, sees it waiting on a permission prompt and approves. Separately, the staleness check notices that the hook-timing file has not updated for 52 hours while the events file is fresh, and writes an alert instead of letting the gap pass.",
+   "pitfalls": [
+    "Stale values shown as live.",
+    "Treating 'could not audit' as clean.",
+    "Notification spam: alert once per event.",
+    "Emitters silently going stale (several did in September).",
+    "Tracking time but not dollars, so cost surprises remain."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "JSON-lines journal per task and a status script; phone notification when stuck."
+    },
+    {
+     "scope": "small team",
+     "note": "Shared journal folder, status view with cost, stuck rule, chat alerts."
+    },
+    {
+     "scope": "org",
+     "note": "Trace pipeline (OpenTelemetry) into a platform, fleet dashboards, SLOs for agent runs, retention and access policy."
+    }
+   ],
+   "current_state": "Pick yesterday's agent runs and try to answer, from existing records only: what each did, how long it took, what it cost and why any failed. Whatever you cannot answer is the gap. List where logs live today, how long they are kept and who can read them.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Runs with a complete record",
+     "what_it_tells": "Auditability",
+     "how_measured": "Runs with journal, cost and outcome",
+     "baseline": "Often under 30 percent",
+     "target": "100 percent"
+    },
+    {
+     "name": "Time to detect a stuck run",
+     "what_it_tells": "Monitoring speed",
+     "how_measured": "Minutes from stuck to alert",
+     "baseline": "Unknown, often hours",
+     "target": "Under 15 minutes"
+    },
+    {
+     "name": "Cost visibility lag",
+     "what_it_tells": "Spend awareness",
+     "how_measured": "Hours from spend to appearing in the view",
+     "baseline": "Days",
+     "target": "Under 1 hour"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Playbook, session log outside context; auto-mode approval data",
+     "ref": "Anthropic Playbook, p. 2 and p. 3"
+    },
+    {
+     "title": "OpenAI: Harness engineering, leveraging Codex in an agent-first world",
+     "ref": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "title": "PostHog: how AI agents behave, lessons from 63M MCP tool calls",
+     "ref": "https://posthog.com/blog/how-ai-agents-behave"
+    }
+   ],
+   "why": "OpenAI built observability into the harness per worktree, and PostHog learned from telemetry on its own agent's tool calls. Extending the event and fleet tooling you already have gives replayable traces at no platform cost. Spotify uses MLflow for scale; logs alone cannot show cost or tool use.",
+   "who_does_it": [
+    {
+     "who": "OpenAI Codex harness team",
+     "what": "Logs, metrics and traces available per worktree to the agent.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Spotify",
+     "what": "MLflow traces and an LLM judge for the background agent.",
+     "url": "https://engineering.atspotify.com/2025/11/spotifys-background-coding-agent-part-1"
+    }
+   ],
+   "combines": [
+    [
+     "Extend the existing event and fleet tooling",
+     "Notify on completion only",
+     "Notifications stay as the push layer on top of traces."
+    ]
+   ]
+  },
+  {
+   "id": "environment.parallel-harness-hygiene",
+   "component": "environment",
+   "name": "Harness hygiene for parallel builders",
+   "summary": "Permission rules, exit codes, shared remote state and attribution behave the same on every run, so parallel agents never get a green result that hides a harness fault.",
+   "prerequisites": [
+    "environment.worktree-per-task"
+   ],
+   "depends_on": [
+    "security.must-never-hooks"
+   ],
+   "deep_dive": null,
+   "explanation": "A **harness** is the glue around the model: permission rules, the shell it types into, the task list and the files briefs point at. **Hygiene** means those parts behave the same way on every run, and a few rules cover most failures.\n\nPermission rules are evaluated deny, then ask, then allow, and the first match wins, so an allow rule can never carve an exception out of a deny and a plan approval cannot override a deny. Deny only the destructive forms (`git push --force`, `-f`) and let a plain push ask. Each Bash call is its own shell, so an exit code must be captured in the same call (`cmd; echo exit=$?`) and reported.\n\nWorktree-per-step isolates files, not remote state such as test folders, ports or databases, so each parallel step needs its own namespace or runs after the other. Attribution trailers should name the model that actually committed. When no task tool exists, write the checklist to a file. When a doc moves, fix every referrer in the same commit. Put these rules in scripts and templates, not agent prose.",
+   "diagram": {
+    "title": "Where a green result can lie",
+    "nodes": [
+     {
+      "id": "s",
+      "label": "Plan step",
+      "kind": "artifact"
+     },
+     {
+      "id": "w",
+      "label": "Own worktree and namespace",
+      "kind": "step"
+     },
+     {
+      "id": "c",
+      "label": "Check: cmd; echo exit=$?",
+      "kind": "gate"
+     },
+     {
+      "id": "p",
+      "label": "Permission rules: deny, ask, allow",
+      "kind": "gate"
+     },
+     {
+      "id": "r",
+      "label": "Reported exit line",
+      "kind": "store"
+     },
+     {
+      "id": "l",
+      "label": "Plan lint: shared state, brief rules",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "s",
+      "l"
+     ],
+     [
+      "l",
+      "w"
+     ],
+     [
+      "w",
+      "p"
+     ],
+     [
+      "p",
+      "c"
+     ],
+     [
+      "c",
+      "r"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Trust agent prose",
+     "what": "Write the rules into briefs and rely on the agent to follow them.",
+     "pros": [
+      "No code"
+     ],
+     "cons": [
+      "A shared folder or lost exit code hides behind a green result"
+     ],
+     "fits_when": "A single serial agent.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Lint the harness rules in scripts and templates",
+     "what": "Narrow deny rules, an exit-code line in every check template, a shared: line per plan step that lint compares, a committing-model trailer, a file fallback for the checklist and a path check for moved docs.",
+     "pros": [
+      "Failures are caught by code",
+      "Same behaviour on every run"
+     ],
+     "cons": [
+      "Several small scripts to maintain"
+     ],
+     "fits_when": "Any team running parallel builders.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Claude Code permissions: deny, ask, allow precedence",
+       "url_or_ref": "https://code.claude.com/docs/en/permissions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code settings reference (attribution.commit)",
+       "url_or_ref": "https://code.claude.com/docs/en/settings-reference",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Effective harnesses for long-running agents (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+       "type": "company-eng-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Move the rules into scripts and templates. Narrow broad deny rules to destructive forms, require the exit code in the same Bash call, lint plans for shared remote state, fill attribution from the committing model, give the checklist a file fallback, and check moved doc paths. Why: the permission docs fix the deny-ask-allow order, so a plan approval cannot override a deny, and each Bash call is its own shell, so a later call cannot read an earlier exit code. Prose cannot enforce either.",
+   "example": "A plan has two parallel steps, each in its own worktree. Both run integration checks against the same remote test folder, and one deletes files the other needs: both report green. Plan lint now fails because the steps name the same shared: value. Fixed by giving each step its own path. Separately, a check ran in one call and its exit code was read in the next, which always printed 0. The template now requires 'cmd; echo exit=$?' in one call and the brief lint rejects any check section without it.",
+   "pitfalls": [
+    "Allow rules that can never beat a deny.",
+    "Reading $? in a later call.",
+    "Assuming worktrees isolate remote state.",
+    "A trailer that names the wrong model.",
+    "A moved doc with stale references."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A check template with the exit-code line and narrow deny rules."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Plan lint for shared state, brief lint for the exit line, checklist file fallback."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "Kit-wide settings template, install docs per repo, shared lint in the base harness."
+    }
+   ],
+   "current_state": "Capture what exists: read your permission rules and note any broad deny that blocks an approved step. Check that your check templates capture an exit code in the same call, and whether two parallel steps could touch the same remote path.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Checks run with the exit code captured",
+     "what_it_tells": "Whether green results can lie.",
+     "how_measured": "Check lines containing the exit capture divided by all.",
+     "baseline": "Not measured",
+     "target": "100%"
+    },
+    {
+     "name": "Parallel steps sharing remote state",
+     "what_it_tells": "Collision risk.",
+     "how_measured": "Plan lint findings on shared: values.",
+     "baseline": "Not measured",
+     "target": "0 unresolved"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Claude Code permissions",
+     "ref": "https://code.claude.com/docs/en/permissions"
+    },
+    {
+     "title": "Claude Code settings reference",
+     "ref": "https://code.claude.com/docs/en/settings-reference"
+    }
+   ],
+   "why": "Claude Code evaluates permission rules deny first and the first match wins, so a broad deny silently blocks a step a human approved and no brief can override it. Bash calls do not share state, so an exit code that is not captured in the same call is lost and a failing check can look green. Worktrees only isolate files. These are cheap to enforce in a template or lint and expensive to debug after a green result hid them.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Permission rules with a fixed order that the harness enforces, plus a settings key for the commit trailer.",
+     "url": "https://code.claude.com/docs/en/permissions"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Harness design for long-running agents with checks the agent cannot rewrite.",
+     "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents"
+    }
+   ],
+   "combines": [],
+   "phase": "Infrastructure and guardrails"
+  },
+  {
+   "id": "environment.agents-platform-runtime",
+   "component": "environment",
+   "name": "Runtime path: local proof, then a shared platform",
+   "summary": "Whether factory stations run on local machines, on a shared agent platform, or start local and move to the platform one station at a time.",
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [
+    "environment.cloud-agent-runners"
+   ],
+   "deep_dive": null,
+   "phase": "Infrastructure and guardrails",
+   "current_state": "How to capture it: for each station, write where it runs today (a developer laptop, an always-on box, CI, a hosted agent service), who can start it, and what happens to a run when the laptop closes. Typical starting point: everything runs locally in an interactive session.",
+   "maturity": "none",
+   "explanation": "A factory has to run somewhere. Local runs are cheap to change and easy to watch, which is what you want while stations are still being designed. A shared platform (hosted cloud agents, CI runners or an internal agent service) is what you want once a station is stable: runs survive a closed laptop, many people can start them, and secrets and logs are managed in one place.\n\nThe practical path is to prove each station locally, then move it to the platform when its inputs, outputs and checks have stopped changing. The station's contract (what it reads, what it writes, what gate it passes) stays the same; only the place it runs changes. Moving everything at once moves every unstable station too.",
+   "diagram": {
+    "title": "Stations move to the platform one at a time",
+    "nodes": [
+     {
+      "id": "loc",
+      "label": "station runs locally",
+      "kind": "step"
+     },
+     {
+      "id": "st",
+      "label": "contract stable? (inputs, outputs, gate)",
+      "kind": "gate"
+     },
+     {
+      "id": "plat",
+      "label": "shared agent platform",
+      "kind": "store"
+     },
+     {
+      "id": "rec",
+      "label": "run records",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "loc",
+      "st"
+     ],
+     [
+      "st",
+      "loc",
+      "still changing"
+     ],
+     [
+      "st",
+      "plat",
+      "stable"
+     ],
+     [
+      "plat",
+      "rec"
+     ],
+     [
+      "loc",
+      "rec"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Local first, move stations to a platform one by one (recommended)",
+     "what": "Each station is built and proven locally, then moved to a shared runtime once its contract is stable.",
+     "pros": [
+      "Fast iteration while designing",
+      "Only stable stations move",
+      "Same contract in both places"
+     ],
+     "cons": [
+      "Two runtimes for a while",
+      "Needs a clear 'stable' rule"
+     ],
+     "fits_when": "You are building the factory and expect it to serve more than one person.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Claude Code docs: headless mode (same agent in scripts and CI)",
+       "url_or_ref": "https://code.claude.com/docs/en/headless",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Strangler fig application (Martin Fowler)",
+       "url_or_ref": "https://martinfowler.com/bliki/StranglerFigApplication.html",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Local only",
+     "what": "All stations run on developer machines or one always-on box.",
+     "pros": [
+      "Cheapest",
+      "Full visibility"
+     ],
+     "cons": [
+      "Runs die with the machine",
+      "Hard to share",
+      "Secrets spread across laptops"
+     ],
+     "fits_when": "A solo developer or a short experiment.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code sandboxing (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/engineering/claude-code-sandboxing",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Platform from day one",
+     "what": "Every station runs on hosted cloud agents or an internal agent platform from the start.",
+     "pros": [
+      "Shared and durable from the start",
+      "Central secrets and logs"
+     ],
+     "cons": [
+      "Slow to iterate on unstable stations",
+      "Platform work before the factory proves itself"
+     ],
+     "fits_when": "A platform team already runs a background agent service.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: use Claude Code in the cloud",
+       "url_or_ref": "https://code.claude.com/docs/en/claude-code-on-the-web",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Cursor docs: cloud agents",
+       "url_or_ref": "https://cursor.com/docs/background-agent",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Pragmatic Engineer: why Ramp built Inspect",
+       "url_or_ref": "https://newsletter.pragmaticengineer.com/p/why-ramp-built-inspect",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Build and prove every station locally, with its contract written down. Move a station to the shared platform when its contract has not changed for a set period and its gate passes reliably, and keep the local path working for debugging. Record in each run where it ran, so platform and local runs can be compared.",
+   "example": "A team builds plan, build and review stations on their own machines. After a month the review station's inputs and outputs have not changed and its gate passes on nine of ten runs, so they move it to hosted cloud runs triggered from the tracker. Build is still changing weekly, so it stays local. Run records carry a 'runtime: local|platform' field, and the team checks that review results on the platform match the local ones before moving the next station.",
+   "pitfalls": [
+    "Moving unstable stations to the platform.",
+    "Different contracts locally and on the platform.",
+    "No record of where a run executed.",
+    "Losing the local path needed for debugging."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Local plus one always-on box is enough; write contracts anyway."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Move stable stations to hosted cloud runs or CI."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "An internal agent platform with stations onboarded one at a time."
+    }
+   ],
+   "metrics": [
+    {
+     "name": "Stations on the platform",
+     "what_it_tells": "Progress of the move.",
+     "how_measured": "Stations whose default runtime is the platform.",
+     "baseline": "Not measured",
+     "target": "All stable stations"
+    },
+    {
+     "name": "Result parity local vs platform",
+     "what_it_tells": "Whether moving changed behavior.",
+     "how_measured": "Gate pass rate per station in each runtime.",
+     "baseline": "Not measured",
+     "target": "Within a few points"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Claude Code docs: headless mode",
+     "ref": "https://code.claude.com/docs/en/headless"
+    },
+    {
+     "title": "Claude Code docs: use Claude Code in the cloud",
+     "ref": "https://code.claude.com/docs/en/claude-code-on-the-web"
+    }
+   ],
+   "why": "Stations change most while they are being designed, and a local runtime is the cheapest place to change them. A shared platform pays off only for stations whose contract is stable, because every change there costs a deploy and affects everyone. Moving one station at a time, the way a strangler fig replaces a system piece by piece, keeps each move small and lets you compare results before and after, instead of debugging a whole factory on a new runtime at once.",
+   "who_does_it": [
+    {
+     "who": "Ramp",
+     "what": "An internal background coding agent platform built after local use proved the value.",
+     "url": "https://newsletter.pragmaticengineer.com/p/why-ramp-built-inspect"
+    },
+    {
+     "who": "Anthropic",
+     "what": "The same agent runs interactively, headless in scripts, and in hosted cloud sessions.",
+     "url": "https://code.claude.com/docs/en/headless"
+    }
+   ],
+   "combines": []
+  },
+  {
+   "id": "environment.slack-channel",
+   "component": "environment",
+   "name": "Team chat channel: drafts or a bot",
+   "summary": "How the factory talks in the team's chat tool: agents draft messages a person posts, a bot app posts and takes commands, or no chat at all.",
+   "prerequisites": [
+    "human_roles.async-interrupt-inbox"
+   ],
+   "depends_on": [
+    "security.must-never-hooks"
+   ],
+   "deep_dive": "feedback",
+   "phase": "Infrastructure and guardrails",
+   "current_state": "How to capture it: note where the team discusses work today (chat tool, tracker comments, PR threads), whether any agent posts there, and who approved it. Typical starting point: people paste agent output into chat by hand, with no rule on what may be posted.",
+   "maturity": "none",
+   "explanation": "Teams talk in a chat tool, so a factory is tempted to talk there too: post run summaries, ask questions, take commands. Posting is an outward action, so it needs the same care as any other one.\n\nThere are three common shapes. Agents write drafts and a person posts them, which keeps a human between the factory and the team. A bot app posts on its own and accepts commands, which is fast but needs scoped permissions, an audit trail and a rule for what it may say. Or the factory never posts in chat and keeps everything on the ticket and the PR, with chat only linking there.\n\nStart with drafts. Move to a bot once you know which messages are routine and safe to send unattended.",
+   "diagram": {
+    "title": "Chat is an outward action behind a gate",
+    "nodes": [
+     {
+      "id": "run",
+      "label": "factory run",
+      "kind": "step"
+     },
+     {
+      "id": "dr",
+      "label": "drafted message",
+      "kind": "artifact"
+     },
+     {
+      "id": "g",
+      "label": "person or rule approves",
+      "kind": "gate"
+     },
+     {
+      "id": "ch",
+      "label": "team chat",
+      "kind": "store"
+     },
+     {
+      "id": "tk",
+      "label": "ticket / PR (source of truth)",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "run",
+      "dr"
+     ],
+     [
+      "run",
+      "tk",
+      "records"
+     ],
+     [
+      "dr",
+      "g"
+     ],
+     [
+      "g",
+      "ch",
+      "post with link"
+     ],
+     [
+      "g",
+      "dr",
+      "edit"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Agents draft, a person posts (recommended)",
+     "what": "The factory writes the message and a link to the ticket; a person reads it and posts it.",
+     "pros": [
+      "A human sees every outward message",
+      "No bot permissions to manage",
+      "Learn which messages are routine"
+     ],
+     "cons": [
+      "Slower",
+      "A person in the loop for every post"
+     ],
+     "fits_when": "The factory is new or messages may carry sensitive context.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Building effective agents (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/engineering/building-effective-agents",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Slack engineering: security investigations with agents (prompts are guidance, not control)",
+       "url_or_ref": "https://slack.engineering/streamlining-security-investigations-with-agents/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "A bot app posts and takes commands",
+     "what": "An installed chat app posts run updates and starts runs from messages.",
+     "pros": [
+      "Fast",
+      "Starts work where people already talk"
+     ],
+     "cons": [
+      "Scoped tokens and audit needed",
+      "Easy to leak context into a busy channel"
+     ],
+     "fits_when": "Routine, low-risk messages and a team that already uses chat-started agents.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code in Slack (docs)",
+       "url_or_ref": "https://code.claude.com/docs/en/slack",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Integrating Copilot cloud agent with Slack (GitHub docs)",
+       "url_or_ref": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/integrate-coding-agent-with-slack",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Use Codex in Slack (OpenAI docs)",
+       "url_or_ref": "https://developers.openai.com/codex/integrations/slack",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "No chat: tracker and PR only",
+     "what": "The factory writes only to the ticket and the PR; people follow those, and chat holds links at most.",
+     "pros": [
+      "One source of truth",
+      "Nothing to leak into chat"
+     ],
+     "cons": [
+      "Less visible to the team",
+      "People must watch the tracker"
+     ],
+     "fits_when": "Small teams that already live in the tracker.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OpenAI: Symphony, issue tracker as the control plane for Codex",
+       "url_or_ref": "https://openai.com/index/open-source-codex-orchestration-symphony/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "About GitHub Copilot coding agent (works from issues and PRs)",
+       "url_or_ref": "https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent",
+       "type": "vendor-docs"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Keep the ticket and the PR as the source of truth. Have the factory draft chat messages with a link back, and let a person post them. After a few weeks, list the message types that never needed an edit and allow only those to be posted by a bot app with a scoped token and a logged audit trail.",
+   "example": "The factory finishes a run and writes a three-line summary with a link to the PR into the run record, marked as a chat draft. The team lead reads it and posts it in the team channel. After a month, 'run finished, PR ready for review' drafts have never been edited, so the team installs a chat app with permission to post only that message type in one channel, and every post is logged with its run id.",
+   "pitfalls": [
+    "Letting a bot post free text from the model.",
+    "Chat becoming the only record of a decision.",
+    "A bot token with broad workspace scopes.",
+    "Pasting logs or private code into a busy channel."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Skip chat; the tracker and PR are enough."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "Drafts posted by a person; a bot for routine messages later."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "A reviewed chat app with scoped tokens, message templates and an audit log."
+    }
+   ],
+   "metrics": [
+    {
+     "name": "Drafts posted without edits",
+     "what_it_tells": "Which messages are safe to automate.",
+     "how_measured": "Share of chat drafts posted unchanged, per message type.",
+     "baseline": "Not measured",
+     "target": "Tracked per type"
+    },
+    {
+     "name": "Outward messages without a link",
+     "what_it_tells": "Whether chat stays secondary to the record.",
+     "how_measured": "Posted messages lacking a ticket or PR link.",
+     "baseline": "Not measured",
+     "target": "0"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Building effective agents (Anthropic)",
+     "ref": "https://www.anthropic.com/engineering/building-effective-agents"
+    },
+    {
+     "title": "Claude Code in Slack (docs)",
+     "ref": "https://code.claude.com/docs/en/slack"
+    }
+   ],
+   "why": "A message in team chat is an outward action that cannot be taken back, and model output can carry context that does not belong in a busy channel. Starting with drafts keeps a person between the factory and the team while you learn which messages are routine. Vendors now ship chat-started agents, so moving routine messages to a bot later is easy; undoing a leak is not. Keeping the ticket as the record means chat never becomes the only place a decision lives.",
+   "who_does_it": [
+    {
+     "who": "GitHub",
+     "what": "Starting Copilot cloud agent tasks from chat, with work landing in a PR.",
+     "url": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/integrate-coding-agent-with-slack"
+    },
+    {
+     "who": "OpenAI",
+     "what": "An issue tracker as the control plane for coding agents.",
+     "url": "https://openai.com/index/open-source-codex-orchestration-symphony/"
+    }
+   ],
+   "combines": []
+  }
+ ]
+}

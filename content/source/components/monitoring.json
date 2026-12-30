@@ -1,0 +1,537 @@
+{
+ "leaves": [
+  {
+   "id": "monitoring.post-merge-watch-loop",
+   "component": "monitoring",
+   "name": "Post-merge watch loop",
+   "summary": "A loop watches errors and metrics for an agreed window after each release.",
+   "prerequisites": [
+    "deploy.release-pipeline",
+    "orchestration_model.caps"
+   ],
+   "depends_on": [
+    "deploy.rollback-path"
+   ],
+   "deep_dive": null,
+   "phase": "Review, merge and ship",
+   "explanation": "Merging is not the end. A green PR is not shipped, and a shipped change is not known to be good until you have looked at it running. The **post-merge watch loop** does that looking: for an agreed window after each release, a loop checks errors, health and key metrics, and then stops.\n\nThe cheapest version is a timed loop (for example a scheduled agent session) that keeps running after the merge. It checks logs and a health endpoint, and when the window ends it closes. If something fails, it opens a ticket or proposes the rollback. The window length is set per project, for example 24 hours for a nightly job but 30 minutes for a web page.\n\nPut the loop in an **approved-loops file** with its window, exit condition (\"window elapsed\"), caps and budget. That makes flow control code, not a prompt. Keep alerts few: only a handful of signals should interrupt you, and each must be urgent, important and actionable. Example thresholds from the sources are error rate above 10% for 5 minutes, or latency above 1000 ms at the 99th percentile; a second source filters by a standing instructions file.\n\nKnow the limit. A short window misses slow regressions, and a model that recovers from errors can hide faults from pass/fail checks. Instrumentation must exist: structured logs, request IDs, and an alert linked to a runbook. The sources call agentic monitoring immature.",
+   "diagram": {
+    "title": "Watch window after a release",
+    "nodes": [
+     {
+      "id": "rel",
+      "label": "Release done",
+      "kind": "actor"
+     },
+     {
+      "id": "cfg",
+      "label": "approved-loops.yaml: window, caps",
+      "kind": "store"
+     },
+     {
+      "id": "loop",
+      "label": "Watch loop: logs, health, metrics",
+      "kind": "step"
+     },
+     {
+      "id": "thr",
+      "label": "Threshold and standing rules",
+      "kind": "gate"
+     },
+     {
+      "id": "tk",
+      "label": "Ticket or rollback proposal",
+      "kind": "artifact"
+     },
+     {
+      "id": "end",
+      "label": "Window elapsed: close loop",
+      "kind": "step"
+     },
+     {
+      "id": "les",
+      "label": "Lessons log",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "rel",
+      "loop",
+      "starts"
+     ],
+     [
+      "cfg",
+      "loop",
+      "limits"
+     ],
+     [
+      "loop",
+      "thr"
+     ],
+     [
+      "thr",
+      "tk",
+      "breach"
+     ],
+     [
+      "thr",
+      "end",
+      "clean"
+     ],
+     [
+      "tk",
+      "les"
+     ],
+     [
+      "end",
+      "les"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Timed loop in the approved-loops file",
+     "what": "After each merge a loop runs the project's check script for its window, then exits; failures open a ticket.",
+     "pros": [
+      "Cheap; uses what exists",
+      "Caps and window are code"
+     ],
+     "cons": [
+      "Short windows miss slow regressions",
+      "Needs a health signal"
+     ],
+     "fits_when": "Small estate with existing watch scripts.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Claude Code: run prompts on a schedule (snippet)",
+       "url_or_ref": "https://code.claude.com/docs/en/scheduled-tasks",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Running a software factory efficiently at Uber scale",
+       "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Continuous production monitoring with paging",
+     "what": "A monitoring stack with alert routing to an on-call channel.",
+     "pros": [
+      "Always on",
+      "Routing and runbooks"
+     ],
+     "cons": [
+      "Heavy for small internal tools",
+      "Alert fatigue"
+     ],
+     "fits_when": "Services with real users and uptime promises.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "How we built Augment's software factory",
+       "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Google SRE book ch.6: Monitoring Distributed Systems",
+       "url_or_ref": "https://sre.google/sre-book/monitoring-distributed-systems/",
+       "type": "book"
+      }
+     ]
+    },
+    {
+     "name": "Alert filter with a standing-instructions file",
+     "what": "An agent reads alerts and pages only when thresholds and rules agree; the rest go to a lessons log.",
+     "pros": [
+      "Fewer pages",
+      "Learning accumulates"
+     ],
+     "cons": [
+      "Rules need upkeep"
+     ],
+     "fits_when": "After the first loop works and noise appears.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Sentry Seer Autofix docs",
+       "url_or_ref": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Seer, Sentry's AI debugger, is generally available (snippet)",
+       "url_or_ref": "https://sentry.io/changelog/seer-sentrys-ai-debugger-is-generally-available/",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Look at it when something breaks",
+     "what": "No watch.",
+     "pros": [
+      "Free"
+     ],
+     "cons": [
+      "Failures found by users"
+     ],
+     "fits_when": "Disposable repos only.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "AI Agents podcast ep.34: building an AI SDLC toward a software factory (Hebrew)",
+       "url_or_ref": "https://www.youtube.com/watch?v=cb3McELKZfI",
+       "type": "podcast"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal: run a bounded timed loop after each merge on a per-service window (hours for batch jobs, minutes for pages), registered in an approved-loops file with caps and a budget, with an alerts log as the sink. Reason: a bounded timed loop gives the same signal as paging at none of the standing cost, which fits a team with no on-call rotation.",
+   "example": "After each release, the pipeline starts a watch loop defined in `loops.yaml`: `window: 30m, interval: 2m, max_tool_calls: 60, budget_usd: 1`. Every two minutes it queries the error rate and p99 latency for the new version and compares them with the previous hour. At minute 12 the error rate reaches 3.1 percent against a 2 percent threshold for five minutes. The loop posts the evidence (graph link, log lines, the release tag) to the on-call channel and calls the rollback script, which requires human confirmation. Otherwise at minute 30 the loop writes 'clean' to the journal and exits.",
+   "pitfalls": [
+    "A window with no end; the loop runs forever and costs money.",
+    "Too many alerts, so the real one is ignored.",
+    "Watching only errors; slow regressions and quiet failures pass.",
+    "No instrumentation (no structured logs or request IDs) to read.",
+    "Treating a green PR as shipped."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "A 15 to 30 minute timed check after each deploy that hits a health URL and tails logs; notifies you."
+    },
+    {
+     "scope": "Small team",
+     "note": "A loops file with window, interval and budget; thresholds shared with the rollback trigger; ticket on failure."
+    },
+    {
+     "scope": "Org",
+     "note": "Alerting platform feeds agent triage with standing instructions, change feed correlation, per-service windows, and agent observability on the loop itself."
+    }
+   ],
+   "current_state": "Most teams start with watching by hand: someone looks at a dashboard or a log after a deploy, if they remember, and an alert fires only when users complain or a threshold trips. Nothing ties a watch to each merge.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Time to detect",
+     "what_it_tells": "How fast a bad release is noticed",
+     "how_measured": "Minutes from deploy to first alert or ticket",
+     "baseline": "Often discovered by users",
+     "target": "Under 10 minutes"
+    },
+    {
+     "name": "Alert actionability",
+     "what_it_tells": "Noise versus signal",
+     "how_measured": "Share of pages that required action",
+     "baseline": "Unknown",
+     "target": "Above 70%"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Cloud Native DevOps with Kubernetes, p.322-324 (alert design)",
+     "ref": "Cloud Native DevOps with Kubernetes, p.322"
+    },
+    {
+     "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure: standing-instructions filter, lessons log",
+     "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p.32"
+    },
+    {
+     "title": "Code Review for AI Agents (instrumentation rules)",
+     "ref": "Code Review for AI Agents, p.18"
+    },
+    {
+     "title": "סוכני הבינה AI-SDLC episode (Episode 34): agentic monitoring deferred as immature",
+     "ref": "סוכני הבינה AI-SDLC episode (Episode 34)"
+    }
+   ],
+   "why": "Paging systems assume someone is on call. A timed loop after each merge watches exactly the window in which a regression is likely and then stops, which matches Google's advice to alert on symptoms and keep the signal small. Augment and Uber run continuous paging and managed on-call agents at team scale, which is the better choice once a service has real traffic and more than one owner.",
+   "who_does_it": [
+    {
+     "who": "Augment Code",
+     "what": "Four-state flow Requirements, Ticket, PR, Prod with PagerDuty in the loop; reported merge time 11.2h to 3.1h.",
+     "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+    },
+    {
+     "who": "Uber",
+     "what": "Managed agents watch on-call alert channels and self-heal CI at company scale.",
+     "url": "https://www.uber.com/us/en/blog/efficient-software-factory/"
+    },
+    {
+     "who": "Sentry",
+     "what": "Seer scores incoming errors for actionability and drafts fixes.",
+     "url": "https://docs.sentry.io/product/ai-in-sentry/seer/autofix/"
+    },
+    {
+     "who": "Google SRE",
+     "what": "Monitoring guidance: page on symptoms, keep alerts few and actionable.",
+     "url": "https://sre.google/sre-book/monitoring-distributed-systems/"
+    }
+   ],
+   "combines": [
+    [
+     "Timed loop in the approved-loops file",
+     "Alert filter with a standing-instructions file",
+     "The filter decides which loop findings reach you."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Continuous production monitoring with paging",
+     "Look at it when something breaks",
+     "Standing monitoring and no monitoring exclude each other."
+    ]
+   ]
+  },
+  {
+   "id": "monitoring.push-to-spike-linker",
+   "component": "monitoring",
+   "name": "Push-to-spike linker",
+   "summary": "An agent links performance or database spikes to the push that caused them.",
+   "prerequisites": [
+    "monitoring.post-merge-watch-loop"
+   ],
+   "depends_on": [
+    "run_records.run-folder"
+   ],
+   "deep_dive": null,
+   "phase": "Review, merge and ship",
+   "explanation": "Some problems do not show up in the first hour. A database load rises a day later, or latency creeps up after a weekend. A **push-to-spike linker** is an agent that compares metrics before and after each push and, when it sees a spike, names the commit most likely to have caused it.\n\nThe basic idea is attribution. For that you need two maps: commit to ticket to run (the run folder and its journal), and metric to time. When a spike starts, the agent lists the pushes in the window before it, checks which touched the relevant code (a query, an index, a loop), and opens a ticket naming the suspect. It should be **propose-only**: it files evidence, it does not roll back by itself.\n\nInstrumentation comes first. You need correlation IDs, latency per external call, and database timeouts and pool sizes. Writing deploy status to the exact commit helps too.\n\nThen be careful about overlap. When two changes land together, the signal blurs; one source describes a spike that an ordinary change hid. List all candidate causes rather than testing them one at a time, and fan out one executor per data source (metrics, logs, source host) to merge into a single report.\n\nNo source gives measured precision for this. Treat it as a trial. For a team whose services export no metrics it is premature: there is nothing to compare yet.",
+   "diagram": {
+    "title": "From spike to suspect commit",
+    "nodes": [
+     {
+      "id": "met",
+      "label": "Metrics and DB load",
+      "kind": "store"
+     },
+     {
+      "id": "spk",
+      "label": "Spike detected",
+      "kind": "gate"
+     },
+     {
+      "id": "push",
+      "label": "Recent pushes and releases",
+      "kind": "store"
+     },
+     {
+      "id": "rf",
+      "label": "Run folders and journals",
+      "kind": "store"
+     },
+     {
+      "id": "ag",
+      "label": "Linker agent (propose-only)",
+      "kind": "actor"
+     },
+     {
+      "id": "tk",
+      "label": "Ticket naming suspect commit",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "met",
+      "spk"
+     ],
+     [
+      "spk",
+      "ag",
+      "triggers"
+     ],
+     [
+      "push",
+      "ag"
+     ],
+     [
+      "rf",
+      "ag",
+      "commit to ticket"
+     ],
+     [
+      "ag",
+      "tk"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Skip until a service has metrics",
+     "what": "Do nothing; revisit when a deployed service exports metrics.",
+     "pros": [
+      "No wasted work",
+      "Honest about the gap"
+     ],
+     "cons": [
+      "No slow-regression detection"
+     ],
+     "fits_when": "Services that export no metrics today.",
+     "recommended": true,
+     "sources": [],
+     "thin_evidence": true
+    },
+    {
+     "name": "Daily before/after compare agent",
+     "what": "Once a day an agent compares DB and latency metrics around each deploy and opens a ticket naming the suspect commit.",
+     "pros": [
+      "Finds slow regressions",
+      "Propose-only, low risk"
+     ],
+     "cons": [
+      "Needs metrics and run folders",
+      "Unmeasured precision"
+     ],
+     "fits_when": "A deployed service with metrics and several pushes a day.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Closing the loop: coding agents, telemetry and self-improving software (Arize)",
+       "url_or_ref": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Google SRE Workbook ch.16: Canarying Releases",
+       "url_or_ref": "https://sre.google/workbook/canarying-releases/",
+       "type": "book"
+      }
+     ]
+    },
+    {
+     "name": "Commit status from deploy",
+     "what": "Write deploy status back to each commit through the git host.",
+     "pros": [
+      "Cheap attribution"
+     ],
+     "cons": [
+      "Says nothing on metrics alone"
+     ],
+     "fits_when": "Repos on a git host with CI.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Flux notification providers: git commit status",
+       "url_or_ref": "https://fluxcd.io/flux/components/notification/providers/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Vercel docs: software factories",
+       "url_or_ref": "https://vercel.com/docs/agent-resources/software-factory",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Manual bisect when it hurts",
+     "what": "Look at recent commits by hand.",
+     "pros": [
+      "No tooling"
+     ],
+     "cons": [
+      "Slow; overlapping faults mislead"
+     ],
+     "fits_when": "Rare incidents.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "git-bisect manual",
+       "url_or_ref": "https://git-scm.com/docs/git-bisect",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Proposal, and for now a deliberate skip: wait for one deployed service with real latency and load metrics, then start with a daily propose-only before/after compare agent. Reason: Google's canarying guidance compares metrics before and after a change, which needs baselines that a service must export first.",
+   "example": "Every morning a job reads the last 24 hours of deploys from the deploy log: each has a time, commit range and ticket id. It queries database CPU and p95 latency, finds that p95 for `/search` rose from 180 ms to 320 ms starting 14:10, and that a deploy at 14:07 contained 3 commits. The agent runs the query plan for the endpoint, sees one commit removed an index hint, and opens a ticket: 'Suspect: commit a1b2c3 (removed hint); evidence: plan diff, graph, deploy time; confidence medium.' A human confirms and the fix ships. The journal records whether the suspect was right.",
+   "pitfalls": [
+    "Building it before there is a metrics source.",
+    "Blaming the last push when two changes overlap.",
+    "Letting the agent act, not propose.",
+    "Trusting attribution with no measured precision.",
+    "Missing correlation IDs, so metrics cannot be tied to a request."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Skip the agent; watch a weekly dashboard of latency and DB load next to a deploy list."
+    },
+    {
+     "scope": "Small team",
+     "note": "Daily linker job, propose-only, with a hit-rate column in the journal."
+    },
+    {
+     "scope": "Org",
+     "note": "Fan-out workers per data source, deploy status on commits, integration with the incident system, and hit-rate reporting per service."
+    }
+   ],
+   "current_state": "Most teams start with manual attribution: when a metric spikes, an engineer scrolls recent deploys and commits by hand. Deploy times and commit ranges are rarely stored next to the metrics.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Suspect hit rate",
+     "what_it_tells": "Whether the linker is trustworthy",
+     "how_measured": "Confirmed correct top suspects divided by tickets opened",
+     "baseline": "No baseline; trial",
+     "target": "Above 60% before raising authority"
+    },
+    {
+     "name": "Time to attribute",
+     "what_it_tells": "How fast a regression gets a cause",
+     "how_measured": "Hours from spike start to ticket naming a suspect",
+     "baseline": "Days",
+     "target": "Under 24 hours"
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure: fan-out executors; missed link on overlapping faults",
+     "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p.32 and p.24"
+    },
+    {
+     "title": "FluxCD Official Documentation: commit status notifications",
+     "ref": "FluxCD Official Documentation, p.109"
+    },
+    {
+     "title": "Code Review for AI Agents (correlation IDs, call latency spans)",
+     "ref": "Code Review for AI Agents, p.18"
+    }
+   ],
+   "why": "Linking a push to a performance spike needs three things together: a per-run record mapping commits to tickets, a watch loop, and a service with real metrics. Google's SRE workbook describes comparing a change's metrics against a baseline, and Arize shows agents querying traces as ground truth. Until a service exports metrics, manual bisect is enough and building a linker is wasted work.",
+   "who_does_it": [
+    {
+     "who": "Arize (Phoenix)",
+     "what": "Agents query OpenTelemetry traces to check whether a change resolved or caused a regression.",
+     "url": "https://arize.com/blog/closing-the-loop-coding-agents-telemetry-and-the-path-to-self-improving-software/"
+    },
+    {
+     "who": "Google SRE",
+     "what": "Canarying compares a canary's metrics with a control to catch bad releases.",
+     "url": "https://sre.google/workbook/canarying-releases/"
+    },
+    {
+     "who": "Flux project",
+     "what": "Notification controller can post deploy results as a Git commit status.",
+     "url": "https://fluxcd.io/flux/components/notification/providers/"
+    }
+   ],
+   "combines": [
+    [
+     "Commit status from deploy",
+     "Daily before/after compare agent",
+     "Commit status marks each commit; the agent compares around it."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Skip until a service has metrics",
+     "Daily before/after compare agent",
+     "Skip now or build now."
+    ]
+   ]
+  }
+ ]
+}

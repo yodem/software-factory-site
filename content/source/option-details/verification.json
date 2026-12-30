@@ -1,0 +1,263 @@
+{
+ "verification.verify-entrypoint": {
+  "Per-repo verify script": {
+   "do_it": [
+    "Create scripts/verify.sh in each repo with set -euo pipefail so any failing step ends the script non-zero.",
+    "Order the steps cheapest first: format, types, unit tests, then build or slower tests.",
+    "Print one line on success (verify ok, with seconds) and only the failing file, line and message on failure.",
+    "Name the script in CLAUDE.md as the only way to claim a task done.",
+    "Break something on purpose once and confirm the script exits non-zero.",
+    "Keep the whole run under a couple of minutes; split slow suites into a second tier."
+   ],
+   "pitfalls": [
+    "Piping a step through tee or grep hides its exit code, so a failed check exits 0.",
+    "A flaky step teaches the agent to rerun instead of fix; quarantine it with a written reason."
+   ],
+   "example": {
+    "who": "OpenAI harness team",
+    "what": "The team gave Codex a short AGENTS.md that points at a repo-local system of record, and enforced architecture with custom lints whose error messages carry the fix. Agents read the failure text and corrected their own code, across roughly 1,500 PRs with no hand-written code.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Verify skill or MCP tool": {
+   "do_it": [
+    "Write a verify skill in .claude/skills/ whose body says how to detect the stack and which commands to run.",
+    "Optionally wrap it as an MCP tool that inspects repo files (package.json, pyproject.toml) and picks the checks.",
+    "Make the tool parse raw output and return a short pass or fail summary to save context.",
+    "Share one skill across repos and add per-repo overrides only where needed.",
+    "Log which checks ran, so a pass can be audited later."
+   ],
+   "pitfalls": [
+    "A skill is a request, not a gate: the agent can skip it, so back it with a hook or the task gate.",
+    "Auto-detection can run the wrong checks for an unusual repo; test it on each project once."
+   ],
+   "example": {
+    "who": "Spotify (Honk)",
+    "what": "Verifiers activate from repo contents behind an abstract verify tool, and their output is parsed so the agent sees only what it needs. Spotify names the worst failure as a PR that passes but is wrong, which is why the verifiers exist.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   }
+  },
+  "List commands in CLAUDE.md only": {
+   "do_it": [
+    "Put the exact build, lint and test commands in the first lines of CLAUDE.md.",
+    "Add one sentence: run these before saying done and paste the result.",
+    "Keep the file short so the commands are not buried.",
+    "Re-read it when a check changes, and delete stale commands.",
+    "Plan to graduate to a script once you catch the agent skipping a step."
+   ],
+   "pitfalls": [
+    "Nothing enforces it; the agent may skip or only run the checks it likes.",
+    "Commands drift out of date silently when no script runs them."
+   ],
+   "example": null
+  }
+ },
+ "verification.mechanical-checks-outside-llm": {
+  "Test-file diff guard in the task gate": {
+   "do_it": [
+    "Write a script that runs git diff --name-only against the base branch and matches tests/ paths and the plan's check files.",
+    "Fail the gate when any matched file changed and the approved plan does not allow it.",
+    "Read the plan and the base from the main branch, not from the change under review.",
+    "Run the guard from the orchestrator or CI, never from inside the agent's session.",
+    "When it fires, print the file and the rule so the fix is obvious.",
+    "Add a hook that blocks edits to the protected paths as a second wall."
+   ],
+   "pitfalls": [
+    "Guarding only tests/ misses config files that define the checks (CI, lint rules).",
+    "A guard that lives in CLAUDE.md is a request; it must be code that exits non-zero."
+   ],
+   "example": {
+    "who": "Joe Paravisini",
+    "what": "A fresh-context validator checks that tests were not altered.",
+    "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+   }
+  },
+  "Hash the checks at plan approval": {
+   "do_it": [
+    "At plan approval, compute a hash over the test files and the check commands and store it in the plan file.",
+    "Before merge, recompute the hash from the branch and compare it.",
+    "Allow a deliberate change only through a new plan approval that updates the stored hash.",
+    "Run the compare from the orchestrator, outside the agent's session.",
+    "Report a hash mismatch with the list of files that differ."
+   ],
+   "pitfalls": [
+    "Tests legitimately added by the plan will change the hash; define which files count.",
+    "A stored hash in a file the agent can edit proves nothing; keep it in the approved plan copy."
+   ],
+   "example": null
+  },
+  "Separate assurance plane": {
+   "do_it": [
+    "Run a verifier in a fresh context with read-only access to the branch.",
+    "Give it the spec and the public interfaces, not the builder's tests or reasoning.",
+    "Have it write evidence (commands run, outputs, screenshots) to a file the builder cannot edit.",
+    "Send the builder counterexamples only, never the verifier's test source.",
+    "Gate merge on the verifier's evidence plus the mechanical checks.",
+    "Try a different model family for the verifier when budget allows."
+   ],
+   "pitfalls": [
+    "Doubles the cost per change; reserve it for risky paths.",
+    "A verifier that sees the builder's summary inherits its blind spots."
+   ],
+   "example": {
+    "who": "Emmanuel Goossaert",
+    "what": "The author reports giving each stage a fresh context and trusting only mechanical checks run by the loop outside the LLM sessions, because agents claimed reviews they never did. Tests were written from the spec, not from the code.",
+    "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+   }
+  }
+ },
+ "verification.e2e-proof": {
+  "Preview deploy plus a QA agent": {
+   "do_it": [
+    "Deploy each branch to a preview URL with a seeded test user and fixture data.",
+    "Write the journey as a short checklist of steps with an expected result for each.",
+    "Have a cheap model drive Playwright or Puppeteer through it and capture desktop and mobile screenshots.",
+    "Require the PASS line to cite the observed evidence from the tester's own steps.",
+    "Record unreachable surfaces as not reached, never as pass.",
+    "Attach the screenshots to the PR and the ticket.",
+    "Require a regression test that fails before the fix, and map each piece of evidence to an acceptance criterion (Golds)."
+   ],
+   "pitfalls": [
+    "A check that would also pass if the feature were broken proves nothing; assert on the changed behavior.",
+    "Evidence taken from the runner's boot banner instead of the tester's steps is not proof."
+   ],
+   "example": {
+    "who": "Anant Jain",
+    "what": "In the author's Symphony and Payment Links factory the human sits in an outer control loop and proof such as screenshots is attached to the change. Review layers run CI, an inline bot, an adversarial review, then the human.",
+    "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+   }
+  },
+  "Local run in the worktree": {
+   "do_it": [
+    "Make the app bootable per worktree on isolated ports with its own data directory.",
+    "Give the agent a script that boots it, waits for ready, and tears it down.",
+    "Drive the UI through CDP or a headless browser and save screenshots to the worktree.",
+    "Add a cheap health check (a request that must return 200) before the journey.",
+    "Stop the process and free the ports when the run ends."
+   ],
+   "pitfalls": [
+    "Port or database clashes between parallel worktrees give false failures.",
+    "A local run on a mock does not show deployed behavior; keep one real check on the preview."
+   ],
+   "example": {
+    "who": "OpenAI harness team",
+    "what": "Their app was bootable per git worktree, and Codex drove it through the Chrome DevTools Protocol with an ephemeral observability stack. The bottleneck then moved to human QA.",
+    "url": "https://openai.com/index/harness-engineering/"
+   }
+  },
+  "Scenario evals for agents and jobs": {
+   "do_it": [
+    "Pick two or three real inputs (a sample document, a recorded request) and store them as fixtures.",
+    "Run the real job or agent on each fixture in a clean environment.",
+    "Save the output and a short diff against the expected result as the proof.",
+    "Check the output on a property that matters (count, schema, a known value), not exact text.",
+    "Re-run the scenarios in the verify step and keep the evidence next to the PR."
+   ],
+   "pitfalls": [
+    "Exact-text expectations break on harmless wording changes; assert on structure.",
+    "A fixture that never fails is decoration; confirm it fails when the code is wrong."
+   ],
+   "example": null
+  }
+ },
+ "verification.holdout-scenarios": {
+  "Held-back eval cases": {
+   "do_it": [
+    "Pick two cases per repo from your existing eval set and move them to a folder outside the builder's worktree.",
+    "Never mention that folder in a brief, plan, or CLAUDE.md the builder reads.",
+    "At verify time, copy the cases in, run them, and delete the copies.",
+    "Return only pass or fail and a one-line symptom to the builder, never the case source.",
+    "Retire or refresh a case when it has leaked or the behavior changed."
+   ],
+   "pitfalls": [
+    "Pasting a held-back case into a note or brief teaches it to the builder.",
+    "Two cases is a thin signal; add cases as real bugs appear."
+   ],
+   "example": {
+    "who": "StrongDM",
+    "what": "Their principles describe a validation harness and looping until scenarios pass and stay passing. Simon Willison reports the scenarios are kept as a holdout set outside the codebase, with an LLM judging satisfaction.",
+    "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+   }
+  },
+  "Private scenario repo": {
+   "do_it": [
+    "Create a separate private repo for scenarios, readable only by the verify step.",
+    "Write scenarios as end-to-end journeys against a preview or a digital twin of external services.",
+    "Mount the repo at verify time through a read-only token the builder does not have.",
+    "Write results to a file and return pass or fail with a short symptom.",
+    "Review the scenarios on a schedule and add one for each escaped bug."
+   ],
+   "pitfalls": [
+    "Digital twins are costly to build and drift from the real service.",
+    "If the token is available to the builder's environment, the holdout is no longer hidden."
+   ],
+   "example": {
+    "who": "StrongDM",
+    "what": "Willison reports scenarios live outside the repo and run against Digital Twin Universe clones of Okta, Jira, Slack and Google. Treat the spend (about $1k per day in tokens per engineer) as a vendor figure, not a promise.",
+    "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+   }
+  },
+  "Standing control group": {
+   "do_it": [
+    "Choose a rule or learning you inject into sessions (a CLAUDE.md line, a skill).",
+    "Randomly run a fraction of sessions without it and tag each session with the arm.",
+    "Score outcomes with the same check (verify pass, review findings fixed).",
+    "Compare after a fixed number of sessions and keep, change or drop the rule.",
+    "Record the result next to the rule."
+   ],
+   "pitfalls": [
+    "Small samples make noise look like a result.",
+    "If the control arm leaks the rule through other files, the comparison is void."
+   ],
+   "example": null
+  }
+ },
+ "verification.challenger-tests": {
+  "Challenger lens in the review step": {
+   "do_it": [
+    "Add a challenger lens to your review workflow that only fires on risky changes (auth, data, money, migrations).",
+    "Start it as a fresh subagent that gets the spec and the diff, not the builder's reasoning.",
+    "Ask it for adversarial tests: boundary inputs, other users, repeated calls.",
+    "Run the tests; send failures back to the builder as counterexamples.",
+    "Do not let the challenger edit the code."
+   ],
+   "pitfalls": [
+    "Without a spec the challenger invents requirements and blocks correct work.",
+    "Running it in the builder's session lets context anchoring hide the flaws."
+   ],
+   "example": null
+  },
+  "Spec-only challenger on another family": {
+   "do_it": [
+    "Hand the challenger the spec and public interfaces only.",
+    "Run it on a different model family than the builder.",
+    "Have it write tests and run them in a sandbox copy.",
+    "Return counterexamples (input, expected, observed) to the builder, never the test source.",
+    "Keep a record of which family built and which challenged."
+   ],
+   "pitfalls": [
+    "Higher cost and latency; use for high-stakes changes.",
+    "Different families still share some blind spots; do not call the result independent."
+   ],
+   "example": null
+  },
+  "Property and differential tests": {
+   "do_it": [
+    "Pick a function with a clear invariant (round trip, idempotence, ordering).",
+    "Write a property test with Hypothesis or fast-check that generates edge cases.",
+    "For rewrites, run old and new code on the same inputs and compare outputs.",
+    "Keep an approved-differences list for intended changes.",
+    "Run the property tests in the verify script from the orchestrator."
+   ],
+   "pitfalls": [
+    "Properties written by the builder from its own code only confirm its assumptions; derive them from the spec.",
+    "Unbounded generators make slow, flaky runs; set seeds and limits."
+   ],
+   "example": {
+    "who": "Emmanuel Goossaert",
+    "what": "Property tests and mutation checks run by the loop outside the LLM.",
+    "url": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/"
+   }
+  }
+ }
+}

@@ -1,0 +1,904 @@
+{
+  "leaves": [
+    {
+      "id": "merge_gates.agent-written-pr",
+      "component": "merge_gates",
+      "name": "Agent-written PR",
+      "summary": "The PR body is written for agents and humans and carries a QA checklist.",
+      "prerequisites": [
+        "verification.e2e-proof"
+      ],
+      "depends_on": [
+        "spec.ticket-spec-file"
+      ],
+      "deep_dive": null,
+      "phase": "Review, merge and ship",
+      "explanation": "A pull request (PR) is the page where a change asks to be merged. In a factory run by agents, the PR has **three readers**: the reviewing agents, the machines (CI, preview environments) and the human who decides to merge. Most teams write it for the human only. The field research argues the opposite: agents read the PR far more often than people do, so the body should work as a **context store**.\n\nStart with the basics. A good body has five parts: a summary, design notes, the decisions taken and why, how it was tested, and a **QA checklist**. The checklist is the important part. Each item is a flow a user would do, and the QA agent ticks it only after it ran the flow and has proof: a screenshot, a log, a short video.\n\nNext, order matters. Open the PR only when the implementation is done and proof exists, because opening it usually starts the preview environment the QA agent needs. Add a **plan-conformance line**: the implemented changes equal the approved plan and nothing beyond it. Say who the named human owner is.\n\nLast, keep the PR small. Decide the size at planning, not at review. A common split is mock-first: merge the mocked frontend, then the backend. A published branch-explainer skill adds a useful discipline: describe behaviour BEFORE and AFTER, and label every claim as direct, corroborated, inferred or unknown, so a reader knows what was actually seen. Vendor numbers here are directional, and one source claims merging 15,000 lines unread with no artifact to check.",
+      "diagram": {
+        "title": "One PR, three readers",
+        "nodes": [
+          {
+            "id": "imp",
+            "label": "Implementation done",
+            "kind": "step"
+          },
+          {
+            "id": "pr",
+            "label": "PR body: summary, decisions, QA checklist",
+            "kind": "artifact"
+          },
+          {
+            "id": "prev",
+            "label": "Preview environment",
+            "kind": "store"
+          },
+          {
+            "id": "qa",
+            "label": "QA agent runs checklist",
+            "kind": "actor"
+          },
+          {
+            "id": "ev",
+            "label": "Proof: screenshots, logs",
+            "kind": "artifact"
+          },
+          {
+            "id": "conf",
+            "label": "Plan conformance check",
+            "kind": "gate"
+          },
+          {
+            "id": "hum",
+            "label": "Human reads proof, merges",
+            "kind": "actor"
+          }
+        ],
+        "edges": [
+          [
+            "imp",
+            "pr",
+            "opens"
+          ],
+          [
+            "pr",
+            "prev",
+            "starts"
+          ],
+          [
+            "prev",
+            "qa"
+          ],
+          [
+            "qa",
+            "ev",
+            "attaches"
+          ],
+          [
+            "ev",
+            "conf"
+          ],
+          [
+            "pr",
+            "conf",
+            "plan vs diff"
+          ],
+          [
+            "conf",
+            "hum",
+            "passes"
+          ],
+          [
+            "conf",
+            "imp",
+            "drift: fix"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Template plus script check",
+          "what": "A fixed PR body template (summary, decisions, testing, QA checklist, plan-conformance line) and a small script that fails when a section is empty or a checklist item has no evidence link.",
+          "pros": [
+            "Deterministic: a script, not a prompt, decides if the body is complete",
+            "Cheap and works on any repo host",
+            "Agents can parse the same sections"
+          ],
+          "cons": [
+            "Checks shape, not truth: an agent can write a polished but false checklist",
+            "Needs the evidence to exist first"
+          ],
+          "fits_when": "Teams with many repos; you want a floor everywhere.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Anant Jain: building the software factory",
+              "url_or_ref": "https://www.anantjain.xyz/posts/building-the-software-factory",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Rewriting our pull request process for AI-written code (James Duffy)",
+              "url_or_ref": "https://duffy.xyz/2026/rewriting-our-pull-request-process-for-ai-written-code/",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Behaviour before/after explainer",
+          "what": "Generate a handoff report per branch: BEFORE vs AFTER behaviour, eight fixed questions, evidence label per claim, separate business and technical views.",
+          "pros": [
+            "Forces honest labelling: inferred and unknown are named",
+            "Reviewer gets shape of the change, not a file list",
+            "Deployment and rollback questions answered up front"
+          ],
+          "cons": [
+            "Heavy for a one-line change",
+            "Another artifact to keep in sync"
+          ],
+          "fits_when": "Changes that touch deployment, data or many files; a human must decide fast.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Faros AI: the AI productivity paradox (vendor telemetry)",
+              "url_or_ref": "https://www.faros.ai/blog/ai-software-engineering",
+              "type": "company-eng-blog"
+            }
+          ],
+          "thin_evidence": true
+        },
+        {
+          "name": "Preview-environment proof PR",
+          "what": "Open the PR at the end of implementation so a per-PR preview exists; cheap agents log in with seeded data, run the checklist with a browser driver and post screenshots on the PR and ticket.",
+          "pros": [
+            "Proof is real runtime behaviour",
+            "Human tries the feature and reads evidence instead of the diff"
+          ],
+          "cons": [
+            "Needs preview infra; vendor-reported flow with one source",
+            "Agent-written E2E can still test its own assumptions"
+          ],
+          "fits_when": "Web apps with a deployable per-PR preview.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "How Ramp built a full-context background coding agent on Modal",
+              "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Give Claude a feedback loop (Claude Academy, AI-native SDLC playbook, snippet)",
+              "url_or_ref": "https://academy.claude.com/courses/ai-native-sdlc-playbook/give-claude-a-feedback-loop",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Free-form description",
+          "what": "Whatever the agent writes, reviewed by eye.",
+          "pros": [
+            "Zero setup"
+          ],
+          "cons": [
+            "Varies run to run; no proof; nothing for agents to read"
+          ],
+          "fits_when": "Throwaway experiments only.",
+          "recommended": false,
+          "sources": [],
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "If the person receiving the PR still has to discover whether the code works, the factory has handed the most important work back to a human.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        }
+      ],
+      "recommendation": "This is a proposal for your team, not something already decided. Take the template-plus-script option as the floor on every repo, and add the before/after explainer sections only for changes that touch deployment or data. Wire your QA journey output into every PR body, require an evidence link per checked item, and add a plan-conformance line that compares the diff to the approved plan. Keep a human merge go-ahead. Why: reviewers need evidence and authorship in a fixed place, and a template plus a script makes the agents fill it; Duffy and Anant Jain both report this works.",
+      "example": "An agent run on your web app finishes ticket 212, \"Add RSS link to the footer\". A PR-body check script runs on the draft body and finds all five sections. The QA checklist has two items: \"footer shows the RSS icon on desktop\" and \"on mobile\". The QA agent opens the preview URL, takes two screenshots, and links them next to each item. The plan-conformance line reads: \"Plan said: footer.tsx and one test. Diff touches: footer.tsx, footer.test.tsx. Nothing else.\" The check passes. The reviewer looks at the two screenshots, tries the link once and approves with a one-line merge go-ahead. If the diff had also touched `package.json`, the conformance line would fail and the PR would go back to the agent.",
+      "pitfalls": [
+        "The agent that wrote the code also writes the checklist, so it tests its own assumptions. Let a second agent or a fixed template own the checklist.",
+        "A checklist ticked with no evidence link. Make the script reject that.",
+        "Opening the PR early with no proof, then treating CI green as proof.",
+        "PR size decided at review time, when it is too late to split.",
+        "Copying vendor claims (unread merges, 1,300 PRs a week) as if they were measured for your team."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One PR template in the repo with Summary, Decisions, Testing and a self-run checklist; paste a screenshot or command output as proof."
+        },
+        {
+          "scope": "Small team",
+          "note": "Add a per-PR preview environment and a QA agent that runs the checklist; the human merges after trying the feature."
+        },
+        {
+          "scope": "Org",
+          "note": "Standard template enforced by a bot, plan-conformance check, proof stored with the ticket, and risk-based routing for who must review."
+        }
+      ],
+      "current_state": "Capture what exists: open the last 10 merged PRs and tick which have a stated behavior change, a test result, and proof of a run. Note whether a preview environment exists and who reads PRs besides humans.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "PRs with proof attached",
+          "what_it_tells": "Whether review starts from evidence",
+          "how_measured": "Share of merged PRs in the last 30 days with run output, screenshot or video",
+          "baseline": "Near 0% for most teams starting out",
+          "target": "90% or more"
+        },
+        {
+          "name": "Review rounds per PR",
+          "what_it_tells": "Whether the PR body answers reviewer questions",
+          "how_measured": "Average count of change-request rounds before merge",
+          "baseline": "Unknown; measure first",
+          "target": "Down by a third"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Stripe Minions: one-shot end-to-end coding agents",
+          "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+        },
+        {
+          "title": "Ship / Show / Ask, Martin Fowler",
+          "ref": "https://martinfowler.com/articles/ship-show-ask.html"
+        }
+      ],
+      "why": "James Duffy rewrote his team's PR template so agents state authorship, harness and the prompt, and Anant Jain attaches screenshots as proof before human review. A fixed template plus a script check makes empty sections fail mechanically. Preview-environment proof is stronger but costs infrastructure; the before/after explainer is for changes touching deployment or data.",
+      "who_does_it": [
+        {
+          "who": "James Duffy",
+          "what": "Team PR template with authorship, harness and prompt sections, filled by agents.",
+          "url": "https://duffy.xyz/2026/rewriting-our-pull-request-process-for-ai-written-code/"
+        },
+        {
+          "who": "Ramp",
+          "what": "Preview sandbox with browser verification; about half of merged PRs from its agent.",
+          "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+        },
+        {
+          "who": "Anant Jain",
+          "what": "Proof attached to the PR; layered CI, bot and human review.",
+          "url": "https://www.anantjain.xyz/posts/building-the-software-factory"
+        },
+        {
+          "who": "Stripe",
+          "what": "Over 1,300 PRs a week, all human-reviewed.",
+          "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+        }
+      ],
+      "combines": [
+        [
+          "Template plus script check",
+          "Preview-environment proof PR",
+          "Template carries the proof link."
+        ],
+        [
+          "Template plus script check",
+          "Behaviour before/after explainer",
+          "Explainer as an extra section for risky changes."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Free-form description",
+          "Template plus script check",
+          "One PR body format per repo."
+        ]
+      ]
+    },
+    {
+      "id": "merge_gates.doc-freshness-gate",
+      "component": "merge_gates",
+      "name": "Doc freshness gate",
+      "summary": "Merge is blocked when changed code has stale docs per the freshness check.",
+      "prerequisites": [
+        "context.repo-docs-and-adrs",
+        "verification.verify-entrypoint"
+      ],
+      "depends_on": [],
+      "deep_dive": "docs",
+      "phase": "Review, merge and ship",
+      "explanation": "Documentation is what agents read first. If it is wrong, they act on wrong assumptions with full confidence, which is worse than having no docs. A **doc freshness gate** tries to stop that at the moment of change: when code changes and the docs that describe it do not, the merge is blocked or at least flagged.\n\nThe simplest version has three parts. First, a map from code paths to the docs that describe them (an entry-point doc such as a README, CLAUDE.md or an architecture note). Second, a script that looks at the diff, finds docs that map to changed paths, and checks whether those docs changed too, or whether the PR states \"no doc impact\" with a reason. Third, a mode switch: **off, observe, enforce**.\n\nStart in observe mode. The gate logs what it would have blocked, you review the false positives, and only then you enforce. Read the gate's rules from the base branch, so a PR cannot edit the check that judges it.\n\nBe honest about the evidence. The library describes the practice as detect-then-fix: a post-merge step asks \"which docs does this diff invalidate?\" and opens a doc PR, plus a weekly gardening loop that checks links and file references still resolve. No source describes a hard pre-merge block as field-proven. Treat blocking as a design choice you are trying, not a standard. Also give docs owners: a document nobody owns goes stale.",
+      "diagram": {
+        "title": "Freshness check at merge",
+        "nodes": [
+          {
+            "id": "diff",
+            "label": "PR diff",
+            "kind": "artifact"
+          },
+          {
+            "id": "map",
+            "label": "Path to doc map",
+            "kind": "store"
+          },
+          {
+            "id": "chk",
+            "label": "Freshness script (rules from base branch)",
+            "kind": "step"
+          },
+          {
+            "id": "gate",
+            "label": "Mode: off, observe, enforce",
+            "kind": "gate"
+          },
+          {
+            "id": "fix",
+            "label": "Update doc or state no impact",
+            "kind": "step"
+          },
+          {
+            "id": "merge",
+            "label": "Merge allowed",
+            "kind": "actor"
+          },
+          {
+            "id": "garden",
+            "label": "Weekly gardening loop",
+            "kind": "step"
+          }
+        ],
+        "edges": [
+          [
+            "diff",
+            "chk"
+          ],
+          [
+            "map",
+            "chk",
+            "reads"
+          ],
+          [
+            "chk",
+            "gate",
+            "stale docs?"
+          ],
+          [
+            "gate",
+            "fix",
+            "blocked or warned"
+          ],
+          [
+            "fix",
+            "chk",
+            "re-run"
+          ],
+          [
+            "gate",
+            "merge",
+            "clean"
+          ],
+          [
+            "garden",
+            "map",
+            "repairs"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Warn in the PR body check",
+          "what": "Add the freshness script to the existing PR body check as a warning that lists the docs the diff probably invalidates.",
+          "pros": [
+            "Smallest step; reuses a check you already run",
+            "Safe observe mode first"
+          ],
+          "cons": [
+            "A warning is easy to ignore",
+            "Path map must be kept"
+          ],
+          "fits_when": "You have a PR body check and little history of false positives.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Stop your docs drifting from your code: catch it on every change (Tessl, snippet)",
+              "url_or_ref": "https://tessl.io/blog/stop-your-docs-drifting-from-your-code-catch-it-on-every-change",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Rolling out AI code-review agents across an enterprise: four gates and the eight-week numbers (Lamplit Labs)",
+              "url_or_ref": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Hard block on stale docs",
+          "what": "CI fails when mapped docs are untouched and no no-impact note exists.",
+          "pros": [
+            "Docs cannot rot silently"
+          ],
+          "cons": [
+            "False positives frustrate; no source shows this works in the field",
+            "Agents may add filler doc edits to pass"
+          ],
+          "fits_when": "Repos where docs are a product (plugins, skills) and the map is accurate.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "We built a linter for documentation rot (Fiberplane)",
+              "url_or_ref": "https://blog.fiberplane.com/blog/drift-documentation-linter/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "How fresh are your docs? Score documentation freshness in CI (Dosu, snippet)",
+              "url_or_ref": "https://dosu.dev/blog/score-documentation-freshness-in-ci",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Post-merge doc PR plus weekly gardening",
+          "what": "After merge, an agent asks which docs the diff invalidates and opens a doc PR; a weekly loop checks links and file references.",
+          "pros": [
+            "Never blocks work",
+            "Matches the reported field practice"
+          ],
+          "cons": [
+            "Docs are stale between merge and the doc PR",
+            "One more PR to review"
+          ],
+          "fits_when": "Fast-moving repos where blocking would stall work.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+              "url_or_ref": "https://openai.com/index/harness-engineering/",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Keeping documentation up to date (Intent Engineering book, snippet)",
+              "url_or_ref": "https://intent-engineering-for-coding-agents.github.io/book/quality/keeping-docs-up-to-date.html",
+              "type": "book"
+            }
+          ]
+        },
+        {
+          "name": "Docs reviewed by hand",
+          "what": "The reviewer remembers to check docs.",
+          "pros": [
+            "No setup"
+          ],
+          "cons": [
+            "Reviewer memory is the weakest gate"
+          ],
+          "fits_when": "Never for agent-heavy repos.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "ADRs for coding agents: architectural context, optimized (Actual AI)",
+              "url_or_ref": "https://actual.ai/blog/agent-optimized-adrs",
+              "type": "company-eng-blog"
+            }
+          ],
+          "thin_evidence": true
+        }
+      ],
+      "recommendation": "A proposal, not a decision. Wire the freshness script into your PR-body check as a warning in observe mode, with a one-line path-to-doc map per repo. After about a month of logged results, promote it to enforce only for the repos where docs are shipped as a product (plugins, skills, public SDKs). Keep the post-merge doc PR and the weekly gardening loop as the backstop for everything else. Why: Lamplit's rollout shows warn-first then enforce works, and doc-drift tools make the check mechanical rather than an LLM question.",
+      "example": "In a repo that ships agent skills, a PR changes `skills/deploy/SKILL.md` to add a new step. The path map says changes under `skills/deploy/` map to `skills/deploy/README.md` and the stage list in the agent instructions file. The script finds neither doc in the diff. In observe mode it writes to the PR body: \"Warning: stale docs probable: skills/deploy/README.md, stage list.\" It also logs the warning so false positives can be counted. The agent adds the two doc edits, the script re-runs, and the warning clears. Later, the weekly gardening loop finds that a link in `skills/deploy/README.md` points to a renamed file and opens a one-line fix.",
+      "pitfalls": [
+        "Enforcing on day one, before the path map is accurate.",
+        "Letting the PR edit the check that judges it. Read rules from the base branch.",
+        "Agents adding meaningless doc edits to satisfy the gate. Pair it with a review of what changed in the doc.",
+        "Docs with no owner.",
+        "Assuming a blocking gate is proven: the sources describe detect-then-PR, not a hard block."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "A short entry-point doc plus a weekly script that checks paths and links; no blocking."
+        },
+        {
+          "scope": "Small team",
+          "note": "Doc-to-path map, observe mode for a month, then enforce on the two or three docs agents read first."
+        },
+        {
+          "scope": "Org",
+          "note": "Owners per doc, a platform-owned check read from the base branch, escape label with a logged reason, and a docs-health metric on the factory dashboard."
+        }
+      ],
+      "current_state": "Capture what exists: list the docs agents read first, who owns each, when each was last changed versus the code it describes, and whether any check runs on them today.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Docs stale at merge",
+          "what_it_tells": "How often code ships ahead of its docs",
+          "how_measured": "Share of PRs touching mapped paths without touching the doc (observe mode)",
+          "baseline": "Measure in observe mode",
+          "target": "Under 5%"
+        },
+        {
+          "name": "Broken references",
+          "what_it_tells": "Doc rot between merges",
+          "how_measured": "Count of dead paths or links found by the weekly job",
+          "baseline": "Unknown",
+          "target": "Zero open for more than a week"
+        }
+      ],
+      "sources": [
+        {
+          "title": "OpenAI: Harness engineering (doc gardening, short entry doc as a map)",
+          "ref": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "title": "Claude Code best practices (CLAUDE.md upkeep)",
+          "ref": "https://code.claude.com/docs/en/best-practices"
+        }
+      ],
+      "why": "Fiberplane built a CI linter that anchors docs to code via AST fingerprints because asking an LLM each commit is expensive, and Lamplit's rollout moved from comment mode to required check across 40 services. Warn first, log results, then enforce only where docs ship as a product. OpenAI's doc-gardening agent is the backstop.",
+      "who_does_it": [
+        {
+          "who": "Fiberplane",
+          "what": "drift check in CI anchors markdown specs to code symbols.",
+          "url": "https://blog.fiberplane.com/blog/drift-documentation-linter/"
+        },
+        {
+          "who": "OpenAI",
+          "what": "Doc-gardening agent and docs as system of record.",
+          "url": "https://openai.com/index/harness-engineering/"
+        },
+        {
+          "who": "Lamplit Labs",
+          "what": "Comment mode then required check, gate by gate, across 40 services.",
+          "url": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/"
+        }
+      ],
+      "combines": [
+        [
+          "Warn in the PR body check",
+          "Post-merge doc PR plus weekly gardening",
+          "Warning pre-merge, gardening as backstop."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Warn in the PR body check",
+          "Hard block on stale docs",
+          "One mode per repo: warn or block."
+        ]
+      ]
+    },
+    {
+      "id": "merge_gates.unattended-merge-graduation",
+      "component": "merge_gates",
+      "name": "Unattended merge graduation",
+      "summary": "Low-risk work classes earn unattended merge and lose it on one incident.",
+      "prerequisites": [
+        "security.path-risk-router",
+        "metrics.north-star-numbers",
+        "verification.e2e-proof"
+      ],
+      "depends_on": [
+        "learning.intervention-as-bug"
+      ],
+      "deep_dive": null,
+      "phase": "Review, merge and ship",
+      "explanation": "Unattended merge means a PR is merged with no human go-ahead. Nobody should start there. **Graduation** is the way to earn it safely: you do not grant it to the whole factory, you grant it to one **class of work** at a time, and you take it back on the first incident.\n\nBasics first. A work class is a kind of change with a clear path pattern, for example docs only, dependency bumps, changelog entries or test-only changes. A **classes file** lists each class, its path patterns, how many clean runs it needs, and its status (gated or unattended). A clean run is one where the run journal shows checks green, no revert and no human correction.\n\nThen the rules. A **risk router written in code** sets a floor: migrations, auth, permissions, infrastructure and secrets always need a human. The router can raise the floor but never lower it. If any incident or revert happens in a class, one \"andon cord\" flips it back to gated. Log who approved each merge, because accountability stays with a person.\n\nBe careful with the evidence. One vendor report says removing review without stronger verification raised incidents per PR about three times and review time five times. Stripe keeps a human on every merged agent PR, and Anthropic keeps approval for all changes even at 8x volume. The sources suggest aiming at roughly L4, and not at no-humans-on-code without holdout scenarios. A vendor CTO's unread-merge claim has no artifact.",
+      "diagram": {
+        "title": "A class earns and loses unattended merge",
+        "nodes": [
+          {
+            "id": "pr",
+            "label": "Agent PR",
+            "kind": "artifact"
+          },
+          {
+            "id": "router",
+            "label": "Risk router (path floor, in code)",
+            "kind": "gate"
+          },
+          {
+            "id": "cls",
+            "label": "Classes file: clean runs, status",
+            "kind": "store"
+          },
+          {
+            "id": "auto",
+            "label": "Unattended merge",
+            "kind": "step"
+          },
+          {
+            "id": "hum",
+            "label": "Human go-ahead",
+            "kind": "actor"
+          },
+          {
+            "id": "jr",
+            "label": "Run journal",
+            "kind": "store"
+          },
+          {
+            "id": "inc",
+            "label": "Revert or incident (andon cord)",
+            "kind": "gate"
+          }
+        ],
+        "edges": [
+          [
+            "pr",
+            "router"
+          ],
+          [
+            "router",
+            "cls",
+            "class?"
+          ],
+          [
+            "cls",
+            "auto",
+            "class graduated"
+          ],
+          [
+            "cls",
+            "hum",
+            "gated or high floor"
+          ],
+          [
+            "auto",
+            "jr",
+            "logs approver"
+          ],
+          [
+            "hum",
+            "jr"
+          ],
+          [
+            "jr",
+            "cls",
+            "counts clean runs"
+          ],
+          [
+            "jr",
+            "inc"
+          ],
+          [
+            "inc",
+            "cls",
+            "flip to gated"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "Per-class graduation with a classes file",
+          "what": "List classes with path patterns, required clean runs and status; count clean runs from the journal; any incident flips the class to gated.",
+          "pros": [
+            "Autonomy grows where risk is lowest",
+            "Reversible in one line",
+            "Matches a graduated autonomy posture"
+          ],
+          "cons": [
+            "Needs the journal and path router first",
+            "Someone must define classes"
+          ],
+          "fits_when": "You have a run journal and want to expand autonomy slowly.",
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "How much can you delegate to agents? (PostHog)",
+              "url_or_ref": "https://posthog.com/newsletter/agent-autonomy",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Who merges when the reviewer is a bot (Nicolas Borson)",
+              "url_or_ref": "https://borson.fr/blog/who-merges-when-the-reviewer-is-a-bot",
+              "type": "personal-blog"
+            },
+            {
+              "title": "How to build a no-slop software factory (Adam Golds)",
+              "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Always human go-ahead",
+          "what": "Every merge needs the one-line go-ahead.",
+          "pros": [
+            "Simplest; accountability is obvious",
+            "What Stripe and Anthropic report doing"
+          ],
+          "cons": [
+            "Review time is the ceiling on throughput"
+          ],
+          "fits_when": "Early stage or while the journal has few runs.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Minions: Stripe's one-shot, end-to-end coding agents, Part 2 (the two-round CI cap is from a search snippet)",
+              "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Running a Software Factory Efficiently at Uber Scale",
+              "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+              "type": "company-eng-blog"
+            }
+          ]
+        },
+        {
+          "name": "Global auto-merge when checks pass",
+          "what": "Merge any PR once CI and agent review are green.",
+          "pros": [
+            "Maximum speed"
+          ],
+          "cons": [
+            "Correlated failure of agent reviewers; vendor telemetry reports more incidents without stronger verification"
+          ],
+          "fits_when": "Only with holdout scenarios and digital twins outside the repo.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Simon Willison on the StrongDM software factory",
+              "url_or_ref": "https://simonwillison.net/2026/Feb/7/software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Fresh Eyes Beat a Second Family: a preregistered replay study of cross-family AI code review (Stephens)",
+              "url_or_ref": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/",
+              "type": "paper"
+            }
+          ],
+          "against": [
+            {
+              "claim": "Preregistered study of a self-merging pipeline: authors declined 1,152 findings and 16 bugs reached main.",
+              "source": "https://stephens.page/blog/fresh-eyes-beat-a-second-family/paper/"
+            },
+            {
+              "claim": "Trust belongs to the task, not the model getting better.",
+              "source": "https://posthog.com/newsletter/agent-autonomy"
+            },
+            {
+              "claim": "Ownership by risk class needs agreed evidence per level and a named revert owner; one rule for all changes ignores that.",
+              "source": "https://x.com/AdamGolds/status/2127724072268087551"
+            }
+          ]
+        },
+        {
+          "name": "Shadow mode for AI reviewers first",
+          "what": "A new reviewer or class runs in shadow, with sampled human audit of its automated approvals.",
+          "pros": [
+            "Measures independence before trusting it"
+          ],
+          "cons": [
+            "Slower to start"
+          ],
+          "fits_when": "Before any class graduates in a repo with real users.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "AI is approving our pull requests (Intercom)",
+              "url_or_ref": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Rolling out AI code-review agents across an enterprise: four gates and the eight-week numbers (Lamplit Labs)",
+              "url_or_ref": "https://blogs.lamplitlabs.com/posts/ai-sdlc-code-review-agents-enterprise-rollout/",
+              "type": "personal-blog"
+            }
+          ]
+        }
+      ],
+      "recommendation": "This is a proposal for a graduated-autonomy policy, not a decision already made. Keep \"merge needs a named human's go-ahead each time\" everywhere except one trial class: doc-only changes in one repo. Create the classes file, count clean runs from the run journal, and trial unattended merge after a fixed number of clean runs, for example ten. The risk router comes first: no class may include auth, secrets, migrations or infrastructure paths. One revert flips the class back. Why: PostHog and Borson both say trust belongs to the task (easy to check, cheap to undo), so graduate per class and revoke on one incident.",
+      "example": "The classes file has one row: `docs-main-repo`, patterns `docs/**/*.md`, needs 10 clean runs, status `gated`. The journal shows nine clean doc-only runs. The tenth finishes: checks green, router floor is Low, no revert in 14 days for any of the ten. A trial script records the trial and flips status to `unattended`, with an expiry date four weeks out. Two weeks later a doc-only PR is merged without a human click, and the owner sees it in the weekly summary with the approver field set to `class:docs-main-repo`. Then one merge is reverted because it broke a link. The andon cord flips the class back to `gated` the same day, and an entry in the trial log says why.",
+      "pitfalls": [
+        "Graduating the whole factory instead of one class.",
+        "A router that can lower the floor, so a clever PR argues its way past it.",
+        "Counting clean runs from agent self-reports instead of the journal.",
+        "No expiry date, so lessons harden into permanent rules.",
+        "Trusting vendor claims of unread merges; they have no artifact to check."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "Auto-merge only docs and dependency patches with CI green; everything else you merge yourself."
+        },
+        {
+          "scope": "Small team",
+          "note": "A classes file, counted from the journal; one named person owns flips back to gated."
+        },
+        {
+          "scope": "Org",
+          "note": "Platform-owned risk floors teams can tighten but not lower, shadow mode for new automated reviewers, sampled audits, and approver logging."
+        }
+      ],
+      "current_state": "Capture what exists: list which PR types already merge without review (often by accident), who can approve, and whether you can count clean runs per type from history.",
+      "maturity": "none",
+      "metrics": [
+        {
+          "name": "Unattended share",
+          "what_it_tells": "How much work merges without a human",
+          "how_measured": "Merged PRs in unattended classes divided by all agent PRs",
+          "baseline": "0%",
+          "target": "Rises only as clean-run evidence allows"
+        },
+        {
+          "name": "Revert rate by class",
+          "what_it_tells": "Whether a class deserves its status",
+          "how_measured": "Reverts within 14 days per class",
+          "baseline": "Unknown",
+          "target": "Under 2% per class"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Stripe Minions part 2 (human review on every merged PR)",
+          "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+        },
+        {
+          "title": "StrongDM Software Factory principles (scenarios outside the repo)",
+          "ref": "https://factory.strongdm.ai/principles"
+        },
+        {
+          "title": "Dan Shapiro: five levels from spicy autocomplete to the software factory",
+          "ref": "https://www.danshapiro.com/blog/2026/01/the-five-levels-from-spicy-autocomplete-to-the-software-factory/"
+        },
+        {
+          "title": "Ship / Show / Ask, Martin Fowler",
+          "ref": "https://martinfowler.com/articles/ship-show-ask.html"
+        },
+        {
+          "title": "Overcut webinar: measuring software factory impact (Yotpo, Dec 2026)",
+          "ref": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "why": "PostHog frames agent autonomy by two questions: is the work easy to check and cheap to undo. Borson's ladder keeps the classifier away from the reviewer. A classes file with counted clean runs applies that to your repos: doc-only changes first, auth and infrastructure never. Global auto-merge ignores the task; a preregistered study found self-merging pipelines still let bugs reach main. Golds ties each class to an owner chosen before the run, the evidence it needs and a named person who handles a revert.",
+      "who_does_it": [
+        {
+          "who": "PostHog",
+          "what": "Autonomy levels by checkability and reversibility; PR auto-stamper routes deny-list changes to a human.",
+          "url": "https://posthog.com/newsletter/agent-autonomy"
+        },
+        {
+          "who": "Intercom",
+          "what": "AI approves PRs under safety criteria; breaking-change downtime down 35% while deploys doubled.",
+          "url": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe"
+        },
+        {
+          "who": "StrongDM",
+          "what": "No human-written or human-reviewed code.",
+          "url": "https://simonwillison.net/2026/Feb/7/software-factory/"
+        },
+        {
+          "who": "Stripe",
+          "what": "Over 1,300 PRs per week, all human-reviewed.",
+          "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+        },
+        {
+          "who": "Adam Golds' team",
+          "what": "Names an owner before the run; low-risk changes auto-merge when the required evidence passes, medium-risk wait for the owner or a specialist, high-risk stop. The team agrees who reverts.",
+          "url": "https://x.com/AdamGolds/status/2127724072268087551"
+        },
+        {
+          "who": "Yotpo (via Overcut)",
+          "what": "CODEOWNERS is the auto-merge backbone: listed paths never auto-merge; teams remove paths as tests improve. An eligibility agent scores blast radius after review and fix; above a threshold the PR is labelled ready for auto-merge. Eligibility is now the bottleneck.",
+          "url": "https://overcut.ai/community/events/measuring-software-factory-impact/"
+        }
+      ],
+      "combines": [
+        [
+          "Per-class graduation with a classes file",
+          "Shadow mode for AI reviewers first",
+          "Shadow mode is the entry gate for each class."
+        ]
+      ],
+      "conflicts": [
+        [
+          "Always human go-ahead",
+          "Global auto-merge when checks pass",
+          "Opposite ends of the same dial."
+        ]
+      ]
+    }
+  ]
+}

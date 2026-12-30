@@ -1,0 +1,112 @@
+{
+ "monitoring.post-merge-watch-loop": {
+  "Timed loop in the approved-loops file": {
+   "do_it": [
+    "List each watch in the approved-loops file with objective, allowed actions, the check script, window (for example 24 hours), a cap on checks per hour and an exit condition.",
+    "Point the check at your existing health or smoke script and the alerts log for that project.",
+    "Make the merge step register a watch entry automatically for the merged project.",
+    "On failure, write a line to the alerts log and open a ticket naming the merge commit and the rollback tag.",
+    "At the end of the window write 'clean, <window>' to the run record and stop the loop."
+   ],
+   "pitfalls": [
+    "A window with no end; the loop runs and costs forever.",
+    "Watching only for errors, so quiet failures such as a nightly job producing no output pass."
+   ],
+   "example": null
+  },
+  "Continuous production monitoring with paging": {
+   "do_it": [
+    "Choose a service that actually has users and an uptime promise; do not start with an internal script.",
+    "Export structured logs, request IDs and basic metrics from it.",
+    "Set alert rules on a few user-facing symptoms and route them to one channel you read.",
+    "Review noisy alerts weekly and delete or tune them.",
+    "Link each alert to the ticket and the last merge."
+   ],
+   "pitfalls": [
+    "Too many alerts, so the real one is ignored.",
+    "Building paging for projects with no users."
+   ],
+   "example": {
+    "who": "Augment (adjacent)",
+    "what": "Wired Linear, GitHub, Slack and PagerDuty into a four-state flow from requirements to production, and reports a 14-day revert rate falling from 1.9 percent to 0.4 percent. Vendor self-report from a company team.",
+    "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+   }
+  },
+  "Alert filter with a standing-instructions file": {
+   "do_it": [
+    "Wait until the timed loop works and the alerts log has noise you can count.",
+    "Write a standing-instructions file: thresholds, what pages you, what goes to a lessons log, and what to ignore.",
+    "Let a cheap agent read each alert against the file and page you only when the rules agree.",
+    "Review the lessons log weekly and move repeated items into rules or fixes.",
+    "Log every suppressed alert so you can audit what was hidden."
+   ],
+   "pitfalls": [
+    "Suppressing a real alert because the rule was too broad.",
+    "Letting the filter agent edit its own rules without your approval."
+   ],
+   "example": null
+  },
+  "Look at it when something breaks": {
+   "do_it": [
+    "Use only for disposable repos.",
+    "Note in the repo's agent instructions file that there is no watch.",
+    "Revisit if the repo gains users or a nightly job."
+   ],
+   "pitfalls": [
+    "Slow regressions and quiet failures go unseen for weeks."
+   ],
+   "example": null
+  }
+ },
+ "monitoring.push-to-spike-linker": {
+  "Skip until a service has metrics": {
+   "do_it": [
+    "Write down which services export metrics today.",
+    "Mark the leaf as skipped in the factory map with the date.",
+    "Re-check when a service starts exporting latency or database metrics.",
+    "In the meantime, add correlation or request IDs to new code so linking is possible later."
+   ],
+   "pitfalls": [
+    "Building a linker with no metrics source to read."
+   ],
+   "example": null
+  },
+  "Daily before/after compare agent": {
+   "do_it": [
+    "Pick a deployed service with a metrics source and several deploys a day.",
+    "Each day list the deploys and read their run folders to see what each changed.",
+    "Compare latency and database metrics before and after each deploy and find where the step happens.",
+    "Open a ticket that names the suspect commit, the evidence and the other candidates; do not roll back automatically.",
+    "Measure how often the named suspect was right before trusting it."
+   ],
+   "pitfalls": [
+    "Blaming the last push when two changes overlap.",
+    "Letting the agent act instead of proposing."
+   ],
+   "example": null
+  },
+  "Commit status from deploy": {
+   "do_it": [
+    "Have the deploy script write a status (deployed, healthy, failed) to the commit through the git host's status API.",
+    "Include the release tag and health check result in the status description.",
+    "Show the status in the PR and the run record.",
+    "Use it as the hook for later linking of metric steps to commits."
+   ],
+   "pitfalls": [
+    "Statuses written by a script that did not actually run the health check."
+   ],
+   "example": null
+  },
+  "Manual bisect when it hurts": {
+   "do_it": [
+    "List the commits since the last known good state.",
+    "Bisect with git bisect and a test or a manual check.",
+    "Write the result to the run record so the next agent sees it."
+   ],
+   "pitfalls": [
+    "Slow and unmeasured; the same hunt repeats each incident."
+   ],
+   "example": null
+  }
+ }
+}

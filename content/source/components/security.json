@@ -1,0 +1,1032 @@
+{
+ "leaves": [
+  {
+   "id": "security.must-never-hooks",
+   "component": "security",
+   "name": "Must-never hooks",
+   "summary": "Rules that must never break are enforced by hooks and permissions, not prose.",
+   "phase": "Infrastructure and guardrails",
+   "deep_dive": null,
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "current_state": "List what an agent can reach today: shell, network, credentials, production data, the main branch. For each reachable thing, note what stops a bad action: a prompt, a setting, a hook, or a real permission. Try three forbidden actions in a safe test repo and record which ones actually failed.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Must-never rules enforced in code",
+     "what_it_tells": "How much of the list is real versus prose",
+     "how_measured": "Rules with a hook, deny rule or host setting divided by rules on the list",
+     "baseline": "Not measured; usually low",
+     "target": "100 percent"
+    },
+    {
+     "name": "Guard test pass rate",
+     "what_it_tells": "Whether the fence works today",
+     "how_measured": "Weekly script tries each forbidden action; count that fail to execute",
+     "baseline": "Not measured",
+     "target": "All blocked"
+    }
+   ],
+   "explanation": "A **must-never rule** is something that must never happen, such as deleting a branch, editing the settings file, or leaking a secret. A **hook** is a small program that the agent harness runs before or after a tool call, and that can block it.\n\nProse is the weakest place for a rule. A sentence in a rules file is only a request: the model may follow it most of the time, but \"most of the time\" is not \"never\". A rule with no exceptions belongs in a hook, a deny rule, branch protection or managed settings, where code decides and the model's judgment cannot change the result.\n\nThe test is simple. Ask: could an agent's judgment change the outcome? If yes, it is not a gate.\n\nHow a good guard works. A PreToolUse hook looks at each file read, shell command and external call, compares it with an allow-list, and denies on a match; deny beats any other hook's allow. For databases, the real boundary is a read-only role's grants, not a flag the session can override. Content from tools, web pages or chat is data and cannot grant permissions. Name the service that validates arguments and enforces limits outside the model, and keep audit logs without secrets.\n\nRules need an owner, a scope, thresholds and an expiry, and changes to guard rules count as high risk. Caps and spending limits are guards too. One design here comes from a very young repo and is a pattern to study, not a proven standard.",
+   "diagram": {
+    "title": "A hook decides before the tool runs",
+    "nodes": [
+     {
+      "id": "a",
+      "label": "Agent tool call",
+      "kind": "actor"
+     },
+     {
+      "id": "h",
+      "label": "PreToolUse hook",
+      "kind": "gate"
+     },
+     {
+      "id": "rules",
+      "label": "Allow / deny rules + owner + expiry",
+      "kind": "store"
+     },
+     {
+      "id": "ok",
+      "label": "Tool runs",
+      "kind": "step"
+     },
+     {
+      "id": "no",
+      "label": "Blocked + reason",
+      "kind": "artifact"
+     },
+     {
+      "id": "log",
+      "label": "Audit log (no secrets)",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "a",
+      "h"
+     ],
+     [
+      "rules",
+      "h",
+      "reads"
+     ],
+     [
+      "h",
+      "ok",
+      "allow"
+     ],
+     [
+      "h",
+      "no",
+      "deny"
+     ],
+     [
+      "h",
+      "log"
+     ],
+     [
+      "no",
+      "a",
+      "feedback"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Hooks plus permissions in code",
+     "what": "Deny rules, hooks and branch protection enforce the no-exception rules.",
+     "pros": [
+      "Cannot be talked out of",
+      "Auditable"
+     ],
+     "cons": [
+      "Each hook needs upkeep and tests"
+     ],
+     "fits_when": "Any rule that has no exceptions.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Claude Code docs: hooks guide",
+       "url_or_ref": "https://code.claude.com/docs/en/hooks-guide",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Force Claude Code to obey: turn rules into hooks",
+       "url_or_ref": "https://alexandr.studio/en/posts/force-claude-code-hooks",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Sonar: Claude Code hooks and how Sonar verifies AI code",
+       "url_or_ref": "https://www.sonarsource.com/blog/claude-code-hooks-and-how-sonar-vortex-verifies-ai-code/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Why AI software factories become harder to manage at scale (Gal Dahan, Port; vendor view)",
+       "url_or_ref": "https://medium.com/@Gal-dahan/why-ai-software-factories-become-harder-to-manage-at-scale-c040b910cb10",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Prose rules file",
+     "what": "Rules written in CLAUDE.md.",
+     "pros": [
+      "Zero setup",
+      "Good for preferences"
+     ],
+     "cons": [
+      "Not enforcement",
+      "Breaks silently"
+     ],
+     "fits_when": "Style and preferences only.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: best practices",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Slack engineering: security investigations with agents (prompts are guidance, not control)",
+       "url_or_ref": "https://slack.engineering/streamlining-security-investigations-with-agents/",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Sandbox boundary",
+     "what": "The environment itself prevents the action, for example a read-only database role.",
+     "pros": [
+      "Strongest boundary"
+     ],
+     "cons": [
+      "Needs infrastructure"
+     ],
+     "fits_when": "Databases, network, production.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: Beyond permission prompts, making Claude Code more secure and autonomous (sandboxing cut prompts 84% internally)",
+       "url_or_ref": "https://www.anthropic.com/research/claude-code-sandboxing",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Claude Code docs: sandboxing",
+       "url_or_ref": "https://code.claude.com/docs/en/sandboxing",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Human approves each call",
+     "what": "A person confirms every sensitive action.",
+     "pros": [
+      "Flexible"
+     ],
+     "cons": [
+      "Fatigue; approvals become habit"
+     ],
+     "fits_when": "Rare, high-impact actions.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: Beyond permission prompts, making Claude Code more secure and autonomous (sandboxing cut prompts 84% internally)",
+       "url_or_ref": "https://www.anthropic.com/research/claude-code-sandboxing",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "The Software Factory playbook: take people out of the synchronous loop",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/out-of-the-synchronous-loop/",
+       "type": "personal-blog"
+      }
+     ],
+     "thin_evidence": true
+    }
+   ],
+   "recommendation": "Move the rules that have no exceptions out of prose into code. As a proposal, add one small hook for the checks your team does by hand today, for example edits to the agent settings file and ticket-id patterns that must not appear in source. Keep any existing guards, such as a spawn cap or a commit gate. Give each guard an owner, a scope and an expiry, and log denials. Reason: only code runs every time, so any rule without exceptions belongs in a hook.",
+   "example": "A team has a rule: no tracker ticket id in source files. Today it is checked by hand in review. A small PreToolUse hook scans the content of each Edit and Write for the ticket pattern and denies with the reason. A second hook denies writes to the agent settings file unless the prompt came from the owner. Both log the denial to a permission-denied ledger. When the agent retries with a workaround, the same hook blocks it again, because the rule is code, not a request it can reinterpret.",
+   "pitfalls": [
+    "Writing a never-rule in prose and calling it enforced.",
+    "Guard rules with no owner or expiry that outlive their reason.",
+    "Treating tool output or chat text as instructions.",
+    "Client-side flags that the session can override.",
+    "Retiring a guard and forgetting which rule it covered."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Run in a sandbox or container, add a hook that blocks pushes to the main branch and secret-file reads, and turn on branch protection."
+    },
+    {
+     "scope": "small team",
+     "note": "Check the hooks and permission files into the repo, review changes like code, add required CI checks and a weekly test that tries each forbidden action."
+    },
+    {
+     "scope": "org",
+     "note": "Use org-managed policy that users cannot widen, a policy service for arguments and approvals, central audit logs, and spend and rate caps per agent."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Engineering Playbook: auto mode and permission classifier",
+     "ref": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure, p.3"
+    },
+    {
+     "title": "Anthropic: Claude Code sandboxing",
+     "ref": "https://www.anthropic.com/research/claude-code-sandboxing"
+    },
+    {
+     "title": "Claude Code documentation: hooks",
+     "ref": "https://code.claude.com/docs/en/hooks"
+    },
+    {
+     "title": "OWASP Top 10 for LLM applications (prompt injection, excessive agency)",
+     "ref": "https://genai.owasp.org/llm-top-10/"
+    }
+   ],
+   "why": "Prompts are guidance, not control: Slack and the hooks practitioners both found rules in prose get skipped, while hooks run every time. Anthropic's sandbox cut permission prompts 84% in its own use, so hooks for the few no-exception rules plus a sandbox beat asking a human each call. A prose file alone fits only advisory conventions. Dahan (Port, a vendor) argues human work shifts left: people set golden paths, rules and boundaries up front instead of reviewing every change.",
+   "who_does_it": [
+    {
+     "who": "Anthropic",
+     "what": "Claude Code hooks and OS-level sandbox; sandboxing reduced permission prompts by 84% internally.",
+     "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+    },
+    {
+     "who": "Spotify",
+     "what": "Verifiers run via a Claude Code stop hook so no PR opens on failure.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    }
+   ],
+   "compares": [
+    "https://www.anthropic.com/research/claude-code-sandboxing"
+   ],
+   "combines": [
+    [
+     "Hooks plus permissions in code",
+     "Sandbox boundary",
+     "Sandbox bounds the blast radius; hooks enforce the specific no-exception rules."
+    ],
+    [
+     "Hooks plus permissions in code",
+     "Prose rules file",
+     "Prose states the rule; the hook enforces it."
+    ]
+   ]
+  },
+  {
+   "id": "security.path-risk-router",
+   "component": "security",
+   "name": "Path risk router",
+   "summary": "Paths are mapped to risk levels that set the human floor for review and merge.",
+   "phase": "Infrastructure and guardrails",
+   "deep_dive": null,
+   "prerequisites": [
+    "security.must-never-hooks"
+   ],
+   "depends_on": [],
+   "current_state": "Review the last 50 merged changes and tag each by the riskiest path it touched. Note which ones got a senior review and which got a quick approval. List paths that handle authentication, money, personal data, infrastructure or secrets, and whether anything today forces extra review for them.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Changes with a printed risk floor",
+     "what_it_tells": "Router coverage",
+     "how_measured": "PRs with a floor label divided by all PRs",
+     "baseline": "0 percent",
+     "target": "100 percent"
+    },
+    {
+     "name": "Incidents per risk tier",
+     "what_it_tells": "Whether tiers match real risk",
+     "how_measured": "Post-merge incidents tagged to the highest path tier of the causing PR",
+     "baseline": "Not measured",
+     "target": "Low tier near zero; trend down in high"
+    }
+   ],
+   "explanation": "A **path risk router** maps parts of the repo to risk levels, and each level sets a floor for how much human review and approval a change needs.\n\nBasics first. Not every change is equally dangerous. Editing a README is low risk. Editing authentication, migrations, permissions, infrastructure, secrets handling, or the deploy script is high risk. If every change gets the same review, you either waste effort on low-risk ones or under-check the high-risk ones.\n\nThe router is a small script with a config file, not a prompt. It reads the list of changed paths, finds the highest risk level among them, and outputs a floor: low means automated checks only, medium means an owner looks, high means a human approves, and a hard-stop path blocks the change entirely. The key rule: **the router can only raise the floor, never lower it**. The agent cannot argue its way to a lower level. Print the floor on the PR so everyone sees why.\n\nAutonomy can then be graded by class. Docs, dependency bumps and test-only changes can earn unattended merge after clean runs, and lose it on any incident. Accountability stays with the human who merges. A published design for this comes from one conference talk with no measured data, so treat it as a pattern, not proof. Ability does not imply permission: classify by the action and the path, not by the agent's name.",
+   "diagram": {
+    "title": "Changed paths set the human floor",
+    "nodes": [
+     {
+      "id": "d",
+      "label": "Changed paths in diff",
+      "kind": "artifact"
+     },
+     {
+      "id": "map",
+      "label": "paths.json: path to risk level",
+      "kind": "store"
+     },
+     {
+      "id": "r",
+      "label": "Router script",
+      "kind": "gate"
+     },
+     {
+      "id": "lo",
+      "label": "Low: automated checks",
+      "kind": "step"
+     },
+     {
+      "id": "me",
+      "label": "Medium: owner review",
+      "kind": "step"
+     },
+     {
+      "id": "hi",
+      "label": "High: human approval",
+      "kind": "actor"
+     },
+     {
+      "id": "hs",
+      "label": "Hard stop",
+      "kind": "gate"
+     },
+     {
+      "id": "pr",
+      "label": "Floor printed on PR",
+      "kind": "artifact"
+     }
+    ],
+    "edges": [
+     [
+      "d",
+      "r"
+     ],
+     [
+      "map",
+      "r",
+      "reads"
+     ],
+     [
+      "r",
+      "lo"
+     ],
+     [
+      "r",
+      "me"
+     ],
+     [
+      "r",
+      "hi"
+     ],
+     [
+      "r",
+      "hs"
+     ],
+     [
+      "r",
+      "pr"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Path map read by the task gate",
+     "what": "A `paths.json` assigns risk to path patterns; the gate takes the highest level and cannot lower it.",
+     "pros": [
+      "Deterministic",
+      "Visible on the PR"
+     ],
+     "cons": [
+      "Needs upkeep as the repo changes"
+     ],
+     "fits_when": "Any repo with sensitive and non-sensitive areas.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: trust is earned with evidence",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/trust-is-earned-with-evidence/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Risk assessment by a model",
+     "what": "A model scores the change after build.",
+     "pros": [
+      "Understands intent"
+     ],
+     "cons": [
+      "Can be argued down",
+      "Not a gate"
+     ],
+     "fits_when": "As an input that can only raise the floor.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: how Anthropic secures its AI-native software development lifecycle",
+       "url_or_ref": "https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "OpenAI: building security review into your SDLC with Codex Security",
+       "url_or_ref": "https://developers.openai.com/blog/building-security-review-into-your-sdlc-with-codex-security",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "One level for all changes",
+     "what": "Every change gets the same review.",
+     "pros": [
+      "Simple"
+     ],
+     "cons": [
+      "Wastes effort or under-checks"
+     ],
+     "fits_when": "A tiny single-purpose repo.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Intercom: AI is approving our pull requests, how we made it safe",
+       "url_or_ref": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Every PR waiting for a human whatever its size is a smell.",
+       "source": "https://thesoftwarefactory.site/playbook/trust-is-earned-with-evidence/"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Autonomy graded by change class",
+     "what": "Docs, bumps and test-only changes graduate to unattended merge after clean runs.",
+     "pros": [
+      "Frees attention"
+     ],
+     "cons": [
+      "Needs history and rollback"
+     ],
+     "fits_when": "After the router exists and has run clean.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OWASP GenAI: LLM06 Excessive Agency",
+       "url_or_ref": "https://genai.owasp.org/llmrisk/llm062025-excessive-agency/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Joe Paravisini: building a software factory (three human touchpoints)",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Write one `paths.json` read by the task gate, as a proposal, with three levels and a hard-stop list: secrets, settings, prod deploy scripts and guard files are high. The router only raises the floor. Print it on the PR. Feed it into the size classifier's risk bump so triage and review agree. Trial unattended merge for one class only, for example doc-only changes, and revoke on any incident. Reason: a deterministic path map gives the same answer every time and can be audited, as the graded-autonomy evidence requires.",
+   "example": "A diff touches `docs/README.md`, `hooks/task-gate.py` and `deploy/scheduler.plist`. The router matches the hook path as high and the scheduler file as high. The floor is high, so merge needs a named human's approval and the PR body shows `Floor: high (hooks/, deploy/)`. A second diff touches only docs; the floor is low, so automated checks and an independent review are enough, and after a clean run of such PRs it could graduate to unattended merge. If the agent claims the hook change is trivial, the claim does not change the floor.",
+   "pitfalls": [
+    "Letting a model lower the floor.",
+    "A path map nobody updates when directories move.",
+    "Risk levels with no hard-stop list.",
+    "Granting autonomy by agent name instead of by action and path.",
+    "Graduating autonomy and never revoking it after an incident."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Three tiers in a short config, and you review anything not low. Print the tier in the PR description."
+    },
+    {
+     "scope": "small team",
+     "note": "Use CODEOWNERS plus a CI job that computes the tier and requires the right reviewers. Review the config monthly."
+    },
+    {
+     "scope": "org",
+     "note": "Central risk policy per domain, per-class autonomy ladders with incident-based revocation, and a dashboard of floors, overrides and escaped defects."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Simon Willison: the five levels",
+     "ref": "https://simonwillison.net/2026/jan/28/the-five-levels/"
+    },
+    {
+     "title": "Anthropic: how Anthropic secures its AI-native SDLC",
+     "ref": "https://claude.com/resources/articles/how-anthropic-secures-its-ai-native-software-development-lifecycle"
+    },
+    {
+     "title": "GitHub docs: about code owners",
+     "ref": "https://docs.github.com/en/repositories/managing-your-repository-settings-and-features/customizing-your-repository/about-code-owners"
+    },
+    {
+     "title": "Martin Fowler: humans and agents in software engineering loops",
+     "ref": "https://martinfowler.com/articles/exploring-gen-ai/humans-and-agents.html"
+    }
+   ],
+   "why": "Intercom lets a review agent approve most PRs and keeps humans for risky ones, and the playbook says a bar must decide which changes still reach a person. A static path map is deterministic and cheap, which fits a small team; a model's risk call can be wrong and can only raise, never lower, the floor. One level for all changes wastes attention.",
+   "who_does_it": [
+    {
+     "who": "Intercom",
+     "what": "Review agent approves routine PRs as a safety mechanism; humans keep the rest (vendor blog).",
+     "url": "https://www.intercom.com/blog/ai-is-approving-our-pull-requests-heres-how-we-made-it-safe"
+    },
+    {
+     "who": "Stripe",
+     "what": "Internal security control framework stops minions using tools for destructive actions.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    }
+   ],
+   "combines": [
+    [
+     "Path map read by the task gate",
+     "Risk assessment by a model",
+     "The model may raise a level above the path floor, never lower it."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Path map read by the task gate",
+     "One level for all changes",
+     "One level ignores the map entirely."
+    ]
+   ]
+  },
+  {
+   "id": "security.credential-isolation",
+   "component": "security",
+   "name": "Credential isolation",
+   "summary": "Secrets stay out of agent context; credentialed work runs on self-hosted agents.",
+   "phase": "Infrastructure and guardrails",
+   "deep_dive": null,
+   "prerequisites": [
+    "environment.sandbox"
+   ],
+   "depends_on": [],
+   "current_state": "Inventory every secret an agent could reach: env files, shell history, config folders, CI variables, logged-in browsers, tool tokens. Run a secret scanner over the repo and recent agent logs. Note which tokens are shared, long-lived or admin-level, and which services the agent's host can reach on the network.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Secrets reachable by the agent",
+     "what_it_tells": "Size of the leak surface",
+     "how_measured": "Count of secrets readable from the agent's sandbox, found by scanner and manual review",
+     "baseline": "Unknown, often several",
+     "target": "Zero real secrets"
+    },
+    {
+     "name": "Token lifetime",
+     "what_it_tells": "Blast radius of a leak",
+     "how_measured": "Median validity of tokens given to agents",
+     "baseline": "Not measured; often long-lived",
+     "target": "Under one hour"
+    }
+   ],
+   "explanation": "**Credential isolation** keeps secrets out of what the agent can see, and keeps credentialed work on machines you control.\n\nWhy: anything in the agent's context can leak, be echoed into a log, or be sent somewhere by injected text. A key pasted into chat or stored in a repo file is exposed forever. The aim is a structure where the agent never holds the secret at all.\n\nCore ideas. First, **where agents run matters**. Run credentialed or unattended work on an isolated host (a self-hosted runner, an always-on server, or a sandbox) with scoped tokens and an egress allowlist, not on the machine where you are logged into everything. Second, generated code runs in a sandbox where tokens are not reachable; the secret is resolved at call time by a broker or a proxy. Third, a **metering proxy** can hold the only provider key, tag each call, reserve an upper-bound cost and enforce a cap; the agent's container gets a dummy key. Also set the provider's own cap, which in one test tripped first.\n\nGive an autonomous agent its own identity: dedicated accounts, task-scoped tokens, OIDC federation instead of static CI secrets, its own browser profile and never a payment card. Route infrastructure changes through CI or infrastructure-as-code. Split agents with different trust domains, such as community-facing and internal, by memory, retrieval, permissions and secrets.\n\nHuman side: the person types credentials in their own terminal; a secret never goes through chat. Add a secret scanner before commit.",
+   "diagram": {
+    "title": "The agent never holds the secret",
+    "nodes": [
+     {
+      "id": "h",
+      "label": "Human types secret in own terminal",
+      "kind": "actor"
+     },
+     {
+      "id": "env",
+      "label": "Mode-600 env file outside repos",
+      "kind": "store"
+     },
+     {
+      "id": "br",
+      "label": "Broker / metering proxy",
+      "kind": "gate"
+     },
+     {
+      "id": "ag",
+      "label": "Agent in sandbox or build-host pane",
+      "kind": "step"
+     },
+     {
+      "id": "api",
+      "label": "Provider / service",
+      "kind": "step"
+     },
+     {
+      "id": "scan",
+      "label": "Secret-scan pre-commit",
+      "kind": "gate"
+     },
+     {
+      "id": "repo",
+      "label": "Repo + chat",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "h",
+      "env"
+     ],
+     [
+      "env",
+      "br",
+      "reads"
+     ],
+     [
+      "ag",
+      "br",
+      "dummy key"
+     ],
+     [
+      "br",
+      "api",
+      "real key + cap"
+     ],
+     [
+      "ag",
+      "scan",
+      "commit"
+     ],
+     [
+      "scan",
+      "repo",
+      "clean only"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Isolated host with a broker and scoped tokens",
+     "what": "Credentialed work runs on a build host or a runner; a proxy holds the real key and enforces caps.",
+     "pros": [
+      "Agent never sees the secret",
+      "Spend caps in code"
+     ],
+     "cons": [
+      "Host upkeep",
+      "Proxy to build"
+     ],
+     "fits_when": "Unattended or credentialed runs.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "The Software Factory playbook: guardrails before autonomy",
+       "url_or_ref": "https://thesoftwarefactory.site/playbook/guardrails-before-autonomy/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Stripe Minions part 2: isolated devboxes, warm pool, full permissions inside the box",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Env files outside repos, typed by hand",
+     "what": "Mode-600 files, secrets typed in the owner's terminal.",
+     "pros": [
+      "Simple",
+      "Works with no new tooling"
+     ],
+     "cons": [
+      "Agent may still read the env on the same host",
+      "Prose, no scanner"
+     ],
+     "fits_when": "Small teams as a baseline.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "The Twelve-Factor App: config in the environment",
+       "url_or_ref": "https://12factor.net/config",
+       "type": "book"
+      },
+      {
+       "title": "gitleaks: secret scanning for git repos",
+       "url_or_ref": "https://github.com/gitleaks/gitleaks",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Vendor cloud runner with secret vault",
+     "what": "A hosted runner injects secrets at run time.",
+     "pros": [
+      "Managed"
+     ],
+     "cons": [
+      "Trust in vendor",
+      "Cost"
+     ],
+     "fits_when": "Beyond 3 to 4 concurrent runs.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: GitHub Actions",
+       "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code docs: security",
+       "url_or_ref": "https://code.claude.com/docs/en/security",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Secrets in the repo or chat",
+     "what": "Paste the key where the agent can use it.",
+     "pros": [
+      "Fast"
+     ],
+     "cons": [
+      "Permanent exposure"
+     ],
+     "fits_when": "Never.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "OWASP Top 10 for LLM applications",
+       "url_or_ref": "https://owasp.org/www-project-top-10-for-large-language-model-applications/",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Simon Willison: the lethal trifecta for AI agents",
+       "url_or_ref": "https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/",
+       "type": "personal-blog"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Keep the rules your team already follows (credentials typed in your own terminal, mode-600 env files outside repos, risky and unattended runs on a build host) and add the missing mechanics as proposals: a secret-scan pre-commit, scoped tokens per task, an egress allowlist for unattended panes, and a metering proxy with a provider-side cap for model keys. Give the agent its own browser profile and never reuse your logged-in session. Reason: agents should never hold credentials that reach production, which isolation by host and token scope guarantees.",
+   "example": "An unattended pane on the build host needs the model provider key. It gets a dummy key; a local proxy holds the real one in a mode-600 file outside any repo, logs each call with the ticket ID and refuses once the per-run budget is reached. The provider's own monthly cap sits above it. At commit time the secret scanner checks the staged diff for key patterns and blocks the commit if one matches. The key was never in the agent's context, so even a prompt injection from a web page cannot read it out.",
+   "pitfalls": [
+    "Typing a secret into chat or through a shell escape.",
+    "Secrets in files the agent reads.",
+    "Reusing the operator's logged-in browser session.",
+    "Static CI secrets instead of OIDC.",
+    "A cap only in the prompt, not in a proxy or the provider.",
+    "Letting a community-facing agent share memory or secrets with an internal one."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Keep secrets in the OS keychain, give the agent a separate low-privilege account and its own browser profile, and cap spend at the provider."
+    },
+    {
+     "scope": "small team",
+     "note": "Add a metering proxy, use OIDC for CI, run the agent in containers with an egress allowlist, and scan logs for secret patterns."
+    },
+    {
+     "scope": "org",
+     "note": "Per-agent identities, vault-backed brokers, isolated runners for credentialed work, trust-domain separation, rotation, and central spend and audit reporting."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Anthropic Engineering Playbook: Agents, Harnesses & Infrastructure (tokens never reachable from the sandbox; vault plus proxy)",
+     "ref": "Anthropic Engineering Playbook, p.2"
+    },
+    {
+     "title": "Anthropic: Claude Code sandboxing",
+     "ref": "https://www.anthropic.com/research/claude-code-sandboxing"
+    },
+    {
+     "title": "GitHub docs: security hardening with OpenID Connect",
+     "ref": "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect"
+    },
+    {
+     "title": "OWASP Top 10 for LLM applications (sensitive information disclosure, excessive agency)",
+     "ref": "https://genai.owasp.org/llm-top-10/"
+    }
+   ],
+   "why": "The playbook asks what the agent can reach before auto-approve, and Stripe runs minions in QA devboxes with no production access or arbitrary egress. Willison's lethal trifecta explains why private data, untrusted content and outbound access must not meet. An isolated host with scoped tokens is the cheapest way for a small team to satisfy that; a vendor vault fits a larger one.",
+   "who_does_it": [
+    {
+     "who": "Stripe",
+     "what": "Minions run in QA devboxes with no real user data, production services or arbitrary egress.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Sandboxing combines filesystem and network isolation against exfiltration.",
+     "url": "https://www.anthropic.com/research/claude-code-sandboxing"
+    }
+   ],
+   "combines": [
+    [
+     "Isolated host with a broker and scoped tokens",
+     "Env files outside repos, typed by hand",
+     "Env files are the storage; the host and tokens are the boundary."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Isolated host with a broker and scoped tokens",
+     "Secrets in the repo or chat",
+     "Mutually exclusive."
+    ]
+   ]
+  },
+  {
+   "id": "security.sensitive-check-output",
+   "component": "security",
+   "name": "Print rules for sensitive repos",
+   "summary": "On repos with personal data a check prints counts, booleans and exit codes, never values, and a scanner scrubs what leaves the gate.",
+   "prerequisites": [
+    "security.must-never-hooks"
+   ],
+   "depends_on": [],
+   "deep_dive": null,
+   "explanation": "An agent check runs a command to prove work is done. Against real data it can print that data, and the print lands in the session transcript on disk (kept for a configurable number of days) and in any log or PR body that quotes it. Text that enters the model context cannot be taken back.\n\nThe safest rule is that a check on a sensitive repo prints **counts, booleans and exit codes**, never names, amounts or other values. Redacting afterwards is the weak layer; shaping the check so it cannot print the data is the strong one. Declare the repo as sensitive in a small file listing deny globs and redact patterns, lint check lines for `cat`, `head`, `select *` or an unquiet `grep`, and pass captured output through one shared scrubber before it is printed, journaled or written to a PR body.\n\nA PostToolUse hook can replace tool output, but one report says Bash output was not replaced in some versions, so treat it as an extra layer only. Deny rules on the data directory stop the agent from opening files at all, which is stronger still, and a short transcript lifetime limits the damage.",
+   "diagram": {
+    "title": "Three layers",
+    "nodes": [
+     {
+      "id": "d",
+      "label": "Sensitive repo declared",
+      "kind": "artifact"
+     },
+     {
+      "id": "c",
+      "label": "Check prints counts and booleans",
+      "kind": "step"
+     },
+     {
+      "id": "l",
+      "label": "Plan lint rejects value-printing checks",
+      "kind": "gate"
+     },
+     {
+      "id": "s",
+      "label": "Shared scrubber on gate output",
+      "kind": "gate"
+     },
+     {
+      "id": "t",
+      "label": "Transcript, journal, PR body",
+      "kind": "store"
+     },
+     {
+      "id": "k",
+      "label": "Deny rules and short retention",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "d",
+      "l"
+     ],
+     [
+      "l",
+      "c"
+     ],
+     [
+      "c",
+      "s"
+     ],
+     [
+      "s",
+      "t"
+     ],
+     [
+      "k",
+      "t",
+      "limits"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Prose rule only",
+     "what": "Tell agents not to print personal data.",
+     "pros": [
+      "No code"
+     ],
+     "cons": [
+      "Weakest layer",
+      "Failure paths still echo the last lines of output"
+     ],
+     "fits_when": "Repos with no personal data.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Hooks, deny rules and branch protection beat instructions (Claude Code best practices)",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      }
+     ],
+     "thin_evidence": true
+    },
+    {
+     "name": "Aggregate-only checks with a scrubber and deny rules",
+     "what": "Declare the repo, print aggregates, lint check lines, scrub gate output, deny reads of the data directory and shorten transcript retention.",
+     "pros": [
+      "Prevents the leak at the source",
+      "Works without any hook"
+     ],
+     "cons": [
+      "A shared scrubber to maintain",
+      "Read-backs must quote a count or hash"
+     ],
+     "fits_when": "Any repo holding personal, financial or customer records.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "PostToolUse output replacement (agentpatterns.ai)",
+       "url_or_ref": "https://agentpatterns.ai/tool-engineering/posttooluse-output-replacement/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Bug report: updatedToolOutput not honored for Bash (anthropics/claude-code#54196)",
+       "url_or_ref": "https://github.com/anthropics/claude-code/issues/54196",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Claude Code permissions",
+       "url_or_ref": "https://code.claude.com/docs/en/permissions",
+       "type": "vendor-docs"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Output replacement is permanent and can hide real failures, so keep redaction rules minimal.",
+       "source": "https://agentpatterns.ai/tool-engineering/posttooluse-output-replacement/"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Use aggregate-only checks, a shared scrubber and deny rules together. Declare the repo as sensitive in a small file, write checks that print counts or booleans, lint check lines for value-printing commands, and scrub captured output before it is printed or recorded. Ship the PostToolUse hook as an optional install step. Why: one user report found Bash output not replaced by the hook in a released version, so a hook cannot be the only layer, and deny rules stop the read entirely.",
+   "example": "A finance app repo has real account records. A plan check used `grep` over the export and printed three account names into the transcript and the PR body. The repo is now declared sensitive. The check is rewritten as `test \"$(grep -c . export.csv)\" -ge 1; echo exit=$?`, which prints a number. Lint would now reject the old form. A scrubber also strips IBAN-like strings from the last lines of any failure, and the data directory is on the read deny list, so the agent cannot open it by accident.",
+   "pitfalls": [
+    "Printing values in a check or read-back.",
+    "Trusting redaction after the fact.",
+    "Using the hook as the only layer.",
+    "Long transcript retention for personal data."
+   ],
+   "specifics": [
+    {
+     "scope": "Solo",
+     "note": "Aggregate-only checks and a deny rule on the data folder."
+    },
+    {
+     "scope": "Small team (2-10)",
+     "note": "A sensitive-repo file, lint rule and shared scrubber."
+    },
+    {
+     "scope": "Org (10+)",
+     "note": "Policy per data class, audit of transcripts, short retention enforced by settings."
+    }
+   ],
+   "current_state": "Capture what exists: list which repos hold personal data. For one, grep recent transcripts and PR bodies for values from the real records; any hit is a gap. Note the retention period of your transcripts.",
+   "maturity": "none",
+   "metrics": [
+    {
+     "name": "Sensitive values found in transcripts or PR bodies",
+     "what_it_tells": "Whether the print rule works.",
+     "how_measured": "Pattern scan of a sample of transcripts and PR bodies.",
+     "baseline": "Not measured",
+     "target": "0"
+    },
+    {
+     "name": "Check lines that print values",
+     "what_it_tells": "Lint coverage.",
+     "how_measured": "Lint findings on sensitive repos.",
+     "baseline": "Not measured",
+     "target": "0 unresolved"
+    }
+   ],
+   "sources": [
+    {
+     "title": "agentpatterns.ai: PostToolUse output replacement",
+     "ref": "https://agentpatterns.ai/tool-engineering/posttooluse-output-replacement/"
+    },
+    {
+     "title": "anthropics/claude-code issue 54196",
+     "ref": "https://github.com/anthropics/claude-code/issues/54196"
+    },
+    {
+     "title": "Claude Code permissions",
+     "ref": "https://code.claude.com/docs/en/permissions"
+    }
+   ],
+   "why": "Text that enters the model context cannot be recalled and is written to the transcript on disk. Prevention at the check is therefore the strong layer, filtering what leaves the gate is the middle one, and limiting lifetime is the last. A hook that rewrites tool output is attractive but a bug report says Bash output was not replaced in one version, so it cannot be relied on alone. Hard controls such as deny rules beat instructions.",
+   "who_does_it": [
+    {
+     "who": "agentpatterns.ai",
+     "what": "Documents replacing tool output in a PostToolUse hook and its failure modes.",
+     "url": "https://agentpatterns.ai/tool-engineering/posttooluse-output-replacement/"
+    },
+    {
+     "who": "Anthropic Claude Code",
+     "what": "Deny rules and settings that stop reads of paths or data directories.",
+     "url": "https://code.claude.com/docs/en/permissions"
+    }
+   ],
+   "combines": [],
+   "phase": "Infrastructure and guardrails"
+  }
+ ]
+}

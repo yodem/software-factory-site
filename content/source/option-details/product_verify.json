@@ -1,0 +1,119 @@
+{
+  "product_verify.accessibility": {
+    "Automated checks only (axe in CI)": {
+      "do_it": [
+        "Run axe on the home page and each main flow.",
+        "Fail on serious and critical only at first.",
+        "Store the report with the PR."
+      ],
+      "pitfalls": [
+        "Quoting 57% as a universal figure; it is a vendor study."
+      ],
+      "example": {
+        "who": "Deque",
+        "what": "Reports that axe found 57% of issues by volume across 13,000 pages (vendor study, 2021).",
+        "url": "https://www.deque.com/blog/automated-testing-study-identifies-57-percent-of-digital-accessibility-issues/"
+      }
+    },
+    "Automated checks plus a short manual pass": {
+      "do_it": [
+        "Add a three-line manual checklist to the release step.",
+        "Tab through the page without a mouse.",
+        "Run one screen reader pass on the main flow."
+      ],
+      "pitfalls": [
+        "Doing the manual pass only once."
+      ],
+      "example": {
+        "who": "GOV.UK",
+        "what": "Tested tools on a seeded-failure page; each missed many failures, so people still test.",
+        "url": "https://accessibility.blog.gov.uk/2017/02/24/what-we-found-when-we-tested-tools-on-the-worlds-least-accessible-webpage/"
+      }
+    },
+    "AI accessibility review agent on pull requests": {
+      "do_it": [
+        "Run it as a comment, not a merge gate.",
+        "Compare its findings with the axe report."
+      ],
+      "pitfalls": [
+        "Treating 68% resolution as a quality score."
+      ],
+      "example": {
+        "who": "GitHub",
+        "what": "A pilot accessibility agent reviewed 3,535 PRs with a 68% resolution rate.",
+        "url": "https://github.blog/ai-and-ml/github-copilot/building-a-general-purpose-accessibility-agent-and-what-we-learned-in-the-process/"
+      }
+    },
+    "No accessibility check": {
+      "do_it": [
+        "Use only for private tools."
+      ],
+      "pitfalls": [
+        "Forgetting a private tool became public."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "The UK IC guidance says automated testing alone is not enough, so no testing is weaker still.",
+        "url": "https://design.sis.gov.uk/accessibility/testing/automated-testing-limitation/"
+      }
+    }
+  },
+  "product_verify.visual-check": {
+    "Headless screenshots at breakpoints attached to the PR": {
+      "do_it": [
+        "Capture 390, 768 and 1280 pixel widths.",
+        "Attach to the PR as images, not links.",
+        "Include the error and slow states from the brief."
+      ],
+      "pitfalls": [
+        "Capturing only the happy path."
+      ],
+      "example": {
+        "who": "Firecrawl",
+        "what": "Headless browser screenshots at breakpoints are attached to the PR as visual back-pressure for agents.",
+        "url": "https://www.firecrawl.dev/blog/ai-software-factory"
+      }
+    },
+    "Pixel diff against stored baselines (Playwright, Storybook tools)": {
+      "do_it": [
+        "Start with three key pages.",
+        "Freeze fonts and disable animation in the test."
+      ],
+      "pitfalls": [
+        "Baselines approved in bulk."
+      ],
+      "example": {
+        "who": "Netlify",
+        "what": "Runs visual regression on Storybook components.",
+        "url": "https://www.netlify.com/blog/storybook-visual-regression-testing/"
+      }
+    },
+    "Agent looks at the rendered image before the diff": {
+      "do_it": [
+        "Give the agent the brief with the image.",
+        "Ask for differences from the brief."
+      ],
+      "pitfalls": [
+        "No expected state to compare."
+      ],
+      "example": {
+        "who": "Ramp",
+        "what": "Its Inspect agent runs a browser so the agent can look at its own output (wavect, secondary).",
+        "url": "https://wavect.io/blog/ramp-inspect-background-coding-agent-infrastructure-2026/"
+      }
+    },
+    "Eyeball the preview yourself": {
+      "do_it": [
+        "Keep it as the fallback for rare pages."
+      ],
+      "pitfalls": [
+        "Skipping on small changes."
+      ],
+      "example": {
+        "who": "Practitioners",
+        "what": "The mobile and preview habit most solo builders use.",
+        "url": "https://www.firecrawl.dev/blog/ai-software-factory"
+      }
+    }
+  }
+}

@@ -1,0 +1,246 @@
+{
+ "review.lens-library": {
+  "One precision-tuned reviewer": {
+   "do_it": [
+    "Run one reviewer with a funnel: prune, verify each claim, dedupe, cap comments, then terse rewrite.",
+    "Start in ghost mode: collect findings without posting them.",
+    "Compare ghost findings with what you fixed, and tune the thresholds.",
+    "Set a hard cap on comments per change.",
+    "Move to visible comments only when most surviving findings are fixed."
+   ],
+   "pitfalls": [
+    "Adding a second costlier reviewer instead of tuning the first.",
+    "A cap with no verify step drops real findings along with the nits."
+   ],
+   "example": null
+  },
+  "Generic review packs": {
+   "do_it": [
+    "Pick a pack with documented rules you can read and edit.",
+    "Install it in one repo and run it on ten past diffs.",
+    "Count findings that were real versus noise.",
+    "Disable rules that fire without value and add your own repo rules.",
+    "Keep it only if real findings outnumber noise."
+   ],
+   "pitfalls": [
+    "Generic rules miss your conventions and flood you with nits.",
+    "You inherit the pack's standards without knowing where they came from."
+   ],
+   "example": null
+  },
+  "Five own lenses from your standards": {
+   "do_it": [
+    "Pick five angles that do not overlap, for example security, data, standards, plan and tests.",
+    "Write each lens as rules in one format: When, Do, Values, grounded in a chapter of your engineering-practice notes.",
+    "Route by size and risk path in code (large diffs and auth paths get more lenses), not by the agent's choice.",
+    "Run each lens as its own reviewer and cap comments per lens.",
+    "Dedupe findings across lenses before showing them.",
+    "Review the lens text when a lens produces nits or misses a real bug."
+   ],
+   "pitfalls": [
+    "Two lenses with the same angle return the same finding twice.",
+    "A lens not grounded in a book or rule invents standards."
+   ],
+   "example": {
+    "who": "Cloudflare",
+    "what": "Coordinates up to seven specialist reviewers, each with its own narrow concern, under one coordinator.",
+    "url": "https://blog.cloudflare.com/ai-code-review/"
+   }
+  }
+ },
+ "review.cross-family-review": {
+  "Same family, fresh session": {
+   "do_it": [
+    "Open a new session with no history of the build.",
+    "Give it the diff, the plan and the review rules, not the builder's summary.",
+    "Ask for findings with severity and a failing scenario.",
+    "Run it read-only.",
+    "Compare its findings with a cross-family run on a few changes to see what it misses."
+   ],
+   "pitfalls": [
+    "Same blind spots as the builder; same-family review tends to inflate agreement.",
+    "Reviewing inside the author's session defeats the purpose."
+   ],
+   "example": null
+  },
+  "Always two reviewers": {
+   "do_it": [
+    "Run a cross-family pass and a same-family pass on every diff.",
+    "Give them different lenses to reduce overlap.",
+    "Merge and dedupe their findings by file and line.",
+    "Set a budget cap and skip the second pass on tiny diffs.",
+    "Track which reviewer produced fixed findings and drop the weaker one if it adds nothing."
+   ],
+   "pitfalls": [
+    "Double cost on every change, with duplicate findings.",
+    "Review capacity becomes the bottleneck; budget it like any other capacity."
+   ],
+   "example": null
+  },
+  "Cross-harness review script": {
+   "do_it": [
+    "Send the diff, the plan and the matching ADR to an engine from the other model family in a clean run.",
+    "Require structured JSON output with severity, file, line and a scenario for each finding.",
+    "Add an exit code for a broken contract (REDESIGN) that stops the merge.",
+    "Run it on every non-trivial diff, not on tiny steps.",
+    "Verify each finding before applying it; do not apply blindly.",
+    "Log each run to the findings log with family and config."
+   ],
+   "pitfalls": [
+    "Applying every finding without checking; a second model can inflate complexity.",
+    "A weaker reviewer that also rewrites a stronger model's code broke 13 things while fixing 3 in one study; keep reviewers read-only."
+   ],
+   "example": {
+    "who": "OpenAI",
+    "what": "Reviews every PR automatically, and engineers also run /review in Codex before pushing.",
+    "url": "https://openai.com/safety-alignment/scaling-code-verification/"
+   }
+  }
+ },
+ "review.plan-conformance": {
+  "Files plus steps script": {
+   "do_it": [
+    "Parse the approved plan for the files it names and the steps it lists.",
+    "Compare to git diff --name-only and print unplanned and missing files.",
+    "Check that each plan step has a matching commit message or tag.",
+    "Read the plan from the approved copy, not from the PR.",
+    "Fail the gate on unplanned files unless the plan was updated first.",
+    "Send real scope creep to a backlog instead of the diff."
+   ],
+   "pitfalls": [
+    "Checking files only does not prove behavior was delivered.",
+    "A plan too long to check is skipped; keep steps few and checkable."
+   ],
+   "example": {
+    "who": "Spotify",
+    "what": "An LLM judge compares the diff to the task and vetoes about 25% of sessions.",
+    "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+   }
+  },
+  "Conformance lens": {
+   "do_it": [
+    "Give a fresh reviewer the approved plan and the diff.",
+    "Ask it to list each agreed decision and mark done, partly done or missing, with the line that shows it.",
+    "Ask for anything changed that the plan did not mention.",
+    "Check whether the plan's premise is true in the code.",
+    "Run it for changes with plans of three or more steps."
+   ],
+   "pitfalls": [
+    "It can accept a plan whose premise is false in the code if it does not open the code.",
+    "It judges from a summary if you give it one; give the real diff."
+   ],
+   "example": null
+  },
+  "Before and after diagrams": {
+   "do_it": [
+    "Render the planned change as a diagram with a fixed shape (files, modules, flows).",
+    "Render the actual change from the diff in the same shape.",
+    "Put the two side by side and look for added or missing nodes.",
+    "Attach the picture to the PR.",
+    "Use it for large or unfamiliar changes where a human skims."
+   ],
+   "pitfalls": [
+    "Pictures hide small behavior differences.",
+    "The before/after explainer is a suggestion and has little outside evidence."
+   ],
+   "example": null
+  }
+ },
+ "review.findings-as-data": {
+  "JSONL ledger with outcomes": {
+   "do_it": [
+    "Append one JSON row per finding: id, repo, file, line, severity, lens, family, summary, scenario.",
+    "Add a required outcome field (fixed, rejected, ignored) and a config hash.",
+    "Back-fill outcomes when the change merges.",
+    "Report fix rate by lens and family in the weekly summary.",
+    "Use the log to tune lenses and drop reviewers that add noise."
+   ],
+   "pitfalls": [
+    "Rows with no outcome mean quality cannot be scored.",
+    "Counting findings raised as success instead of findings fixed."
+   ],
+   "example": {
+    "who": "Cursor",
+    "what": "Bugbot's resolution rate rose from 52% to about 78% using reactions, replies and human review as signals.",
+    "url": "https://cursor.com/blog/bugbot-learning"
+   }
+  },
+  "Findings in the issue tracker": {
+   "do_it": [
+    "Create a sub-issue per finding with severity, file, line and scenario.",
+    "Link it to the ticket of the change.",
+    "Close it with an outcome label (fixed, rejected, ignored).",
+    "Query the tracker weekly for fix rate by label.",
+    "Keep trivial findings in the ledger instead of the tracker."
+   ],
+   "pitfalls": [
+    "Many low-value sub-issues clutter the tracker.",
+    "Closing without a label loses the outcome."
+   ],
+   "example": null
+  },
+  "Incident-replay eval": {
+   "do_it": [
+    "Collect past bugs with the diff that introduced them.",
+    "Run each candidate reviewer on those diffs and score whether it flags the bug.",
+    "Keep tuning cases and test cases separate.",
+    "Re-run when you change a lens or the model.",
+    "Stamp each run with the config so a change in results can be traced."
+   ],
+   "pitfalls": [
+    "Mixing tuning and test sets overfits.",
+    "Old bugs drift from current code and models; refresh the set."
+   ],
+   "example": null
+  }
+ },
+ "review.team-review-book": {
+  "Rules straight to REVIEW.md": {
+   "do_it": [
+    "Run a rules-from-findings script on the findings log.",
+    "Write each rule into the repo's REVIEW.md in the same When, Do, Values form.",
+    "Open it as a normal PR so the rule is visible.",
+    "Read REVIEW.md from the base branch during review.",
+    "Review the file monthly and delete stale rules."
+   ],
+   "pitfalls": [
+    "No human approval step turns noise into rules.",
+    "Reading rules from the change under review lets a change relax its own rules."
+   ],
+   "example": null
+  },
+  "Mine PR comments": {
+   "do_it": [
+    "Export past PR comments from your repos.",
+    "Group by theme and keep comments that recur.",
+    "Write each theme as a short rule with a before and after.",
+    "Put the result in one document the reviewers read.",
+    "Refresh it each quarter."
+   ],
+   "pitfalls": [
+    "Small teams have few comments; the findings log is a better source.",
+    "Mining without pruning gives a pile of stale rules."
+   ],
+   "example": null
+  },
+  "Monthly review chapter from findings": {
+   "do_it": [
+    "Each month, group the findings log by pattern.",
+    "Draft a rule for each pattern seen in more than two changes and recognisable from a diff.",
+    "Write it as When, Do, Values and add it to a chapter of your engineering-practice book.",
+    "Have a named owner approve each rule before it is added.",
+    "Prune rules that never fire.",
+    "Let the lenses read the book, not the change under review."
+   ],
+   "pitfalls": [
+    "A single incident becomes a rule and causes recency bias.",
+    "A book that only grows; prune on a schedule."
+   ],
+   "example": {
+    "who": "Cursor",
+    "what": "Learned rules are promoted when signal accumulates and disabled on negative signal; 110,000 repos enabled them, producing over 44,000 rules.",
+    "url": "https://cursor.com/blog/bugbot-learning"
+   }
+  }
+ }
+}

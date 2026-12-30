@@ -1,0 +1,937 @@
+{
+ "leaves": [
+  {
+   "id": "impl_loop.tests-first",
+   "component": "impl_loop",
+   "name": "Tests first",
+   "summary": "The agent writes tests from the validation plan before code, then prunes bloat.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "spec.validation-first"
+   ],
+   "depends_on": [],
+   "current_state": "Check what the tests prove today. Run the suite, then break a function on purpose and see whether a test fails. Count how often agent changes edit existing tests, how many tests are flaky, and whether any end-to-end flow runs against a deployed copy of the change. Record which repos have no way to boot the app.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Mutation score on changed code",
+     "what_it_tells": "Whether tests can actually fail",
+     "how_measured": "Run a mutation tool on files touched by agent PRs",
+     "baseline": "Not measured; measure first",
+     "target": "Above 75 percent"
+    },
+    {
+     "name": "Test-tamper rate",
+     "what_it_tells": "How often agents weaken checks",
+     "how_measured": "PRs where test files or check commands changed without a human label",
+     "baseline": "Not measured",
+     "target": "Zero unflagged"
+    }
+   ],
+   "explanation": "**Tests first** means the agent writes the tests from the validation plan before it writes the code, and then prunes the tests it does not need.\n\nStart with why. A ticket is only ready when it says what counts as verified. If that sentence exists, the agent can turn it into checks first and then build until the checks pass. That is test-driven development (TDD): write a failing test, make it pass, repeat.\n\nBut agents add a twist. Tests an agent writes from its own code reproduce the code's bugs, and an agent can edit a test to make it go green. So agent-written **unit tests are weak evidence**. Treat them as scaffolding that helps the agent get it right the first time, and treat end-to-end (E2E) or scenario tests as the real gate. After the build, prune: agent tests bloat quickly.\n\nWhich tests earn their place? If only one, E2E, because it is hard to fool. Then property tests (round-trip, invariants, idempotency), whose generated edge cases lack the builder's bias. Then differential tests that use the old system as the oracle.\n\nGuards are mechanical. Hash the test files and the check commands at plan approval, and refuse completion if they changed: if a change can modify the check that judges it, the check is broken. A check must be able to fail, so mutate what it asserts and watch it break. For deeper cases, challenger tests (a fresh session writes tests meant to break the change) and holdout scenarios (hidden from the builder) are covered under verification.",
+   "diagram": {
+    "title": "Validation plan becomes tests before code",
+    "nodes": [
+     {
+      "id": "v",
+      "label": "Validation plan (spec)",
+      "kind": "artifact"
+     },
+     {
+      "id": "t",
+      "label": "Write tests / check: lines",
+      "kind": "step"
+     },
+     {
+      "id": "lock",
+      "label": "Hash tests and checks at plan approval",
+      "kind": "gate"
+     },
+     {
+      "id": "c",
+      "label": "Build code",
+      "kind": "step"
+     },
+     {
+      "id": "run",
+      "label": "Run verify entry point",
+      "kind": "step"
+     },
+     {
+      "id": "p",
+      "label": "Prune bloated tests",
+      "kind": "step"
+     },
+     {
+      "id": "r",
+      "label": "Test files + plan",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "v",
+      "t"
+     ],
+     [
+      "t",
+      "r"
+     ],
+     [
+      "r",
+      "lock"
+     ],
+     [
+      "lock",
+      "c"
+     ],
+     [
+      "c",
+      "run"
+     ],
+     [
+      "run",
+      "c",
+      "red"
+     ],
+     [
+      "run",
+      "p",
+      "green"
+     ],
+     [
+      "p",
+      "r"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Spec-driven checks plus E2E as the gate",
+     "what": "Plan lists `check:` lines first; E2E or scenario evidence gates; unit tests are scaffolding and get pruned.",
+     "pros": [
+      "Hard to fool",
+      "Works with agents' weak unit tests"
+     ],
+     "cons": [
+      "Needs an E2E path or a running app"
+     ],
+     "fits_when": "Anything with a runnable system and a clear user-visible outcome.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Martin Stepanek: make the wrong code impossible",
+       "url_or_ref": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Classic TDD per task",
+     "what": "Each task starts with a failing unit test, then code, committed one task at a time.",
+     "pros": [
+      "Small steps",
+      "Good for pure logic"
+     ],
+     "cons": [
+      "Agent edits tests to pass",
+      "Bloat"
+     ],
+     "fits_when": "Libraries and deterministic functions.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Claude Code best practices (Anthropic engineering post, snippet)",
+       "url_or_ref": "https://www.anthropic.com/research/claude-code-best-practices",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "When the same agent writes tests and code, a passing suite is not independent evidence; visible tests become an optimization target.",
+       "source": "https://arxiv.org/html/2610.28667"
+      }
+     ]
+    },
+    {
+     "name": "Property and differential tests",
+     "what": "Invariants and an old system as the oracle.",
+     "pros": [
+      "Edge cases without builder bias",
+      "Great for ports"
+     ],
+     "cons": [
+      "Needs a good oracle or property"
+     ],
+     "fits_when": "Rewrites, parsers, data transforms.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Ivo Kund: loops, graphs and harnesses",
+       "url_or_ref": "https://www.ivokund.com/loops-graphs-harnesses-getting-quality-out-of-a-software-factory/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Use Property-Based Testing to Bridge LLM Code Generation and Validation (arXiv 2506.18315, snippet)",
+       "url_or_ref": "https://arxiv.org/html/2506.18315v1",
+       "type": "paper"
+      },
+      {
+       "title": "Agentic Property-Based Testing: finding bugs across the Python ecosystem (arXiv 2510.09907, snippet)",
+       "url_or_ref": "https://arxiv.org/abs/2510.09907",
+       "type": "paper"
+      }
+     ]
+    },
+    {
+     "name": "Human verifies",
+     "what": "No automated tests; the repo is marked and a person checks.",
+     "pros": [
+      "No infrastructure"
+     ],
+     "cons": [
+      "Does not scale",
+      "Slow"
+     ],
+     "fits_when": "Repos with no test path yet; treat a bootable environment as the next bottleneck.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Spotify background coding agent, part 3: feedback loops",
+       "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "AI raised PR volume while review time rose 91% in vendor telemetry, so human verification does not scale.",
+       "source": "https://www.faros.ai/blog/ai-software-engineering"
+      }
+     ]
+    }
+   ],
+   "recommendation": "List tests as `check:` lines in the plan before any build step, and pin them: hash the test files and check commands at plan approval so the gate runs only unchanged checks. Use E2E or scenario evidence as the real gate and prune agent-written unit tests at review. Add property tests for transforms. For repos with no test path, mark them human verifies and plan a bootable environment next. Why: agent-written unit tests are weak evidence because the same agent can write the bug and its test, while an E2E or scenario check outside the agent's reach is not.",
+   "example": "A ticket asks for deduplicating imported records in an internal data tool. The plan lists three `check:` lines: a round-trip property (import then export gives the same set), an idempotency check (importing twice adds nothing), and one end-to-end run on a sample folder. The task gate hashes these at approval. The agent writes the tests, watches them fail, builds, and gets green. At review a prune step deletes four redundant unit tests the agent added. If the agent had edited a check to pass, the hash mismatch would block completion.",
+   "pitfalls": [
+    "Trusting unit tests the agent wrote from its own code.",
+    "Letting the agent edit the tests that judge it.",
+    "Flaky tests that train the agent to re-run instead of fix.",
+    "A `tests/` folder treated as proof that the suite runs.",
+    "Checks that cannot fail, so nothing is actually tested."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "Write the acceptance line in the ticket yourself, run tests locally, and add one E2E smoke test for the main flow. Lock the test command in a hook."
+    },
+    {
+     "scope": "small team",
+     "note": "Add a CI job that fails if test files or check commands change without a label. Run a challenger session on every risky PR. Keep a small holdout set in a separate repo."
+    },
+    {
+     "scope": "org",
+     "note": "Hold holdout scenarios in a store the build plane cannot read, run mutation testing on core services, publish a verifier ladder per change class, and track escaped defects."
+    }
+   ],
+   "sources": [
+    {
+     "title": "StrongDM Software Factory: principles (scenarios kept outside the code)",
+     "ref": "https://factory.strongdm.ai/principles"
+    },
+    {
+     "title": "Hypothesis: property-based testing for Python",
+     "ref": "https://hypothesis.readthedocs.io"
+    },
+    {
+     "title": "Stryker Mutator: mutation testing",
+     "ref": "https://stryker-mutator.io"
+    },
+    {
+     "title": "OpenAI: harness engineering",
+     "ref": "https://openai.com/index/harness-engineering/"
+    }
+   ],
+   "why": "A fresh-context verifier found more seeded faults than the builder's own tests, and Spotify names the worst failure as a PR that passes CI but is functionally wrong. So the gate should be a spec-derived E2E or scenario check, with agent-written unit tests treated as scaffolding to prune. Classic TDD per task suits repos with fast unit tests; property tests suit pure transforms.",
+   "who_does_it": [
+    {
+     "who": "Spotify",
+     "what": "Independent verifiers behind an MCP verify tool; no PR opens when they fail.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "StrongDM",
+     "what": "Scenario validation harness held outside the repo; loop runs until scenarios pass.",
+     "url": "https://factory.strongdm.ai/principles"
+    },
+    {
+     "who": "OpenAI",
+     "what": "Per-worktree bootable app driven through CDP as the proof of behaviour.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Martin Stepanek",
+     "what": "Constraint pyramid: structure and static analysis above self-verification above prose.",
+     "url": "https://dev.to/martinstepanek/make-the-wrong-code-impossible-how-we-set-up-our-codebase-for-agents-6jg"
+    }
+   ],
+   "combines": [
+    [
+     "Spec-driven checks plus E2E as the gate",
+     "Property and differential tests",
+     "Property tests cover transforms that E2E checks reach slowly."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Human verifies",
+     "Spec-driven checks plus E2E as the gate",
+     "A repo is either marked human-verified or has an automated gate."
+    ]
+   ]
+  },
+  {
+   "id": "impl_loop.context-loading",
+   "component": "impl_loop",
+   "name": "Targeted context loading",
+   "summary": "The agent loads the spec and the docs the index points to, not whole folders.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "context.map-file",
+    "spec.ticket-spec-file"
+   ],
+   "depends_on": [
+    "context.repo-docs-and-adrs"
+   ],
+   "current_state": "List every instruction and doc file an agent might load: map files, rules folders, wikis, READMEs. Measure their size in tokens and last-edited dates. Watch a few real agent sessions and note what it read, what it ignored, and what it searched for twice. Record which tools load definitions at start.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Context tokens loaded before first edit",
+     "what_it_tells": "Whether context loading is targeted",
+     "how_measured": "Token count of everything read before the first code change, per session",
+     "baseline": "Not measured; measure first",
+     "target": "Under 20,000 for standard tickets"
+    },
+    {
+     "name": "Doc freshness",
+     "what_it_tells": "Whether the index can be trusted",
+     "how_measured": "Share of indexed docs edited in the last 90 days or confirmed current",
+     "baseline": "Unknown",
+     "target": "Over 80 percent"
+    }
+   ],
+   "explanation": "**Targeted context loading** means the agent reads the spec and the few docs an index points to, not whole folders.\n\nThe basic problem: an agent has a limited window, and everything loaded competes for attention. Pasting many files in makes it slower, costlier and less accurate, and models show something like anxiety as the window fills. Loading too little makes it guess.\n\nThe fix is **a map and retrieval**. Keep a short root file (`CLAUDE.md` or `AGENTS.md`, around 100 lines) that is a table of contents into a `docs/` folder. For each task, the agent loads the per-ticket spec file, then follows the index to only the docs that touch the change. Start with plain search (grep) before semantic search, use sub-agents to search in parallel and return filtered results, and compact near the limit.\n\nPut each rule at the highest layer that can hold it. Structure and types first, then lints and CI, then agent self-checks, then prose, then human review. Rules that have no exceptions belong in hooks, not in the prose file.\n\nSplit knowledge by how it changes. Repo knowledge lives in the repo, next to the code. Cross-repo and fast-changing knowledge lives in a curated store, such as a team wiki or knowledge base, injected on demand. A claim that a curated library beats plain files by tens of percent is a vendor claim and unverified.\n\nMind the tool list too: past about 30 to 50 tool definitions, tool choice degrades, and each sub-agent pays for the tool schemas it loads. Finally, keep a static prompt first and dynamic text last so prompt caching still works.",
+   "diagram": {
+    "title": "Spec plus index, not the whole folder",
+    "nodes": [
+     {
+      "id": "s",
+      "label": "Per-ticket spec file",
+      "kind": "artifact"
+     },
+     {
+      "id": "m",
+      "label": "Root map (CLAUDE.md, about 100 lines)",
+      "kind": "store"
+     },
+     {
+      "id": "ix",
+      "label": "Docs index",
+      "kind": "store"
+     },
+     {
+      "id": "sel",
+      "label": "Select docs touched by the change",
+      "kind": "step"
+     },
+     {
+      "id": "tr",
+      "label": "Knowledge store: cross-repo and meta knowledge",
+      "kind": "store"
+     },
+     {
+      "id": "a",
+      "label": "Agent context window",
+      "kind": "actor"
+     },
+     {
+      "id": "b",
+      "label": "Budget check",
+      "kind": "gate"
+     }
+    ],
+    "edges": [
+     [
+      "s",
+      "a"
+     ],
+     [
+      "m",
+      "sel"
+     ],
+     [
+      "ix",
+      "sel"
+     ],
+     [
+      "sel",
+      "b"
+     ],
+     [
+      "b",
+      "a",
+      "load few"
+     ],
+     [
+      "tr",
+      "a",
+      "on demand"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Map file plus docs folder plus knowledge store",
+     "what": "Short root map, per-ticket spec, docs index in the repo; cross-repo knowledge fetched from a shared knowledge store on demand.",
+     "pros": [
+      "Small context",
+      "Fresh and checkable",
+      "Matches how the knowledge changes"
+     ],
+     "cons": [
+      "Needs gardening so docs stay fresh"
+     ],
+     "fits_when": "Several repos with shared conventions.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Harness engineering: leveraging Codex in an agent-first world (OpenAI)",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "AGENTS.md outperforms skills in our agent evals (Vercel)",
+       "url_or_ref": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Every context file raised cost over 20% in a 138-task study; developer-written files raised success only about 4%.",
+       "source": "https://arxiv.org/abs/2602.11988"
+      }
+     ]
+    },
+    {
+     "name": "One large CLAUDE.md",
+     "what": "Everything in the root file.",
+     "pros": [
+      "Simple"
+     ],
+     "cons": [
+      "Crowds context, rots, cannot be verified"
+     ],
+     "fits_when": "A tiny repo.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Agent instruction bloat (Thoughtworks Technology Radar, snippet)",
+       "url_or_ref": "https://www.thoughtworks.com/radar/techniques/agent-instruction-bloat",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Agent READMEs: an empirical study of context files for agentic coding",
+       "url_or_ref": "https://arxiv.org/abs/2511.12884",
+       "type": "paper"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Models degrade unevenly as input grows, so a large always-loaded file hurts.",
+       "source": "https://www.trychroma.com/research/context-rot"
+      }
+     ]
+    },
+    {
+     "name": "Vendor-neutral .ai folder",
+     "what": "Fixed entry files such as product, architecture and implementation.",
+     "pros": [
+      "Portable across tools",
+      "Clear drill-down"
+     ],
+     "cons": [
+      "One more standard to keep"
+     ],
+     "fits_when": "A team using several agent tools.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Adding repository custom instructions for GitHub Copilot (snippet)",
+       "url_or_ref": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Shared Agent Context: versioning what AI agents know (Port, snippet)",
+       "url_or_ref": "https://software-factories.port.io/patterns/shared-agent-context",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      }
+     ]
+    },
+    {
+     "name": "Retrieval service",
+     "what": "Semantic search over repos and docs, queried per task.",
+     "pros": [
+      "Scales to many repos"
+     ],
+     "cons": [
+      "Another service to run",
+      "Quality unmeasured"
+     ],
+     "fits_when": "Dozens of repos.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Running a Software Factory Efficiently at Uber Scale",
+       "url_or_ref": "https://www.uber.com/us/en/blog/efficient-software-factory/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Improving agent with semantic search (Cursor)",
+       "url_or_ref": "https://cursor.com/blog/semsearch",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Chunked indexes break code logic and go stale; Cline chose not to index.",
+       "source": "https://cline.bot/blog/why-cline-doesnt-index-your-codebase-and-why-thats-a-good-thing"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Keep each root file under a fixed line budget (about 100 lines, checked in CI) as a map, put per-ticket spec and plan files in the repo, name the docs index in each brief, and require every agent brief to list goal, files and acceptance. Send cross-repo and meta knowledge through a shared knowledge store, library documentation through a docs-lookup tool, and keep repo knowledge in the repo. Consider a check that fails a brief with no file list. Why: a short hand-written map costs the fewest tokens on every run, and the measured gains for context files are small, so size is the main lever.",
+   "example": "An agent is started for a bug in a book-extraction tool. Its brief names the spec file `docs/plans/TICKET-42.md`, two source files, and one acceptance command. The agent reads the map file, follows the docs index to the one architecture page on page parsing, and skips the other nine docs. When it needs a design rule from another project, it asks the shared knowledge store for that page and cites it. The whole load stays under a fraction of the window, and the agent never reads the unrelated rendering docs.",
+   "pitfalls": [
+    "Pasting many markdown files into the window.",
+    "Stale docs that the agent trusts.",
+    "Vendor-locked folders that only one tool reads.",
+    "Re-researching 10 to 15 repos on every ticket.",
+    "Always-on retrieval when it should fire only at a specific hook.",
+    "A timestamp at the top of the prompt that breaks caching every midnight."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "A single short map file and a docs folder with five pages. Ask the agent to update the docs it reads."
+    },
+    {
+     "scope": "small team",
+     "note": "Add an index, one spec file per ticket in the repo, and a weekly docs-gardening job. Lint for dead links."
+    },
+    {
+     "scope": "org",
+     "note": "Standard doc layout across repos, a cross-repo context repo, owners per doc, a freshness metric, and optional retrieval infrastructure with measured gains."
+    }
+   ],
+   "sources": [
+    {
+     "title": "OpenAI: harness engineering (short map file into a docs system of record)",
+     "ref": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "title": "Claude Code best practices: CLAUDE.md, context, and compaction",
+     "ref": "https://code.claude.com/docs/en/best-practices"
+    },
+    {
+     "title": "Anthropic: the AI-native SDLC playbook",
+     "ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+    },
+    {
+     "title": "Martin Fowler: spec-driven development tools",
+     "ref": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+    }
+   ],
+   "why": "Vercel's 8KB docs index inside AGENTS.md beat skills on Next.js evals, and OpenAI moved from one big file to a roughly 100-line map. But an ETH Zurich study found every kind of context file raised cost over 20% and handwritten ones helped only about 4%. So keep a short map, per-ticket specs in the repo, and fetch cross-repo knowledge on demand. A retrieval service fits only very large repos.",
+   "who_does_it": [
+    {
+     "who": "OpenAI",
+     "what": "About 100-line AGENTS.md as a table of contents into a docs tree after a large file failed.",
+     "url": "https://openai.com/index/harness-engineering/"
+    },
+    {
+     "who": "Vercel",
+     "what": "8KB compressed docs index in AGENTS.md reached 100% on Next.js 16 evals against 79% for skills.",
+     "url": "https://vercel.com/blog/agents-md-outperforms-skills-in-our-agent-evals"
+    },
+    {
+     "who": "Spotify",
+     "what": "Moved from verbose instructions to minimal tool allowlists and task prompts.",
+     "url": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2"
+    },
+    {
+     "who": "Cursor",
+     "what": "Semantic search on top of grep raised answer accuracy 12.5% on average.",
+     "url": "https://cursor.com/blog/semsearch"
+    }
+   ],
+   "combines": [
+    [
+     "Map file plus docs folder plus knowledge store",
+     "Retrieval service",
+     "Retrieval can sit behind the map for repos too big to map by hand."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Map file plus docs folder plus knowledge store",
+     "One large CLAUDE.md",
+     "One root file cannot be both a short map and the large file."
+    ]
+   ],
+   "compares": [
+    "https://arxiv.org/abs/2602.11988"
+   ]
+  },
+  {
+   "id": "impl_loop.build-verify-fix-loop",
+   "component": "impl_loop",
+   "name": "Build-verify-fix loop",
+   "summary": "The agent builds, runs the verify entry point and fixes failures within the cap.",
+   "phase": "Build and verify",
+   "deep_dive": null,
+   "prerequisites": [
+    "impl_loop.tests-first",
+    "orchestration_model.caps",
+    "verification.verify-entrypoint"
+   ],
+   "depends_on": [
+    "impl_loop.context-loading"
+   ],
+   "current_state": "Write down what happens today when an agent's change fails a check: who sees the failure, how many tries are allowed, and how it ends. Pull the last 30 agent runs and count rounds to green, runs that never converged, and runs that ended with no named reason. Check whether one command runs all checks in each repo.",
+   "maturity": "partial",
+   "metrics": [
+    {
+     "name": "Rounds to green",
+     "what_it_tells": "How efficiently the loop converges",
+     "how_measured": "Median and 90th percentile of fix rounds per run",
+     "baseline": "Not measured; often no cap",
+     "target": "Median 1, 90th percentile at most the cap"
+    },
+    {
+     "name": "Capped-out runs with a named exit",
+     "what_it_tells": "Whether every loop ends deliberately",
+     "how_measured": "Runs hitting the cap that ended in escalate, handoff or abandon divided by all capped runs",
+     "baseline": "Unknown",
+     "target": "100 percent"
+    }
+   ],
+   "explanation": "The **build-verify-fix loop** is the inner cycle of implementation: the agent builds, runs the one verify command, reads the failures and fixes them, and repeats until it passes or hits the cap.\n\nThree ideas make it safe. First, **one verify entry point per repo**. If the agent can pick which checks to run, it picks the ones it likes. One command, named in the repo, is the only way to claim done.\n\nSecond, **failures go back with evidence**: test output, logs, expected versus actual. A bare pass or fail makes the agent guess and repeat the same fix.\n\nThird, **every loop has a cap and a named exit**. Cap fix rounds at two or three, tier up to a stronger model once, then stop and tell the human. Convergence is not guaranteed: one measured pipeline kept a concern flagged for 11 rounds and another stalled after 17. Put the cap and a boolean stop condition in the orchestrator, not the prompt. A deterministic gate belongs in a Stop or task-completed hook, not in a goal text the model evaluates.\n\nRun the build in a fresh context per stage and per attempt, with builder and validator as separate invocations. Long runs should be detached and resumable by slice. Roll gates out off, then observe, then enforce. Stamp each commit with how it was verified, including none. Scope any auto-merge to the smallest low-risk class first. Cost matters: set a budget per loop and record tokens per run.",
+   "diagram": {
+    "title": "Build, verify, fix, with a cap and a human exit",
+    "nodes": [
+     {
+      "id": "b",
+      "label": "Build step",
+      "kind": "step"
+     },
+     {
+      "id": "v",
+      "label": "Verify entry point (one command)",
+      "kind": "gate"
+     },
+     {
+      "id": "f",
+      "label": "Fix round with failure evidence",
+      "kind": "step"
+     },
+     {
+      "id": "cap",
+      "label": "Cap: 2 rounds + one tier-up",
+      "kind": "gate"
+     },
+     {
+      "id": "h",
+      "label": "Stop and tell human",
+      "kind": "actor"
+     },
+     {
+      "id": "done",
+      "label": "Commit + verification stamp",
+      "kind": "artifact"
+     },
+     {
+      "id": "rec",
+      "label": "Run record (rounds, tokens)",
+      "kind": "store"
+     }
+    ],
+    "edges": [
+     [
+      "b",
+      "v"
+     ],
+     [
+      "v",
+      "done",
+      "pass"
+     ],
+     [
+      "v",
+      "f",
+      "fail + evidence"
+     ],
+     [
+      "f",
+      "cap"
+     ],
+     [
+      "cap",
+      "b",
+      "under cap"
+     ],
+     [
+      "cap",
+      "h",
+      "exhausted"
+     ],
+     [
+      "done",
+      "rec"
+     ],
+     [
+      "h",
+      "rec"
+     ]
+    ]
+   },
+   "options": [
+    {
+     "name": "Capped loop with tier-up",
+     "what": "Fix round 1 on the mid model, round 2 on the strong model, then stop and notify.",
+     "pros": [
+      "Bounded cost",
+      "Always ends in a named outcome"
+     ],
+     "cons": [
+      "Some fixable cases stop early"
+     ],
+     "fits_when": "Unattended or semi-attended builds.",
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Minions: Stripe's one-shot, end-to-end coding agents, Part 2 (the two-round CI cap is from a search snippet)",
+       "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Spotify background coding agent, part 3: feedback loops",
+       "url_or_ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "How to build a no-slop software factory (Adam Golds)",
+       "url_or_ref": "https://x.com/AdamGolds/status/2127724072268087551",
+       "type": "personal-blog"
+      }
+     ]
+    },
+    {
+     "name": "Fixed three rounds then human",
+     "what": "Three rounds on the same model.",
+     "pros": [
+      "Simple",
+      "Matches a published practice"
+     ],
+     "cons": [
+      "No escalation"
+     ],
+     "fits_when": "Small tasks.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Accelerating large-scale test migration with LLMs (Airbnb)",
+       "url_or_ref": "https://airbnb.tech/infrastructure/accelerating-large-scale-test-migration-with-llms/",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "Spotify background coding agent, part 2: context engineering",
+       "url_or_ref": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Goal-evaluator loop",
+     "what": "A `/goal` evaluator judges the transcript against a stop condition.",
+     "pros": [
+      "Flexible"
+     ],
+     "cons": [
+      "Cannot run tools",
+      "Not a hard gate"
+     ],
+     "fits_when": "Exploratory work; pair with an exit code and a turn cap.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Best practices for Claude Code",
+       "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Harness design for long-running application development (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/research/harness-design-long-running-apps",
+       "type": "company-eng-blog"
+      }
+     ]
+    },
+    {
+     "name": "Unbounded until green",
+     "what": "Loop until checks pass.",
+     "pros": [
+      "No human interrupt"
+     ],
+     "cons": [
+      "Runaway cost",
+      "May never converge"
+     ],
+     "fits_when": "Never recommended.",
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Ralph Wiggum as a software engineer (Geoffrey Huntley)",
+       "url_or_ref": "https://ghuntley.com/ralph/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Building a C compiler with a team of parallel Claudes (Anthropic)",
+       "url_or_ref": "https://www.anthropic.com/research/building-c-compiler",
+       "type": "company-eng-blog"
+      }
+     ],
+     "against": [
+      {
+       "claim": "Spotify's homegrown loop failed on multi-file changes and a bounded Claude Code loop replaced it.",
+       "source": "https://engineering.atspotify.com/2025/11/context-engineering-background-coding-agents-part-2"
+      },
+      {
+       "claim": "Ten agents repeating the same failed command is an expensive deadlock; a loop needs limits and a rule for when to change approach or ask.",
+       "source": "https://x.com/AdamGolds/status/2127724072268087551"
+      }
+     ]
+    }
+   ],
+   "recommendation": "Run one verify entry point per repo as the only completion claim, return every failure with evidence, and enforce the cap in the orchestrator: two fix rounds with a tier-up, then stop and tell a human. Fresh context per attempt. Roll the commit gate out off, observe, then enforce. Record fix rounds, tokens and outcome per run. Keep auto-merge out of scope until one low-risk class has clean runs. Why: caps turn a runaway loop into a bounded cost; Stripe caps CI rounds and Spotify routes failures to verifiers, and the tier-up is an extension that no source has tested.",
+   "example": "A build step finishes in an isolated checkout. The task gate runs the plan's `check:` lines against the committed plan. Two fail. The failing output and the expected values go back to a mid-model fix round, which fixes one. The second failure remains; round two runs on the strong model with fresh context and the same evidence. If it still fails, the run stops, writes the state into a run record and notifies the human in plain text. If it passes, the commit carries a stamp saying how it was verified. The same loop on a risky change would add a review before the stamp.",
+   "pitfalls": [
+    "Letting the agent choose which checks to run.",
+    "Pass or fail with no evidence, so the agent repeats the same fix.",
+    "Using a stop condition the model must judge instead of an exit code.",
+    "A loop with no cap or no named outcome.",
+    "No stuck-human path.",
+    "Weakening a check in a committed plan to get green."
+   ],
+   "specifics": [
+    {
+     "scope": "solo",
+     "note": "A `make verify` target and a script that loops at most three times, printing evidence. You are the human exit."
+    },
+    {
+     "scope": "small team",
+     "note": "Run the loop in CI or a runner with a cap file, post evidence on the PR, and track exit reasons per run."
+    },
+    {
+     "scope": "org",
+     "note": "Define caps per change class, a durable workflow engine for resume, per-run token budgets, and a dashboard of loop exit distribution."
+    }
+   ],
+   "sources": [
+    {
+     "title": "Stripe: Minions, part 2 (bounded CI iterations, then a human)",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "title": "Spotify engineering: feedback loops for background coding agents (part 3)",
+     "ref": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "title": "Claude Code best practices: give the agent a way to verify its work",
+     "ref": "https://code.claude.com/docs/en/best-practices"
+    },
+    {
+     "title": "Stripe: Minions, one-shot end-to-end coding agents (vendor numbers, directional)",
+     "ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents"
+    }
+   ],
+   "why": "Stripe limits its minions to about two CI rounds because CI costs tokens and time, and Spotify's verifiers block a PR rather than let a failing one open. Both show a cap with a stop is normal at scale. The tier-up to a stronger model on the last round is an extension that no source has tested. Unbounded loops fit only throwaway greenfield work where cost does not matter. Golds: a loop must know when to retry, change approach, ask a person or stop. If CI runs after the PR opens, the loop stays active and fixes failures; a green loop with blocked CI is not a completed change.",
+   "who_does_it": [
+    {
+     "who": "Stripe",
+     "what": "Blueprints mix deterministic nodes with agent nodes, with a hard cap on CI rounds; over 1,300 PRs per week.",
+     "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+    },
+    {
+     "who": "Spotify",
+     "what": "Verifier stop hook; an LLM judge vetoes about 25% of sessions and the agent self-corrects half of those.",
+     "url": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+    },
+    {
+     "who": "Airbnb",
+     "what": "Per-file state machine with retry loops migrated about 3.5K test files in 6 weeks.",
+     "url": "https://airbnb.tech/infrastructure/accelerating-large-scale-test-migration-with-llms/"
+    },
+    {
+     "who": "Anthropic",
+     "what": "Bash loop restarts Claude until done for a C compiler; about $20,000 of API cost.",
+     "url": "https://www.anthropic.com/research/building-c-compiler"
+    },
+    {
+     "who": "Adam Golds' team",
+     "what": "Runs loops, not one-shot prompts: act, inspect, compare with the goal, retry; each loop knows when to retry, change approach, ask a person or stop. Keeps watching CI after the PR opens.",
+     "url": "https://x.com/AdamGolds/status/2127724072268087551"
+    }
+   ],
+   "combines": [
+    [
+     "Capped loop with tier-up",
+     "Goal-evaluator loop",
+     "The evaluator decides whether a round counts; the cap bounds the rounds."
+    ]
+   ],
+   "conflicts": [
+    [
+     "Unbounded until green",
+     "Capped loop with tier-up",
+     "Either the loop has a cap or it does not."
+    ],
+    [
+     "Fixed three rounds then human",
+     "Capped loop with tier-up",
+     "Two caps for the same loop; pick one."
+    ]
+   ]
+  }
+ ]
+}

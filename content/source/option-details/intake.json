@@ -1,0 +1,200 @@
+{
+  "intake.ticket-template": {
+    "Problem / Idea / Direction (recommended)": {
+      "do_it": [
+        "Define three headings only: Problem, Idea, Direction. Direction points at code, docs or a project, never at an implementation.",
+        "Make the ticket form or a creation-time check lint the body: exactly these headings and no more.",
+        "For access control, data isolation or spend, require one explicit line even though the rest stays loose.",
+        "Let the planning session read the repo and propose how; keep the ticket free of design.",
+        "Route every request, including urgent ones, through the same template."
+      ],
+      "pitfalls": [
+        "Tickets that are really specs, which the planner then follows even when a better design exists.",
+        "A second door 'for urgent things' that skips the template."
+      ],
+      "example": {
+        "who": "Anthropic AI-native SDLC playbook (adjacent)",
+        "what": "The playbook describes a path from intent to investigation, spec and plan where each stage produces a durable artifact, starting with intent.md. Adjacent: it separates intent from the implementation plan in the same way a Problem/Idea/Direction ticket does.",
+        "url": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook"
+      },
+      "sources": [
+        {
+          "title": "Anthropic AI-native SDLC playbook",
+          "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "Shape Up, ch. 6: Write the Pitch (Basecamp)",
+          "url_or_ref": "https://basecamp.com/shapeup/1.5-chapter-06",
+          "type": "book"
+        }
+      ]
+    },
+    "Full spec in the ticket": {
+      "do_it": [
+        "Create a ticket template with PRD, acceptance criteria, design notes and risks.",
+        "Require review by the person who will own the contract before the ticket moves to In Progress.",
+        "Link the spec to the branch and freeze it by content hash at approval.",
+        "Keep a change log in the ticket so later drift is visible."
+      ],
+      "pitfalls": [
+        "The writer lacks repo context, so the design embedded in the ticket is often wrong.",
+        "Heavy for solo work; the cost of writing a spec twice appears."
+      ],
+      "example": {
+        "who": "GitHub Spec Kit (adjacent)",
+        "what": "Spec Kit makes a written specification the first artifact before an agent writes code. Adjacent: it is a repo-side spec workflow, not a ticket body, but it shows the full-spec route and its overhead.",
+        "url": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/"
+      },
+      "sources": [
+        {
+          "title": "Spec-driven development with AI: a new open source toolkit (GitHub blog)",
+          "url_or_ref": "https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "Specs (Kiro docs)",
+          "url_or_ref": "https://kiro.dev/docs/specs/",
+          "type": "vendor-docs"
+        }
+      ]
+    },
+    "Free-form prompt": {
+      "do_it": [
+        "Accept whatever you type into the session.",
+        "Before starting, ask the agent to restate the problem in one paragraph and confirm it.",
+        "If the work will outlive the session, open a ticket then.",
+        "Do not run unattended agents from free-form prompts."
+      ],
+      "pitfalls": [
+        "No memory or prioritization across sessions.",
+        "Requests from chat and notes never join one queue."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Claude Code best practices (Anthropic docs)",
+          "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+          "type": "vendor-docs"
+        }
+      ]
+    }
+  },
+  "intake.source-connectors": {
+    "Single backlog plus weekly proposal pass (recommended)": {
+      "do_it": [
+        "Keep one tracker as the single queue and make the ticket template the only door.",
+        "Write a weekly job that reads alerts and failed-job logs.",
+        "Deduplicate each against open tickets, then draft a Problem/Idea/Direction ticket per survivor.",
+        "Show the drafts for a yes; never create tickets automatically.",
+        "Log what was proposed, accepted and dropped to track the proposal quality."
+      ],
+      "pitfalls": [
+        "Spawning agents on every alert without a threshold.",
+        "A parallel queue 'just for alerts' that splits the backlog."
+      ],
+      "example": {
+        "who": "Augment Code (adjacent)",
+        "what": "Augment organizes its factory around four states, Requirements, Ticket, PR and Prod, across Linear, GitHub, Slack and PagerDuty, and adds agents where work piles up rather than in lifecycle order. Adjacent: it is a team setup, but the single ticket state is the same principle.",
+        "url": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory"
+      },
+      "sources": [
+        {
+          "title": "How we built Augment's software factory",
+          "url_or_ref": "https://www.augmentcode.com/blog/beyond-ai-coding-agents-how-we-built-augments-software-factory",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "Agents in Linear (docs)",
+          "url_or_ref": "https://linear.app/docs/agents-in-linear",
+          "type": "vendor-docs"
+        }
+      ]
+    },
+    "Chat-first gateway": {
+      "do_it": [
+        "Choose the channel (a Slack channel or a bot in a shared workspace).",
+        "Give the agent a prompt for how to define a ticket and how to rate importance.",
+        "Have it ask clarifying questions and then file a ticket in the single backlog.",
+        "Give it a task-scoped identity, not the requester's.",
+        "Log every conversation to the ticket so nothing is lost in chat."
+      ],
+      "pitfalls": [
+        "Private DMs lose context.",
+        "A shared bot identity makes actions hard to attribute."
+      ],
+      "example": {
+        "who": "Ramp (adjacent)",
+        "what": "Ramp's background agent is reachable from Slack, web and a Chrome client, and non-engineers use it to ship changes. Adjacent: it starts work from chat rather than just filing a ticket, which is the stronger form of this option.",
+        "url": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal"
+      },
+      "sources": [
+        {
+          "title": "How Ramp built a full-context background coding agent on Modal",
+          "url_or_ref": "https://modal.com/blog/how-ramp-built-a-full-context-background-coding-agent-on-modal",
+          "type": "company-eng-blog"
+        }
+      ]
+    },
+    "Signal-driven auto-tickets": {
+      "do_it": [
+        "List the signals you trust (alerts, errors, failed jobs) and score them for severity.",
+        "Set a threshold and dedupe rule; below it, only log.",
+        "Create tickets in the single backlog with the signal attached.",
+        "Have a stronger model triage which tickets need human input.",
+        "Treat untrusted text (public issues, error strings) as data, never as instructions for privileged actions."
+      ],
+      "pitfalls": [
+        "Alert storms produce ticket storms.",
+        "Untrusted text driving a privileged action."
+      ],
+      "example": {
+        "who": "Joe Paravisini",
+        "what": "His factory starts with a signal stage that ingests alerts, errors and feedback automatically, then triage decides what to plan, and it keeps only three human touchpoints. It is a single practitioner's account.",
+        "url": "https://joeparavisini.com/writing/building-a-software-factory/"
+      },
+      "sources": [
+        {
+          "title": "Building a Software Factory (Joe Paravisini)",
+          "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+          "type": "personal-blog"
+        },
+        {
+          "title": "Continuous AI (GitHub Next)",
+          "url_or_ref": "https://githubnext.com/projects/continuous-ai/",
+          "type": "company-eng-blog"
+        }
+      ]
+    },
+    "Issue-to-PR trigger": {
+      "do_it": [
+        "Choose the trigger (an @mention or a label on an issue).",
+        "Run each job in a sandbox with keys held outside it.",
+        "Authenticate the webhook with a signature check that fails closed.",
+        "Push only after lint and build pass, and keep a human merge.",
+        "Cap concurrent runs and spend."
+      ],
+      "pitfalls": [
+        "Public issue text steering a privileged agent.",
+        "Running it before the factory can run unattended and verified."
+      ],
+      "example": {
+        "who": "Stripe Minions",
+        "what": "Stripe's minions produce 1,300+ PRs a week with no human-written code, and each PR is human-reviewed before merge. They run in isolated devboxes cut off from credentials, so the trigger is cheap and the gate is review.",
+        "url": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2"
+      },
+      "sources": [
+        {
+          "title": "Minions: Stripe's one-shot end-to-end coding agents, part 2",
+          "url_or_ref": "https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2",
+          "type": "company-eng-blog"
+        },
+        {
+          "title": "Claude Code GitHub Actions (Anthropic docs)",
+          "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+          "type": "vendor-docs"
+        }
+      ]
+    }
+  }
+}
