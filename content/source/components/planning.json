@@ -100,7 +100,14 @@
       "Scrolls away; no durable record of who chose what"
      ],
      "fits_when": "A one-session change with one obvious path.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: permission modes, plan mode (vendor)",
+       "url_or_ref": "https://code.claude.com/docs/en/permission-modes",
+       "type": "vendor-docs"
+      }
+     ]
     },
     {
      "name": "Decisions-tab artifact",
@@ -132,7 +139,14 @@
       "Free-text parts stay unchecked"
      ],
      "fits_when": "You want machine checks on plans, or the plan is for non-software work.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/SKILL.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Adversarial critique first",
@@ -146,7 +160,19 @@
       "Adds tokens and latency"
      ],
      "fits_when": "Plans are frequent and your review time is the bottleneck. Treat it as a companion step (see planning.scored-advocates).",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: the AI-native SDLC playbook (vendor)",
+       "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+       "type": "vendor-docs"
+      },
+      {
+       "title": "Liu et al.: Humanize, judgement engineering for agentic coding",
+       "url_or_ref": "https://arxiv.org/html/2610.08900",
+       "type": "paper"
+      }
+     ]
     },
     {
      "name": "Concise architecture-diff plan",
@@ -160,7 +186,8 @@
       "Says what changes, not why"
      ],
      "fits_when": "Legacy code with a maintained architecture doc.",
-     "recommended": false
+     "recommended": false,
+     "thin_evidence": true
     }
    ],
    "recommendation": "Make the decisions block the first section of the plan page and key each decision to an architecture-doc topic (the diff form). Keep the artifact as the surface and run a cross-family critique as a separate step before you see it. Reason: reviewers decide faster on a short, decisions-first document, as Google's design-doc practice and Factory.ai's approve-then-build Spec Mode both show. For one-line changes terminal markdown stays; for anything with more than one real choice, use the page.",
@@ -410,7 +437,14 @@
       "Weak plans reach you at full cost"
      ],
      "fits_when": "One or two plans a day and you enjoy deciding.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Felder, Cena, Chen: Waypoint, collaborative planning and authorising with coding agents",
+       "url_or_ref": "https://arxiv.org/html/2611.36197",
+       "type": "paper"
+      }
+     ]
     },
     {
      "name": "Published review checklist as the rubric",
@@ -425,7 +459,14 @@
       "Needs tuning to the plan type"
      ],
      "fits_when": "The plan is for an agent or tool you are about to build and scores must be comparable.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: agentic planner SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-agentic-planner/SKILL.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Cross-family scored advocates",
@@ -450,6 +491,18 @@
       {
        "claim": "Multi-agent systems lost ground on average in the Stanford study notes.",
        "source": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
+      }
+     ],
+     "sources": [
+      {
+       "title": "Liu et al.: Humanize, judgement engineering for agentic coding",
+       "url_or_ref": "https://arxiv.org/html/2610.08900",
+       "type": "paper"
+      },
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
       }
      ]
     },
@@ -707,7 +760,19 @@
       "No executor, brief or worktree rule"
      ],
      "fits_when": "You want dependency integrity checks and a graph view.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Tovli-skills: tovli-plan methodology (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/references/methodology.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Critic checks the split",
@@ -747,7 +812,8 @@
        "claim": "Independent agents amplified errors much more than a centralised design in the cited study.",
        "source": "https://janmejai2002.github.io/blog/stanford-cs329z-when-multi-agent-systems-hurt/"
       }
-     ]
+     ],
+     "thin_evidence": true
     }
    ],
    "recommendation": "Cut lanes along architecture-diff topics and enforce the cut in the plan lint, not in the lead's head: each lane lists files, depends_on and a check, and stays under a file cap you set (start with 8). Reuse an existing board for state. Cap concurrent judgement lanes at two, use worktrees (at most one writer each), and lint for dependency cycles and unknown ids. Reason: Anthropic's research system found decomposition works only with explicit instructions, and Cognition warns parallel agents drift without shared context.",
@@ -959,7 +1025,14 @@
       "Everything is an implicit default"
      ],
      "fits_when": "Low-risk, reversible work.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Claude Code docs: permission modes, plan mode (vendor)",
+       "url_or_ref": "https://code.claude.com/docs/en/permission-modes",
+       "type": "vendor-docs"
+      }
+     ]
     },
     {
      "name": "Decisions-tab artifact plus a written consent rule",
@@ -974,7 +1047,14 @@
       "Rule lives in prose, not in the data"
      ],
      "fits_when": "You already use a decisions page.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/SKILL.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Decision-state model with a validator",
@@ -989,7 +1069,19 @@
       "States add ceremony to small plans"
      ],
      "fits_when": "You want a ready model for decision states.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan methodology (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/references/methodology.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Third-party critique as a third voice",
@@ -1259,7 +1351,14 @@
       "Version bumps depend on the agent's discipline"
      ],
      "fits_when": "Answers can come back after the plan has changed.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/SKILL.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Critique findings with ids",
@@ -1526,7 +1625,14 @@
       "Revisit triggers can be prose nobody checks"
      ],
      "fits_when": "You want a field model for scope that a script can scan.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan methodology (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/references/methodology.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Critic fills the unknowns",
@@ -1803,7 +1909,19 @@
       "Warnings, not errors, by default"
      ],
      "fits_when": "You want the model as stated before tying it to diagrams.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-plan methodology (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/references/methodology.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Verifier checks the claim",
@@ -1817,7 +1935,19 @@
       "Needs evidence to look at"
      ],
      "fits_when": "Steps where a wrong 'done' is expensive.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: agentic planner SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-agentic-planner/SKILL.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Anthropic: harness design for long-running application development",
+       "url_or_ref": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+       "type": "company-eng-blog"
+      }
+     ]
     },
     {
      "name": "Two axes against the architecture diff",
@@ -1831,7 +1961,8 @@
       "More ceremony"
      ],
      "fits_when": "Deployed apps with architecture docs.",
-     "recommended": true
+     "recommended": true,
+     "thin_evidence": true
     }
    ],
    "recommendation": "Add a commitment axis (proposed, approved) next to execution on each step, and extend execution to the ladder approved, built, merged, deployed, observed. Choose the terminal rung per project (merged for tooling, observed for deployed apps) and let the plan lint check that the plan's 'done' matches that rung. Warn when work starts on an unapproved step. Keep the task gate's HEAD pinning as the evidence for 'built'. Reason: a green merge is not proof the outcome happened; Spotify ranks passing-but-wrong as the worst result, and Kubernetes proposals track status separately from the work.",
@@ -2077,7 +2208,19 @@
       "No built-in plan-versus-actual comparison"
      ],
      "fits_when": "Reviewing agent-written branches that change flow or data.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: tovli-explain SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-explainer/skills/tovli-explain/SKILL.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Tovli-skills: tovli-explain report visuals (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-explainer/skills/tovli-explain/references/report-visuals.md",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Critic compares the two pictures",
@@ -2340,7 +2483,14 @@
       "Reviewers are still models"
      ],
      "fits_when": "You already run a plan lint.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Schema validator with referential rules",
@@ -2354,7 +2504,14 @@
       "No goal-to-step coverage check by itself"
      ],
      "fits_when": "You want integrity rules added to an existing lint or a schema for the plan.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Cross-family reviewer of the checks",
@@ -2368,7 +2525,19 @@
       "Findings need a person to triage"
      ],
      "fits_when": "New or unusual checks that a script cannot judge.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Tovli-skills: agentic planner SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-agentic-planner/SKILL.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Emmanuel Goossaert: what I learned building an AI software factory",
+       "url_or_ref": "https://codecapsule.com/2026/10/04/what-i-learned-building-an-ai-software-factory/",
+       "type": "personal-blog"
+      }
+     ]
     },
     {
      "name": "Lint keyed to the architecture diff",

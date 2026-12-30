@@ -93,7 +93,14 @@
       "Agent may anchor on current design"
      ],
      "fits_when": "A person answers in plain text and decisions are cheap to take.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "GitHub Spec Kit: the clarify command (vendor)",
+       "url_or_ref": "https://github.com/github/spec-kit/blob/main/templates/commands/clarify.md",
+       "type": "vendor-docs"
+      }
+     ]
     },
     {
      "name": "Open questionnaire",
@@ -119,7 +126,14 @@
       "Wrong defaults hide"
      ],
      "fits_when": "Low-risk tickets; combine with the must-ask rule.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "GitHub Spec Kit: the specify command (vendor)",
+       "url_or_ref": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md",
+       "type": "vendor-docs"
+      }
+     ]
     },
     {
      "name": "Auto-answer prototype",
@@ -320,6 +334,18 @@
        "claim": "Heavy up-front validation slows small changes; Spec Kit style pilots report specification overhead.",
        "source": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
       }
+     ],
+     "sources": [
+      {
+       "title": "Tovli-skills: agentic planner SKILL.md (one person’s public repo)",
+       "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-agentic-planner/SKILL.md",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Joe Paravisini: building a software factory",
+       "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+       "type": "personal-blog"
+      }
      ]
     },
     {
@@ -339,6 +365,18 @@
        "claim": "Passing-but-wrong PRs are the worst failure, and unit tests alone can produce them.",
        "source": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
       }
+     ],
+     "sources": [
+      {
+       "title": "Simon Willison: red/green TDD",
+       "url_or_ref": "https://simonwillison.net/guides/agentic-engineering-patterns/red-green-tdd/",
+       "type": "personal-blog"
+      },
+      {
+       "title": "Cursor: best practices for coding with agents (vendor)",
+       "url_or_ref": "https://cursor.com/blog/agent-best-practices",
+       "type": "company-eng-blog"
+      }
      ]
     },
     {
@@ -351,7 +389,19 @@
       "Needs maintenance and a twin environment"
      ],
      "fits_when": "High stakes; StrongDM-style with no human review.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "StrongDM: software factory principles (vendor claim)",
+       "url_or_ref": "https://factory.strongdm.ai/principles",
+       "type": "company-eng-blog"
+      },
+      {
+       "title": "StrongDM: software factories and the agentic moment (vendor claim)",
+       "url_or_ref": "https://factory.strongdm.ai/",
+       "type": "company-eng-blog"
+      }
+     ]
     },
     {
      "name": "Evaluation contract",
@@ -363,7 +413,14 @@
       "More tokens"
      ],
      "fits_when": "Long, parallel builds.",
-     "recommended": false
+     "recommended": false,
+     "sources": [
+      {
+       "title": "Anthropic: harness design for long-running application development",
+       "url_or_ref": "https://www.anthropic.com/engineering/harness-design-long-running-apps",
+       "type": "company-eng-blog"
+      }
+     ]
     }
    ],
    "recommendation": "Make the plan lint fail whenever a plan lacks a verification line, for every size, with the line naming evidence, verifier and pass condition; prefer black-box or end-to-end proof over unit tests as the gate. Reason: Anthropic's eval guidance and Spotify's failure ranking both say a passing-but-wrong result is worse than a failing one, so the check must be defined before code exists.",
@@ -551,7 +608,14 @@
       "Some noise in repos"
      ],
      "fits_when": "Most repos where agents and humans share the work.",
-     "recommended": true
+     "recommended": true,
+     "sources": [
+      {
+       "title": "OpenAI: harness engineering",
+       "url_or_ref": "https://openai.com/index/harness-engineering/",
+       "type": "company-eng-blog"
+      }
+     ]
     },
     {
      "name": "Canonical plan.json with a generated view",

@@ -87,6 +87,18 @@
               "claim": "A rough ticket pushes the detail work onto the agent, and GitHub advises acceptance criteria and file hints in the issue.",
               "source": "https://docs.github.com/en/copilot/how-tos/agents/copilot-coding-agent/best-practices-for-using-copilot-to-work-on-tasks"
             }
+          ],
+          "sources": [
+            {
+              "title": "Basecamp, Shape Up: write the pitch",
+              "url_or_ref": "https://basecamp.com/shapeup/1.5-chapter-06",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Linear Method: write issues, not user stories (vendor)",
+              "url_or_ref": "https://linear.app/method/write-issues-not-user-stories",
+              "type": "company-eng-blog"
+            }
           ]
         },
         {
@@ -105,6 +117,13 @@
             {
               "claim": "Spec-first detail can become review burden and drift from the code; tool reviews found it heavy for small changes.",
               "source": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Port: how we delegate 40% of tickets to AI (vendor’s own account)",
+              "url_or_ref": "https://newsletter.port.io/p/how-we-delegate-tickets-to-agentic-sdlc",
+              "type": "company-eng-blog"
             }
           ]
         },
@@ -306,7 +325,19 @@
             "Needs a dedupe rule"
           ],
           "fits_when": "One backlog fed by several sources of work.",
-          "recommended": true
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Anthropic: the AI-native SDLC playbook (vendor)",
+              "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            }
+          ]
         },
         {
           "name": "Chat-first gateway",
@@ -339,6 +370,13 @@
               "claim": "Lights-out intake without verification outside the writing loop becomes a trap.",
               "source": "https://varunbhanot.substack.com/p/harness-engineering-part-4-how-the"
             }
+          ],
+          "sources": [
+            {
+              "title": "Anthropic: the AI-native SDLC playbook (vendor)",
+              "url_or_ref": "https://claude.com/resources/articles/the-ai-native-sdlc-playbook",
+              "type": "vendor-docs"
+            }
           ]
         },
         {
@@ -357,6 +395,13 @@
             {
               "claim": "A passing-but-wrong PR is the worst failure mode of an automatic issue-to-PR path.",
               "source": "https://engineering.atspotify.com/2025/12/feedback-loops-background-coding-agents-part-3"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Claude Code docs: GitHub Actions (vendor)",
+              "url_or_ref": "https://code.claude.com/docs/en/github-actions",
+              "type": "vendor-docs"
             }
           ]
         }

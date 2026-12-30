@@ -80,7 +80,24 @@
             "Path map must be maintained"
           ],
           "fits_when": "You have several workflows and some paths are sensitive.",
-          "recommended": true
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Anthropic: building effective agents",
+              "url_or_ref": "https://www.anthropic.com/engineering/building-effective-agents",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Extra.dev: agents write code faster than we can review it",
+              "url_or_ref": "https://extra.dev/blog/agents-write-code-faster-than-we-can-review-it",
+              "type": "company-eng-blog"
+            }
+          ]
         },
         {
           "name": "Rules only",
@@ -93,7 +110,14 @@
             "Cannot size before code exists"
           ],
           "fits_when": "Inputs are uniform.",
-          "recommended": false
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Extra.dev: agents write code faster than we can review it",
+              "url_or_ref": "https://extra.dev/blog/agents-write-code-faster-than-we-can-review-it",
+              "type": "company-eng-blog"
+            }
+          ]
         },
         {
           "name": "Dynamic in-session adaptation",
@@ -111,6 +135,18 @@
             {
               "claim": "Dynamic effort choices were wrong early in Anthropic's research system, which needed explicit scaling rules in the prompt.",
               "source": "https://www.anthropic.com/engineering/multi-agent-research-system"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Anthropic: how we built our multi-agent research system",
+              "url_or_ref": "https://www.anthropic.com/engineering/multi-agent-research-system",
+              "type": "company-eng-blog"
+            },
+            {
+              "title": "Anthropic: building effective agents",
+              "url_or_ref": "https://www.anthropic.com/engineering/building-effective-agents",
+              "type": "company-eng-blog"
             }
           ]
         }
@@ -304,7 +340,19 @@
             "Not real time"
           ],
           "fits_when": "Many projects, one named decider.",
-          "recommended": true
+          "recommended": true,
+          "sources": [
+            {
+              "title": "Joe Paravisini: building a software factory",
+              "url_or_ref": "https://joeparavisini.com/writing/building-a-software-factory/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Claude Code docs: scheduled tasks in the cloud (vendor)",
+              "url_or_ref": "https://code.claude.com/docs/en/routines",
+              "type": "vendor-docs"
+            }
+          ]
         },
         {
           "name": "Hourly team loop",
@@ -350,6 +398,13 @@
             {
               "claim": "Prototype-first without a decider turns into several half-products.",
               "source": "https://thekernel.news/articles/prototypes-before-prfaqs/"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Sasha Apartsin: hindsight-driven development",
+              "url_or_ref": "https://hackernoon.com/hindsight-driven-development-an-iterative-approach-to-building-software-with-ai",
+              "type": "personal-blog"
             }
           ]
         }
