@@ -14,7 +14,7 @@ import { Inline, Items } from './text'
 type D = Omit<Decision, 'explanation' | 'metrics' | 'whoDoesIt' | 'diagram' | 'specifics' | 'sources' | 'currentState'>
 const KIND: Record<string, string> = { 'company-eng-blog': 'Company engineering blog', 'personal-blog': 'Personal blog', paper: 'Paper', podcast: 'Podcast', 'vendor-docs': 'Vendor docs', book: 'Book', talk: 'Talk' }
 /** Only the guide says that evidence is thin. An option without a source of its own rests on the sources of its question, and says that. */
-const support = (o: Option) => (o.thin ? { n: 1, word: 'Thin evidence' } : !o.sources.length ? { n: 0, word: 'Sources for the question' } : o.sources.length === 1 ? { n: 2, word: 'Some support' } : { n: 3, word: 'Good support' })
+const support = (o: Option) => (o.thin ? { n: 1, word: 'Thin evidence' } : !o.sources.length ? { n: 0, word: 'Sources for the question' } : o.sources.length === 1 || o.sources.every((x) => x.type === 'personal-blog') ? { n: 2, word: 'Some support' } : { n: 3, word: 'Good support' })
 const isUrl = (u?: string) => !!u && /^https?:/.test(u)
 const Ref = ({ url, children }: { url?: string; children: string }) => (isUrl(url) ? <a href={url} target="_blank" rel="noreferrer">{children}</a> : <span>{children}</span>)
 
