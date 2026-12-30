@@ -36,9 +36,10 @@ test('how-to details reach their options', () => {
   const missing = decisions.flatMap((d) => d.options.filter((o) => !o.steps.length).map((o) => `${d.id}: ${o.name}`))
   expect(missing.length, missing.join('\n')).toBeLessThanOrEqual(15) // 420 options, 405 have details in the source
 })
-test('the plain wording covers every option of every beginner question', () => {
-  expect(Object.keys(PLAIN).sort()).toEqual([...path(1)].sort())
-  for (const [id, p] of Object.entries(PLAIN)) expect(Object.keys(p.options).sort(), id).toEqual(decisionById.get(id)!.options.map((o) => o.name).sort())
+test('the plain wording covers every option of every beginner question, and of the plan', () => {
+  const full = Object.entries(PLAIN).filter(([, p]) => Object.keys(p.options).length)
+  expect(full.map(([id]) => id).sort()).toEqual([...new Set([...path(1), 'planning.decisions-first-artifact'])].sort())
+  for (const [id, p] of full) expect(Object.keys(p.options).sort(), id).toEqual(decisionById.get(id)!.options.map((o) => o.name).sort())
 })
 test('levels are layers: every decision once, nothing removed on the way up, something new in every room', () => {
   const all = PARTS.flatMap((x) => x.layers.flat())

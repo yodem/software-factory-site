@@ -3,34 +3,35 @@ export type RoomDef = {
   first: { leaf: string; ask: string }
 }
 
-// The nine rooms, in the order work moves through them. Groundwork is the floor under all of them.
+// The nine rooms, in the order work moves through them. Setup (id `groundwork`) comes before all of them.
+// Every first question is the same as the one in plain.ts, and asks about the factory you want.
 export const ROOMS: RoomDef[] = [
   { id: 'product', n: 1, name: 'Product', question: 'Is it worth building?',
     about: 'Agents make building cheap, so choosing what to build becomes the hard part. This room settles whether an idea goes on the line, who says yes, and what would make you stop.',
-    topics: ['product'], first: { leaf: 'product.should-we-build', ask: 'How do you decide that something is worth building?' } },
-  { id: 'intake', n: 2, name: 'Intake', question: 'How does work get in?',
+    topics: ['product'], first: { leaf: 'product.should-we-build', ask: 'How should you decide that something is worth building?' } },
+  { id: 'intake', n: 2, name: 'Intake', question: 'How should work get in?',
     about: 'Requests come from chat, alerts, customers and your own head. This room turns them into tickets of one shape, in one queue, with a size and a priority.',
-    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What does every request have to say?' } },
+    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What should every request say?' } },
   { id: 'plan', n: 3, name: 'Plan', question: 'What exactly, and what proves it?',
     about: 'An agent that gets a vague ticket does not stop to ask. It guesses. This room closes the gaps, says what will count as proof, and puts the decisions in front of a person before any code exists.',
     topics: ['spec', 'planning'], first: { leaf: 'spec.validation-first', ask: 'How will you know the result works?' } },
-  { id: 'build', n: 4, name: 'Build', question: 'Who writes it, and how?',
+  { id: 'build', n: 4, name: 'Build', question: 'Who should write it, and how?',
     about: 'Agents write the change here. You decide who hands out the work, how many agents run and on which models, and when an agent that keeps failing must stop.',
-    topics: ['orchestration_model', 'topology', 'impl_loop'], first: { leaf: 'impl_loop.build-verify-fix-loop', ask: 'What happens when the agent’s code fails its checks?' } },
+    topics: ['orchestration_model', 'topology', 'impl_loop'], first: { leaf: 'impl_loop.build-verify-fix-loop', ask: 'What should happen when an agent’s code fails its checks?' } },
   { id: 'verify', n: 5, name: 'Verify', question: 'Does it really work?',
     about: 'An agent that grades its own work gives itself good grades. This room runs checks the builder cannot argue with: tests, a real click-through, accessibility and how it looks.',
-    topics: ['verification', 'product_verify'], first: { leaf: 'verification.verify-entrypoint', ask: 'How does an agent check its own work?' } },
+    topics: ['verification', 'product_verify'], first: { leaf: 'verification.verify-entrypoint', ask: 'How should an agent check its own work?' } },
   { id: 'review', n: 6, name: 'Review', question: 'Would a fresh reader agree?',
     about: 'Passing checks does not make a change right. Here someone who did not write it reads it: how many reviewers, what each one looks for, and what happens to what they find.',
-    topics: ['review'], first: { leaf: 'review.lens-library', ask: 'Who reviews the code, and what do they look for?' } },
-  { id: 'ship', n: 7, name: 'Ship', question: 'What may go out, and who says so?',
+    topics: ['review'], first: { leaf: 'review.lens-library', ask: 'Who should review the code, and what should they look for?' } },
+  { id: 'ship', n: 7, name: 'Ship', question: 'What may go out, and who should say so?',
     about: 'This is the gate. It settles which changes merge without a person, how a release goes out, how you take it back, and who watches it afterwards.',
-    topics: ['merge_gates', 'deploy', 'monitoring', 'product_ship'], first: { leaf: 'merge_gates.unattended-merge-graduation', ask: 'Which changes may merge without you?' } },
+    topics: ['merge_gates', 'deploy', 'monitoring', 'product_ship'], first: { leaf: 'merge_gates.unattended-merge-graduation', ask: 'Which changes should be allowed to merge without you?' } },
   { id: 'learn', n: 8, name: 'Learn', question: 'What did this run teach us?',
     about: 'Every correction you make is a fault in the factory. This room records each run, turns corrections into fixes, and sends what it learned back to the start of the line.',
-    topics: ['run_records', 'learning', 'metrics', 'evals', 'product_learn'], first: { leaf: 'learning.intervention-as-bug', ask: 'What happens each time you have to step in?' } },
-  { id: 'groundwork', n: 9, name: 'Groundwork', question: 'What must be in place first?',
-    about: 'The floor under every other room: what agents know about your code, where they run, what they must never touch, where people stand, and the numbers you start from.',
+    topics: ['run_records', 'learning', 'metrics', 'evals', 'product_learn'], first: { leaf: 'learning.intervention-as-bug', ask: 'What should happen each time you have to step in?' } },
+  { id: 'groundwork', n: 9, name: 'Setup', question: 'What must be ready before agents start?',
+    about: 'Every other room depends on this one. It settles what agents know about your code, where they run, what they must never touch, when they need a person, and the numbers you start from.',
     topics: ['context', 'environment', 'security', 'human_roles', 'baseline'], first: { leaf: 'context.map-file', ask: 'What should every agent read first?' } },
 ]
 
