@@ -23,27 +23,29 @@ def shapes(name, solid, need):
     return res
 levels = [l for l in (1, 2, 3)]; rooms = {}
 for l in levels:
-    if len(list((SRC / f'h-{l}').glob('*.png'))) >= 744: pic(f'sk-b-{l}.png', f'home-{l}')  # the still is the first moment of the new loop, so they change together
+    if len(list((SRC / f'b-{l}').glob('*.png'))) >= 1176: pic(f'sk-b-{l}.png', f'home-{l}')  # the still is the first moment of the new loop, so they change together
 home = shapes('id-b', True, [r['id'] for r in ROOMS])
 for r in ROOMS:
     for l in levels: n = f"{r['id']}-{l}"; pic(f'close-b-{n}.png', n, (2500, 1330)); rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
-FPS, N, FADE = 15, 720, 24
+N, FADE = 1152, 24
 def soft(w, h, k=10):  # the edge of a moving crop melts into the picture around it
     m = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
     m[:, :k] *= r; m[:, -k:] *= r[::-1]; m[:k] *= r[:, None]; m[-k:] *= r[::-1][:, None]; return m[..., None]
-def film(name, frames, w, h, crf):
-    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-g', '999', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+def film(name, frames, w, h, crf, fps=15):
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-g', '999', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
     for f in frames: p.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0, name
 def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
 def lay(base, part, box): x, y, w, h = box; a = soft(w, h); base = base.copy(); base[y:y + h, x:x + w] = base[y:y + h, x:x + w] * (1 - a) + part * a; return base
-def home_frame(l, f): return png('h-3', f) if l == 3 else lay(png('h-3', f), png(f'h-{l}', f), json.load(open(SRC / f'h-{l}/crop.json')))
+def sky(f): q = f / 3; a, k = int(q), q % 1; return png('sky', a) if k == 0 else png('sky', a) * (1 - k) + png('sky', a + 1) * k
+def home_frame(l, f):  # sky and plant meet in rows 490 to 510
+    top, low = sky(f), png(f'b-{l}', f); k = np.linspace(0, 1, 20, dtype=np.float32)[:, None, None]; return np.vstack([top[:490], top[490:510] * (1 - k) + low[:20] * k, low[20:]])
 def home_film(l):  # people come round by themselves; only the smoke needs the fade
     for f in range(N): k = (f + 1) / (FADE + 1); yield home_frame(l, f) if f >= FADE else home_frame(l, f) * k + home_frame(l, N + f) * (1 - k)
 def ready(d, n): return len(list((SRC / d).glob('*.png'))) >= n
 if '--still' not in sys.argv:
     for l in levels:
-        if ready('h-3', N + FADE) and ready(f'h-{l}', N + FADE): film(f'home-{l}', home_film(l), *home_frame(l, 0).shape[1::-1], 24)
+        if ready('sky', 393) and ready(f'b-{l}', N + FADE): film(f'home-{l}', home_film(l), 1632, 918, 24, 12)
         else: print(f'no new home loop for level {l}')
     for n in rooms:
         r, l = n.rsplit('-', 1); d = f'r-{n}'

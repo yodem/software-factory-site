@@ -5,7 +5,7 @@ from common import *
 import plant as pl, people as pp
 from plant import *
 view, job = sys.argv[1], sys.argv[2]; pct = int(sys.argv[3]) if len(sys.argv) > 3 else 100
-sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1, 'roomloop': 48}[job]); pp.LOOP = 20.0 if job in ('close', 'roomloop') else 48.0; kit.reset(); pl.reset(); pp.reset(); mats()
+sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1, 'roomloop': 48, 'sky': 28}[job]); pp.LOOP, pp.PACE = (20.0, 1.0) if job in ('close', 'roomloop') else (96.0, .7); kit.reset(); pl.reset(); pp.reset(); mats()
 from kit import P
 FONT = bpy.data.fonts.load(str(R / 'Overpass-Black.ttf'))
 ROOMS = 'product intake plan build verify review ship learn'.split(); PITCH = 10.4; X = {r: PITCH * (i + .5) for i, r in enumerate(ROOMS)}; W = PITCH * 8
@@ -198,14 +198,14 @@ def look(room):  # 2500 x 1330: the right part is only wall, for the card to lie
     else: x, up, _ = P2[room]; y, z = .3 * up, UP * up; cam((x + .5, y - 2.0, z + 2.0), (x + .1, y + 3.6, z + 1.72), 14.6); sc.camera.data.shift_x = .187
 if ROOM or job == 'roomloop': fill = area((5, 2, GZ + 5), (6.5, 7.5, GZ + 1), (5, 3), 520, (1, .84, .64)); look('plan' if ROOM in ('all', '') else ROOM)
 elif job == 'close': x, y, z = PLAN; cam((x + 1.3, y - 1.15, z + 1.85), (x - .25, y + 3.6, z + 1.72), 21)
-if job in ('video', 'close', 'still', 'roomloop'):
+if job in ('video', 'close', 'still', 'roomloop', 'sky'):
     import os
     sc.cycles.samples = int(os.environ.get('SPP', 28)); sc.cycles.denoiser = os.environ.get('DN', 'OPENIMAGEDENOISE'); sc.cycles.denoising_use_gpu = True; sc.cycles.volume_step_rate = 5
-build(); sc.cycles.transparent_max_bounces = 12; sc.cycles.volume_bounces = 3; sc.cycles.volume_step_rate = 3 if job != 'video' else 6
+build(); sc.cycles.transparent_max_bounces = 12; sc.cycles.volume_bounces = 3; sc.cycles.volume_step_rate = 3 if job not in ('video', 'sky') else 6
 if job != 'id' and view != 'x': steam_plumes(0)
 def at(t):
     pp.pose(t); 
-    if job != 'id': steam_plumes(t * pp.LOOP)
+    if job != 'id': steam_plumes(t * pp.LOOP * .5)
 def idmap(ids, of, name):
     tab = {}; mm = {}
     def flat(col): m = bpy.data.materials.new('id'); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); e = n.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); o = n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(e.outputs[0], o.inputs[0]); return m
@@ -226,7 +226,7 @@ if ROOM:
     for r in (os.environ.get('ONLY', '').split() or todo): look(r); idmap(list(MACH[r]), lambda u: (u or '').split('/')[1] if (u or '').startswith(r + '/') else None, f'id-{r}-{LEVEL}')
 if job in ('test', 'still'): at(t0); shoot(f'sk-{view}-{LEVEL}' + (sys.argv[5] if len(sys.argv) > 5 else ''), pct)
 if job == 'id': at(t0); idmap(ROOMS + ['groundwork'], lambda u: (u or '').split('/')[0] or None, f'id-{view}')
-FPS_ = 15
+FPS_ = 12 if job == 'video' else 4 if job == 'sky' else 15
 def give_way():
     """The server is shared: leave when memory runs low (exit 75). moving.sh waits for room and carries on."""
     import pathlib
@@ -239,11 +239,13 @@ def crop(pts, pct_, pad):
     x0, x1 = (max(0, min(w, round(f(p.x for p in q) * w + d))) for f, d in ((min, -pad), (max, pad))); y0, y1 = (max(0, min(h, round(f(p.y for p in q) * h + d))) for f, d in ((min, -pad), (max, pad)))
     rd.use_border = rd.use_crop_to_border = True; rd.border_min_x, rd.border_max_x, rd.border_min_y, rd.border_max_y = (x0 + .01) / w, (x1 + .01) / w, (y0 + .01) / h, (y1 + .01) / h; return [x0, h - y1, x1 - x0, y1 - y0]
 def folder(n): d = R / 'out' / n; d.mkdir(exist_ok=True); return d
-if job == 'video':  # levels 1 and 2 differ from 3 only inside the stations, so only that part is drawn again
-    N = int(pp.LOOP * FPS_); d = folder(f'h-{LEVEL}')
-    if LEVEL < 3: json.dump(crop([(a, b, c) for a in (-1.2, 48.4) for b in (-1, 6) for c in (0, 12.6)], pct, 6), open(d / 'crop.json', 'w'))
+def rows(a, b):  # only these rows of the picture, over its full width
+    rd = sc.render; h = rd.resolution_y * pct // 100; rd.use_border = rd.use_crop_to_border = True; rd.border_min_x, rd.border_max_x, rd.border_min_y, rd.border_max_y = 0, 1, (h - b + .01) / h, min(1, (h - a + .01) / h)
+if job in ('video', 'sky'):  # people are all below row 490 and the smoke above it. The smoke is slow and the same at every level: drawn once, 4 times a second
+    N = int(pp.LOOP * FPS_); d = folder('sky' if job == 'sky' else f'b-{LEVEL}'); rows(*((0, 510) if job == 'sky' else (490, 918)))
     for f in range(int(sys.argv[5]), int(sys.argv[6])):
-        if not (d / f'{f:04d}.png').exists(): give_way(); at(f / N); shoot(f'{d.name}/{f:04d}', pct)
+        if not (d / f'{f:04d}.png').exists():
+            give_way(); steam_plumes(f / N * pp.LOOP * .5) if job == 'sky' else at(f / N); shoot(f'{d.name}/{f:04d}', pct)
 if job == 'roomloop':
     N = int(pp.LOOP * FPS_); spp = sc.cycles.samples
     for r in os.environ['ONLY'].split():

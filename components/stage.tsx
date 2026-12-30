@@ -68,7 +68,7 @@ export default function Stage({ level, answers, room, part, hot, setHot, covered
       </div>
       {room && <div key={`${room}-${level}`} className="picture room" style={{ width: S.rw, height: S.rh, ...css(inside), transition: calm ? 'none' : undefined }}>
         <img src={`/scene/${room}-${level}${suffix}.webp`} alt="" draggable={false} />
-        {!calm && S.roomLoops.includes(`${room}-${level}`) && <video src={`/scene/${room}-${level}.mp4`} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />}
+        {!calm && S.roomLoops.includes(`${room}-${level}`) && <video src={`/scene/${room}-${level}.mp4`} muted loop playsInline autoPlay preload="auto" aria-hidden="true" ref={(v) => { if (v) v.playbackRate = .7 }} />}
         <svg viewBox={`0 0 ${S.rw} ${S.rh}`} role="group" aria-label="Machines">{Object.keys(parts).map((id) => { const p = byId.get(id)!, l = leavesOf(p, level), done = l.every((q) => isDecided(answers[q])), href = hrefOf(p, level, answers)
           return <a key={id} href={href} data-part={id} data-on={id === part || undefined} data-done={done || undefined} aria-label={`${p.name}. ${p.does}${done ? ' Decided.' : ''}`} draggable={false} onClick={go(href)} {...mark(id, p.room)}><path className="halo" d={parts[id].d} /><path className="line" d={parts[id].d} /></a> })}</svg>
       </div>}

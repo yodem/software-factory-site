@@ -3,7 +3,7 @@ A walker covers `walk` metres per loop along its heading (0 = towards -Y, the ca
 Everyone else plays a piece of a clip there and back, at the speed it was recorded."""
 import bpy, math, pathlib
 from mathutils import Vector, Quaternion
-A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0
+A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0; PACE = 1.0  # PACE: how fast people on the spot move, 1 = as recorded
 _av, _clip, ALL = {}, {}, []
 def reset(): _av.clear(); _clip.clear(); ALL.clear()
 def _import(path):
@@ -72,7 +72,7 @@ def pose(t, only=None):
                 w['e'].location = w['loc'] + d * w['walk'] / 2 * far; w['e'].rotation_euler[2] = w['head'] + math.pi * turn
             else: w['e'].location = w['loc'] + d * w['walk'] * u
         else:
-            reps = math.ceil(LOOP * FPS / 2 / (n * .98)); span = LOOP * FPS / 2 / reps; f = f0 + w['start'] * (n - span) + span * there_and_back((t + w['phase']) * reps % 1)
+            long = LOOP * FPS * PACE / 2; reps = math.ceil(long / (n * .98)); span = long / reps; f = f0 + w['start'] * (n - span) + span * there_and_back((t + w['phase']) * reps % 1)
         for path, axes in cur.items():
             if path.startswith('pose'):
                 bn = path.split('"')[1]; pb = w['arm'].pose.bones.get(bn)
