@@ -1,7 +1,8 @@
 // Every question in plain words. The guide's own wording stays in the full guide and in the agent files.
 // A question asks about the factory you want ("should", "will", "must"). Only the one about today asks about today.
 // Samples are illustrations written for this site, not quotes from a source: at most 5 lines of 44 characters.
-export type Plain = { ask: string; lead?: string; options: Record<string, { what: string; fits: string; sample?: string }> }
+import type { Plain } from './starter.ts'
+export type { Plain }
 
 const ASK: Record<string, string> = {
   'product.should-we-build': 'How should you decide that something is worth building?',
@@ -15,7 +16,7 @@ const ASK: Record<string, string> = {
   'triage.scheduled-triage-loop': 'How should the waiting work be sorted, and how often?',
 
   'spec.clarifying-questions': 'How should an agent ask you when something is unclear?',
-  'spec.validation-first': 'How will you know the result works?',
+  'spec.validation-first': 'What should count as proof that the result works?',
   'spec.ticket-spec-file': 'Where should the spec and plan of each ticket live?',
   'spec.feature-registry': 'How should you track what the product does and what works?',
   'planning.decisions-first-artifact': 'What should a plan look like when it reaches you?',
@@ -42,7 +43,7 @@ const ASK: Record<string, string> = {
   'topology.cross-family-reviewer': 'What kind of reviewer should read what an agent built?',
   'topology.subagent-lanes': 'How should several agents work side by side?',
 
-  'verification.verify-entrypoint': 'How should an agent check its own work?',
+  'verification.verify-entrypoint': 'How should an agent run all the checks of a project?',
   'verification.mechanical-checks-outside-llm': 'How will you know an agent did not change the tests?',
   'verification.e2e-proof': 'How should a change be tried out before you see it?',
   'verification.holdout-scenarios': 'Where should you keep tests that the builder never sees?',
@@ -61,7 +62,7 @@ const ASK: Record<string, string> = {
   'merge_gates.doc-freshness-gate': 'What should happen when a change makes the docs outdated?',
   'deploy.release-pipeline': 'How should merged work reach your users?',
   'deploy.rollback-path': 'How should you take back a bad release?',
-  'deploy.release-gates-flags-telemetry': 'What should be ready before a project may release?',
+  'deploy.release-gates-flags-telemetry': 'Should a project need a tested way back before it may release?',
   'monitoring.post-merge-watch-loop': 'Who or what should watch a release after it goes out?',
   'monitoring.push-to-spike-linker': 'How should you find the change that caused a slowdown?',
   'product_ship.product-analytics': 'How should you learn whether people use a new feature?',
@@ -87,8 +88,8 @@ const ASK: Record<string, string> = {
   'product_learn.in-product-feedback': 'How should what users say reach your factory?',
   'product_learn.error-telemetry': 'How should errors from your live product reach the factory?',
 
-  'context.map-file': 'What should every agent read first?',
-  'context.repo-docs-and-adrs': 'Where should you write down how things work?',
+  'context.map-file': 'What should the file that every agent reads first look like?',
+  'context.repo-docs-and-adrs': 'How should you write down how things work, and keep it true?',
   'context.external-store': 'Where should knowledge shared by several projects live?',
   'context.retrieval': 'How should an agent find the information it needs?',
   'context.memory': 'What should an agent remember from one session to the next?',
@@ -99,14 +100,14 @@ const ASK: Record<string, string> = {
   'environment.worktree-per-task': 'How should agents work on several tasks without colliding?',
   'environment.bootable-preview-env': 'How should you open a running copy of each change?',
   'environment.always-on-server': 'Which machine should long runs work on?',
-  'environment.agent-hosts': 'Which machines should run your agents?',
+  'environment.agent-hosts': 'How should work be divided between laptop, servers and the cloud?',
   'environment.agent-runtime-panes': 'How should you start, watch and stop your agents?',
   'environment.cloud-agent-runners': 'Should agents also run in the cloud, and how?',
   'environment.concurrency-and-queues': 'What should limit how many agents work at once?',
   'environment.cost-and-rate-caps': 'How should a spending limit be enforced?',
   'environment.agent-secrets': 'How should agents get the passwords and keys they need?',
   'environment.agent-observability': 'How should you see what every agent is doing?',
-  'environment.parallel-harness-hygiene': 'How will you know that a passing run really passed?',
+  'environment.parallel-harness-hygiene': 'Should scripts or agents make sure the rules are followed?',
   'environment.agents-platform-runtime': 'Should the factory run on your machines or a shared platform?',
   'environment.slack-channel': 'How should the factory talk in your team chat?',
   'security.must-never-hooks': 'How should the rules that agents must never break be enforced?',
@@ -116,7 +117,7 @@ const ASK: Record<string, string> = {
   'human_roles.three-checkpoints': 'At which points should a person approve the work?',
   'human_roles.async-interrupt-inbox': 'How should questions from agents reach you?',
   'human_roles.try-before-merge': 'How should you try a change before you approve it?',
-  'baseline.current-state-inventory': 'What do you have today?',
+  'baseline.current-state-inventory': 'How should you write down what you have today?',
   'baseline.metrics-catalog': 'Which numbers should your factory measure?',
   'baseline.instrumentation': 'Where should the numbers you measure come from?',
   'baseline.baseline-snapshot': 'How should you record your numbers before the factory starts?',
@@ -294,7 +295,7 @@ const WRITTEN: Partial<Record<string, Omit<Plain, 'ask'>>> = {
         sample: 'Agent wants to   Email all 40 teachers\nText             "Export is ready"\nYou              allow / refuse' },
     } },
   'baseline.current-state-inventory': {
-    lead: 'This one is about today, not about the factory you want. Write it down before you change anything. Later you cannot measure what it was like before.',
+    lead: 'Write down what you have now before you change anything. Later you cannot measure what it was like before.',
     options: {
       'Hand-written inventory page': { what: 'You write one page about each project: tools, tests, docs, and how work flows now.', fits: 'you have two or three projects and only you read it.',
         sample: 'Project   Grade book\nTests     One command, 4 minutes\nDocs      A README, one year old\nWork      Dana asks in chat, I build it' },
@@ -307,3 +308,4 @@ const WRITTEN: Partial<Record<string, Omit<Plain, 'ask'>>> = {
 
 /** All 110 have a question. The lead and the words for each option are written for the Beginner questions and the plan. */
 export const PLAIN: Record<string, Plain> = Object.fromEntries(Object.entries(ASK).map(([id, ask]) => [id, { options: {}, ...WRITTEN[id], ask }]))
+

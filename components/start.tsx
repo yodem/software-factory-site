@@ -32,10 +32,10 @@ export default function Start({ index }: { index: IndexEntry[] }) {
     </section>
     <section><h2><label htmlFor="back">2. Paste what it gives back</label></h2>
       <textarea id="back" className="code" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} />
-      <p><button className="btn2" onClick={load} disabled={!paste.trim()}>Fill in my answers</button></p>
+      <p><button className="btn2" onClick={load} disabled={!paste.trim()}>Fill in what I do today</button></p>
       <div role="status">{got && (got.problem !== undefined ? <p>{got.problem}</p> : <>
-        <p className="said">Filled in {some(got.filled, 'answer', 'answers')} and {some(got.today, '“what we do today” note', '“what we do today” notes')}.{got.kept > 0 && ` You had already filled in ${some(got.kept, 'question', 'questions')}, and what you wrote was kept.`}</p>
-        <p>The answers show how you work today. Change any that should be different from now on.</p>
+        <p className="said">Noted what you do today for {some(got.today, 'question', 'questions')}.{got.kept > 0 && ` You had already written that down for ${some(got.kept, 'question', 'questions')}, and your words were kept.`}</p>
+        <p>Nothing is decided for you. Each question now marks what you do today, and asks how you want to work from now on.</p>
         {!saved && <p>This browser does not store your answers. Copy your template before you leave.</p>}</>)}</div>
       {got && got.problem === undefined && <>
         {got.warnings.length > 0 && <details><summary><b>{some(got.warnings.length, 'line', 'lines')} to check</b></summary><ul>{got.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></details>}

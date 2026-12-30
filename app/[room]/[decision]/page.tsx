@@ -18,5 +18,6 @@ export default async function Page({ params }: Props) {
   if (paras[1] && (paras[0] + paras[1]).split(/\s+/).length < 95 && !/^[-|\d]/.test(paras[1])) short.push(paras[1])
   const { explanation, metrics, whoDoesIt, diagram, specifics, sources, currentState, ...rest } = d, up = parentOf(d.id), p = up && decisionById.get(up)!
   const small = (DETAILS[d.id] ?? []).map((id) => decisionById.get(id)!).map((x) => ({ id: x.id, name: x.name, suggested: x.options.filter((o) => o.suggested).map((o) => o.name) }))
-  return <Card key={d.id} d={rest} short={short} plain={PLAIN[d.id]} std={standardOf(d)} small={small} parent={p ? { href: `/${p.room}/${p.slug}/`, name: p.name } : undefined} />
+  const back = d.options.some((o) => !o.thin && !o.sources.length) ? { sources, whoDoesIt } : { sources: [], whoDoesIt: [] } // only sent when an option leans on it
+  return <Card key={d.id} d={rest} short={short} plain={PLAIN[d.id]} std={standardOf(d)} back={back} small={small} parent={p ? { href: `/${p.room}/${p.slug}/`, name: p.name } : undefined} />
 }

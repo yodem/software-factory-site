@@ -4,7 +4,9 @@ import { ROOMS } from './rooms.ts'
 import type { Decision, IndexEntry, Option, Source } from './types.ts'
 
 const dir = path.join(process.cwd(), 'content/source')
-const read = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'))
+// "snippet-level" is the researchers' word for a source of which only a summary was read. Say it in plain words.
+const plainly = (s: string) => s.replace(/; the working-backwards source is snippet-level here/g, ' (from a summary)').replace(/snippet-level/g, 'from a summary')
+const read = (f: string) => JSON.parse(plainly(fs.readFileSync(path.join(dir, f), 'utf8')))
 export const data = read('data.json')
 
 export const cleanName = (s: string) => s.replace(/\s*\(recommended\)\s*$/i, '').trim()

@@ -56,18 +56,19 @@ def flowing(frames, w, h, k):
         b = frames[(i + 1) % n](); B = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY); yield a; f, g = flow.calc(A, B, None), flow.calc(B, A, None)
         for j in range(1, k): t = j / k; p = cv2.remap(a, X - f[..., 0] * t, Y - f[..., 1] * t, 1); q = cv2.remap(b, X - g[..., 0] * (1 - t), Y - g[..., 1] * (1 - t), 1); yield (p * (1 - t) + q * t).astype(np.uint8)
         a, A = b, B
-def settle(plate, f):
+def settle(plate, f, onto=None):
     """Where nothing moves, keep the clean still: no shimmer, small files. Where somebody moves, take the film."""
-    d = cv2.GaussianBlur(np.abs(f.astype(np.float32) - plate).max(2), (0, 0), 2.5); m = np.clip((d - 5) / 9, 0, 1); m = cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7))), (0, 0), 2)[..., None]; return plate * (1 - m) + f * m
+    d = cv2.GaussianBlur(np.abs(f.astype(np.float32) - plate).max(2), (0, 0), 2.5); m = np.clip((d - 5) / 9, 0, 1); m = cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7))), (0, 0), 2)[..., None]; return (plate if onto is None else onto) * (1 - m) + f * m
 def home_film(l):  # 768 pictures become 2304, at 15 a second: two and a half minutes
-    big = cv2.imread(str(SRC / f'sk-b-{l}.png')).astype(np.float32); H, W = big.shape[:2]; cut = H * 490 // 918; low = big[cut:]; h = H - cut; first = cv2.GaussianBlur(png('sky', 0), (0, 0), .8); seam = np.linspace(1, 0, 40, dtype=np.float32)[:, None, None]
+    big = cv2.imread(str(SRC / f'sk-b-{l}.png')).astype(np.float32); H, W = big.shape[:2]; cut = H * 490 // 918; low = big[cut:]; own = l if ready(f'b-{l}', 768) else 1; seen = low if own == l else cv2.imread(str(SRC / f'sk-b-{own}.png')).astype(np.float32)[cut:]  # until a level has its own film, the people of level 1 walk through its picture
+    h = H - cut; first = cv2.GaussianBlur(png('sky', 0), (0, 0), .8); seam = np.linspace(1, 0, 40, dtype=np.float32)[:, None, None]
     def smoke(q):  # what the smoke changes, laid over the sharp still
         def at(i): return png('sky', i) if i >= 9 else png('sky', i) * ((i + 1) / 10) + png('sky', 384 + i) * (1 - (i + 1) / 10)
         i = int(q); a = at(i) * (1 - q % 1) + at((i + 1) % 384) * (q % 1); d = cv2.GaussianBlur(a, (0, 0), .8) - first; d *= np.clip((np.abs(cv2.GaussianBlur(d, (0, 0), 4)).max(2) - .8) / 2, 0, 1)[..., None]
         return cv2.resize(d, (W, d.shape[0] * W // d.shape[1]), interpolation=cv2.INTER_LINEAR)
-    N = 768; frames = [lambda f=f: cv2.imread(str(SRC / f'b-{l}/{f:04d}.png'))[-h:] for f in range(N)]; p = enc(W, H, 15, 24, f'home-{l}')
+    N = 768; frames = [lambda f=f: cv2.imread(str(SRC / f'b-{own}/{f:04d}.png'))[-h:] for f in range(N)]; p = enc(W, H, 15, 24, f'home-{l}')
     for i, f in enumerate(flowing(frames, W, h, 3)):
-        o = big.copy(); o[cut:] = settle(low, f); d = smoke(i / 6); e = d.shape[0]; d[e - 40:] *= seam; o[:e] += d; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
+        o = big.copy(); o[cut:] = settle(seen, f, low); d = smoke(i / 6); e = d.shape[0]; d[e - 40:] *= seam; o[:e] += d; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0
 def whole(n):
     """Nobody may be cut off by the edge of the filmed part, except at the edge of the picture itself."""
@@ -84,7 +85,8 @@ def room_film(n):  # 300 pictures become 600, at 21 a second: a little slower th
 done = json.load(open(R / 'out/made.json')) if (R / 'out/made.json').exists() else []
 for n in [f"{r['id']}-{l}" for l in levels for r in ROOMS] + [f'home-{l}' for l in levels]:
     l = n[-1]; home_ = n.startswith('home')
-    if n in done or not (ready('sky', 393) and ready(f'b-{l}', 768) if home_ else ready(f'r-{n}', 300)): continue
+    if not home_ and n not in done and f'{n} still' not in done and l != '1' and (SRC / f'close-b-{n}.png').exists(): pic(f'close-b-{n}.png', n, (3500, 1862)); done.append(f'{n} still'); json.dump(done, open(R / 'out/made.json', 'w')); print('still', n, flush=True)
+    if n in done or not (ready('sky', 393) and (ready(f'b-{l}', 768) or ready('b-1', 768)) if home_ else ready(f'r-{n}', 300)): continue
     if home_: pic(f'sk-b-{l}.png', n, (2880, 1620)); home_film(int(l))
     elif whole(n): fail.append(f'{n}: people cut off at {whole(n)}'); continue
     else: pic(f'close-b-{n}.png', n, (3500, 1862)); room_film(n)

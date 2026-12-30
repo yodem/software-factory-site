@@ -6,6 +6,7 @@ import { leafLevel, parentOf } from '@/lib/levels'
 import { LINKS, ROOMS } from '@/lib/rooms'
 import { setTemplate, useTemplate } from '@/lib/store'
 import { isDecided, parseTemplate, renderPrompt, renderTemplate, weakLinks } from '@/lib/template'
+import { readStart } from '@/lib/start'
 import type { IndexEntry } from '@/lib/types'
 
 export default function Output({ index }: { index: IndexEntry[] }) {
@@ -28,6 +29,7 @@ export default function Output({ index }: { index: IndexEntry[] }) {
     const a = Object.assign(document.createElement('a'), { href: url, download: 'template.md' }); a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const bring = () => {
+    if (!/^\s*format:/m.test(paste)) { const s = readStart(paste, index, t); if (s.problem === undefined) { setTemplate(s.template); setPaste(''); setResult([`Noted what you do today for ${s.today} questions. Nothing of yours was replaced.`, ...s.warnings]); return } }
     const r = parseTemplate(paste, index)
     if (!r.found && !r.template.extra) { setResult(['No decisions were found in this text. Paste the whole factory/template.md file.']); return }
     if (busy && !confirm(`Replace what you have here with the ${r.found} decisions from this template?`)) return
@@ -37,7 +39,7 @@ export default function Output({ index }: { index: IndexEntry[] }) {
     <h1>Your template</h1>
     <p className="lead">{total + out + small + higher === 0 ? 'Nothing is decided yet. You can still take the template: it carries the guide’s suggestions, marked as undecided.' : `${total} ${total === 1 ? 'decision' : 'decisions'} made${out ? `, ${out} left out` : ''}${small ? `, ${small} small one${small > 1 ? 's' : ''} changed` : ''}${higher ? `, ${higher} from a higher level` : ''}. Your level has ${mine.length}. Open ones go along as suggestions, marked as undecided.`}</p>
     <ol className="nine">{ROOMS.map((r) => { const ds = mine.filter((e) => e.room === r.id), n = ds.filter((e) => isDecided(t.answers[e.id])).length, f = isDecided(t.answers[r.first.leaf]); return <li key={r.id} data-on={f || undefined}>
-      <Link href={doc ? `/doc/#${r.id}` : f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b><span className="n">{r.n}</span> {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'First question open'}</span></Link></li> })}</ol>
+      <Link href={doc ? `/doc/#${r.id}` : f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b><span className="n">{r.n}</span> {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'Not answered yet'}</span></Link></li> })}</ol>
 
     <section className="take"><h2>Give it to your agent</h2>
       <p>One prompt holds everything. Your agent saves the template to <code>factory/template.md</code>, compares it with your project, asks what is missing, and makes a skill that keeps the template true.</p>

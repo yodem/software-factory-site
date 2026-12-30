@@ -1,3 +1,4 @@
+import { isNow } from '../lib/starter'
 import { expect, test } from 'vitest'
 import { index } from '../lib/content.ts'
 import { path } from '../lib/levels.ts'
@@ -65,7 +66,9 @@ test('the example in the prompt is valid, and is never loaded as an answer', () 
   expect(r.found).toBe(2); expect(r.warnings).toEqual([]); expect(r.template.answers[check].picks).toEqual(['Per-repo verify script'])
   expect(readStart(p, index, none).problem).toContain('This is the prompt itself')
   const both = readStart(`${p}\n<<<FACTORY-TEMPLATE\n${block}\nFACTORY-TEMPLATE>>>`, index, none)
-  expect(both).toMatchObject({ filled: 1, today: 2, kept: 0, template: { answers: want } })
+  // what the project does today is never taken for what the person wants
+  expect(both).toMatchObject({ filled: 0, today: 2, kept: 0, template: { answers: { [spec]: want[spec], [check]: { picks: [], today: `Now: Per-repo verify script\n${want[check].today}` } } } })
+  expect(isNow('Now: A + B\nmore', 'B')).toBe(true); expect(isNow('Now: A + B', 'C')).toBe(false); expect(isNow('We use B', 'B')).toBe(false)
   expect(readStart('hello', index, none).problem).toContain('No answers were found')
 })
 test('pasting adds and never overwrites', () => {

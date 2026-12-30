@@ -1,7 +1,8 @@
 import { path } from './levels.ts'
 import { ROOMS } from './rooms.ts'
+import { NOW } from './starter.ts'
 import { CLOSE, OPEN, isDecided, parseTemplate } from './template.ts'
-import type { IndexEntry, Template } from './types.ts'
+import type { Answer, IndexEntry, Template } from './types.ts'
 
 const FIRST = 'Look at this project and tell me how we work today.'
 const EXAMPLES = [
@@ -72,6 +73,9 @@ export function mergeTemplate(mine: Template, theirs: Template): Merged {
   return { template: { answers, extra, ...(level ? { level } : {}) }, filled, today, kept }
 }
 
+/** What the project does today is not yet what the person wants: an option that matches becomes a remark about today, and the question stays open. */
+const asToday = (a: Answer): Answer => { const names = [...a.picks, ...(a.own?.trim() ? [a.own.trim().replace(/\n+/g, ' ')] : [])]; return { picks: [], today: [names.length ? NOW + names.join(' + ') : '', a.today ?? ''].filter(Boolean).join('\n') } }
+
 export type Read = { problem: string } | (Merged & { problem?: undefined; warnings: string[] })
 
 /** Reads what the agent gave back and adds it to what is already there. */
@@ -81,5 +85,6 @@ export function readStart(text: string, index: IndexEntry[], mine: Template): Re
   if (!Object.keys(answers).length) {
     return { problem: flat(text).includes(FIRST) ? 'This is the prompt itself. Give it to your agent first, then paste what it gives back.' : 'No answers were found in this text. Paste the whole code block your agent gave you.' }
   }
-  return { ...mergeTemplate(mine, { ...r.template, answers }), warnings: r.warnings }
+  const now = Object.fromEntries(Object.entries(answers).filter(([, a]) => !a.skipped).map(([id, a]) => [id, asToday(a)]).filter(([, a]) => (a as Answer).today))
+  return { ...mergeTemplate(mine, { ...r.template, answers: now }), warnings: r.warnings }
 }
