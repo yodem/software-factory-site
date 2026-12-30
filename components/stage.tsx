@@ -11,7 +11,7 @@ import type { Answer } from '@/lib/types'
 
 type Spot = { d: string; b: number[] }
 type Shapes = Record<string, Spot>
-const S = scenes as unknown as { w: number; h: number; rw: number; rh: number; home: Shapes; rooms: Record<string, Shapes>; loops: number[]; roomLoops: string[] }
+const S = scenes as unknown as { w: number; h: number; rw: number; rh: number; home: Shapes; rooms: Record<string, Shapes>; who: Record<string, string>; loops: number[]; roomLoops: string[] }
 const byId = new Map(PARTS.map((p) => [p.id, p]))
 const clamp = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)))
 /** In a room, the machines stand in the left part of the picture; the rest is wall, for the card to lie on. The same at every level, so nothing moves. */
@@ -69,8 +69,8 @@ export default function Stage({ level, answers, room, part, hot, setHot, covered
       {room && <div key={`${room}-${level}`} className="picture room" style={{ width: S.rw, height: S.rh, ...css(inside), transition: calm ? 'none' : undefined }}>
         <img src={`/scene/${room}-${level}${suffix}.webp`} alt="" draggable={false} />
         {!calm && S.roomLoops.includes(`${room}-${level}`) && <video src={`/scene/${room}-${level}${suffix}.mp4`} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />}
-        <svg viewBox={`0 0 ${S.rw} ${S.rh}`} role="group" aria-label="Machines">{Object.keys(parts).map((id) => { const p = byId.get(id)!, l = leavesOf(p, level), done = l.every((q) => isDecided(answers[q])), href = hrefOf(p, level, answers)
-          return <a key={id} href={href} data-part={id} data-on={id === part || undefined} data-done={done || undefined} aria-label={`${p.name}. ${p.does}${done ? ' Decided.' : ''}`} draggable={false} onClick={go(href)} {...mark(id, p.room)}><path className="halo" d={parts[id].d} /><path className="line" d={parts[id].d} /></a> })}</svg>
+        <svg viewBox={`0 0 ${S.rw} ${S.rh}`} role="group" aria-label="Machines"><mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width={S.rw} height={S.rh}><rect width={S.rw} height={S.rh} fill="#fff" /><path d={S.who[`${room}-${level}`]} fill="#000" style={{ stroke: 'none' }} /></mask><g mask="url(#behind)">{Object.keys(parts).map((id) => { const p = byId.get(id)!, l = leavesOf(p, level), done = l.every((q) => isDecided(answers[q])), href = hrefOf(p, level, answers)
+          return <a key={id} href={href} data-part={id} data-on={id === part || undefined} data-done={done || undefined} aria-label={`${p.name}. ${p.does}${done ? ' Decided.' : ''}`} draggable={false} onClick={go(href)} {...mark(id, p.room)}><path className="halo" d={parts[id].d} /><path className="line" d={parts[id].d} /></a> })}</g></svg>
       </div>}
       {!room && <nav aria-label="Stations in the plant">{ROOMS.map((r) => { const b = S.home[r.id].b, g = r.id === 'groundwork', l = PARTS.filter((p) => p.room === r.id).flatMap((p) => leavesOf(p, level)), done = l.every((q) => isDecided(answers[q]))
         const x = home.x + (g ? 250 : b[0] + b[2] / 2) * home.k, y = home.y + (g ? 632 : b[1] + b[3] + 3) * home.k

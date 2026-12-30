@@ -5,7 +5,7 @@ from common import *
 import plant as pl, people as pp
 from plant import *
 view, job = sys.argv[1], sys.argv[2]; pct = int(sys.argv[3]) if len(sys.argv) > 3 else 100
-sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1, 'roomloop': 48, 'sky': 28}[job]); pp.LOOP, pp.PACE = (20.0, 1.0) if job in ('close', 'roomloop') else (96.0, 1.1); pp.MAPS = 512 if job != 'roomloop' else 1024 if os.environ.get('ONLY') == 'groundwork' else 0; kit.reset(); pl.reset(); pp.reset(); mats()
+sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1, 'crew': 60, 'roomloop': 48, 'sky': 28}[job]); pp.LOOP, pp.PACE = (20.0, 1.0) if job in ('close', 'roomloop', 'crew') else (96.0, 1.1); pp.MAPS = 512 if job != 'roomloop' else 1024 if os.environ.get('ONLY') == 'groundwork' else 0; kit.reset(); pl.reset(); pp.reset(); mats()
 from kit import P
 FONT = bpy.data.fonts.load(str(R / 'Overpass-Black.ttf'))
 ROOMS = 'product intake plan build verify review ship learn'.split(); PITCH = 10.4; X = {r: PITCH * (i + .5) for i, r in enumerate(ROOMS)}; W = PITCH * 8
@@ -76,6 +76,8 @@ CREW = {  # level, who, movement, x, y, turn, start, in the hands
     'ship': [(1, M1, 'm_gestic_talk_neutral_02', -.8, 1.7, -70, .3, 0), (1, M6, 'm_gestic_listen_accept_01', -2.3, 1.7, 70, .3, 0), (2, F1, 'm_documents_check', .3, 2.7, 15, .4, 'paper'), (3, B2, 'm_cell_phone_talk_01', 1.7, 2.7, 30, .4, 'phone')],
     'learn': [(1, M4, 'm_work_mid', -2.6, 2.6, 185, .3, 0), (2, B1, 'f_gestic_talk_neutral_01', .5, 2.8, 60, .5, 0), (2, B2, 'm_gestic_listen_neutral_01', 1.6, 2.6, -70, .3, 0), (3, F1, 'm_documents_check', 2.0, 1.7, 30, .4, 'paper')],
     'groundwork': [(1, F1, 'm_documents_check', -2.5, .5, 15, .4, 'paper'), (2, M6, 'm_work_mid', 1.9, .35, 180, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', 4.2, .4, 40, .3, 0)]}
+if job in ('roomloop', 'crew') and not os.environ.get('FIRST_POSES'):  # seen from inside, the two reviewers face each other over the change. The home films keep the first poses, so they stay alike from part to part
+    CREW['review'][:2] = [(1, M6, 'm_gestic_listen_accept_01', -.95, 2.4, -65, .3, 0), (1, B2, 'm_gestic_talk_neutral_01', -2.3, 2.1, 60, .2, 0)]
 def station(r, x, y, z):
     if r != 'groundwork': fittings(r, x, y, z)
     for cid, (lv, dx, dy, rz, k) in MACH[r].items():
@@ -162,7 +164,7 @@ if view == 'b':
     unit(None); box((24, 60, -.1), (700, 400, .2), 'soil'); box((24, 14, -.05), (170, 90, .14), 'ground'); UP = 5.2
     P2 = {'product': (3.9, 0, 7.8), 'intake': (12.5, 0, 8.2), 'plan': (17.4, 1, 8.4), 'build': (22.4, 0, 9.4), 'verify': (28.4, 1, 8.8), 'review': (32.4, 0, 8.4), 'learn': (40.2, 1, 8.6), 'ship': (42.8, 0, 9.4)}
     WALL = dict(product='plaster', intake='sheet2', plan='slate', build='brick', verify='tile', review='sheet', ship='navy', learn='umber')
-    DECK = job == 'roomloop' and os.environ.get('ONLY') == 'groundwork'; SOLO = os.environ.get('ONLY', '') if job == 'roomloop' and not DECK else ''; GZ = 8.4  # one closed room needs nothing of the plant around it
+    DECK = job in ('roomloop', 'crew') and os.environ.get('ONLY') == 'groundwork'; SOLO = os.environ.get('ONLY', '') if job in ('roomloop', 'crew') and not DECK else ''; GZ = 8.4  # one closed room needs nothing of the plant around it
     for r, (x, up, w) in P2.items():
         if (SOLO and r != SOLO) or DECK: continue
         z = UP * up; unit(r)
@@ -256,6 +258,16 @@ if job in ('video', 'sky'):  # people are all below row 490 and the smoke above 
     for f in range(int(sys.argv[5]), int(sys.argv[6])):
         if not (d / f'{f:04d}.png').exists():
             give_way(); steam_plumes(f / N * pp.LOOP * .5) if job == 'sky' else pp.pose(f / N); shoot(f'{d.name}/{f:04d}', pct)
+if job == 'crew':  # where people stand in front of the machines: white people on black, at 12 moments of the loop
+    r = os.environ['ONLY']; look(r); mine = [w for w in pp.ALL if (OWN.get(w['meshes'][0]) or '').split('/')[0] == r and w['loc'].x < (14 if r == 'groundwork' else 99)]; people = {m for w in mine for m in w['meshes']} | {w['prop'][1] for w in mine if w['prop']}
+    def flat(v): m = bpy.data.materials.new('who'); m.use_nodes = True; n = m.node_tree; n.nodes.clear(); e = n.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (v, v, v, 1); o = n.nodes.new('ShaderNodeOutputMaterial'); n.links.new(e.outputs[0], o.inputs[0]); return m
+    on, off = flat(1), flat(0)
+    for o in list(sc.objects):
+        if o.type == 'LIGHT' or o.name.startswith('steam'): o.hide_render = True
+        if o.type not in ('MESH', 'CURVE', 'FONT'): continue
+        for sl in o.material_slots: sl.link = 'OBJECT'; sl.material = on if o in people else off
+    sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0; sc.view_settings.view_transform = 'Raw'; sc.view_settings.look = 'None'; sc.cycles.samples = 1; sc.cycles.use_denoising = False; sc.cycles.use_adaptive_sampling = False
+    for k in range(12): pp.pose(k / 12, mine); shoot(f'who-{r}-{LEVEL}-{k:02d}', pct)
 if job == 'roomloop':
     N = int(pp.LOOP * FPS_); spp = sc.cycles.samples
     BIG = int(os.environ.get('BIG', 140))  # the still, in % of 2500 x 1330: sharp on a retina screen

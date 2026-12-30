@@ -139,3 +139,12 @@ for (const [w, h] of [[1440, 900], [1280, 720]]) for (const third of [0, 1, 2]) 
   }
   expect(bad).toEqual([])
 })
+
+test('a selected button stays readable with the mouse on it', async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'no mouse')
+  await page.goto('/plan/'); await page.keyboard.press('Escape')
+  for (const sel of ['.lswitch [aria-pressed="true"]', '.strip [aria-current]']) {
+    const b = page.locator(sel), look = () => b.evaluate((e) => getComputedStyle(e).backgroundColor)
+    const rest = await look(); await b.hover(); await page.waitForTimeout(300); expect(await look(), sel).toBe(rest)
+  }
+})

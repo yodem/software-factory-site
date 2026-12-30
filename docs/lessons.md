@@ -50,3 +50,4 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - The filmed part of a room was measured from the bones, and hair and fingers reach past them, so heads were cut and hair stayed behind. Rule: leave room around the bones, and `trace_site.py` refuses a film where somebody is cut off.
 - I rendered six rooms before I looked at one finished film. Rule: finish and watch one piece before the rest is rendered.
 - The Product room film (Beginner) was approved: "looking good - keep going in this direction".
+- Machine outlines ran over the people in front of them, and two reviewers faced away from each other. Rule: look at each finished room as a visitor sees it, with outlines and panel, not only at the film.

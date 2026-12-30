@@ -25,6 +25,14 @@ levels = [l for l in (1, 2, 3)]; rooms = {}
 home = shapes('id-b', True, [r['id'] for r in ROOMS])
 for r in ROOMS:
     for l in levels: n = f"{r['id']}-{l}"; rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
+def who(n):
+    """Where people stand for a good part of the loop, as one shape: machine outlines pass behind it."""
+    f = [cv2.imread(str(p), 0) > 127 for p in sorted(SRC.glob(f'who-{n}-*.png'))]; assert len(f) == 12, (n, len(f))
+    m = cv2.resize((np.mean(f, 0) >= .25).astype(np.uint8) * 255, (2500, 1330), interpolation=cv2.INTER_LINEAR); m = cv2.dilate((m > 127).astype(np.uint8), np.ones((3, 3))); d = ''
+    for q in cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0]:
+        if cv2.contourArea(q) > 60: d += 'M' + 'L'.join(f'{a} {b}' for a, b in cv2.approxPolyDP(q, 1.2, True).reshape(-1, 2).tolist()) + 'Z'
+    if not d: fail.append(f'{n}: nobody in the room')
+    return d
 def ready(d, n): return len(list((SRC / d).glob('*.png'))) >= n
 def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
 def enc(w, h, fps, crf, name, before=''):
@@ -73,5 +81,5 @@ for n in [f"{r['id']}-{l}" for l in levels for r in ROOMS] + [f'home-{l}' for l 
     elif whole(n): fail.append(f'{n}: people cut off at {whole(n)}'); continue
     else: pic(f'close-b-{n}.png', n, (3500, 1862)); room_film(n)
     done.append(n); json.dump(done, open(R / 'out/made.json', 'w')); print('made', n, flush=True)
-json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()], 'roomLoops': [n for n in rooms if (OUT / f'{n}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))
+json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'who': {n: who(n) for n in rooms}, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()], 'roomLoops': [n for n in rooms if (OUT / f'{n}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))
 print('\n'.join(fail) or 'every station and machine outlined'); sys.exit(bool(fail))
