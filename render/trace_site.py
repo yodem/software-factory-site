@@ -53,6 +53,11 @@ def home_film(l):  # 768 pictures become 2304, at 15 a second: two and a half mi
     for i, f in enumerate(between(frames, W, h, 3)):
         o = big.copy(); o[cut:] = settle(low, f); d = smoke(i / 6); e = d.shape[0]; d[e - 40:] *= seam; o[:e] += d; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0
+def whole(n):
+    """Nobody may be cut off by the edge of the filmed part, except at the edge of the picture itself."""
+    big = cv2.resize(cv2.imread(str(SRC / f'close-b-{n}.png')), (3000, 1596), interpolation=cv2.INTER_AREA).astype(np.float32); x, y, w, h = json.load(open(SRC / f'r-{n}/crop.json')); part = big[y:y + h, x:x + w]; m = np.zeros(part.shape[:2], bool)
+    for i in range(0, 300, 6): f = cv2.imread(str(SRC / f'r-{n}/{i:04d}.png')).astype(np.float32); m |= cv2.GaussianBlur(np.abs(f - part).max(2), (0, 0), 1.5) > 25
+    cut = {'top': y > 0 and m[:16].sum(), 'bottom': y + h < 1596 and m[-16:].sum(), 'left': x > 0 and m[:, :16].sum(), 'right': x + w < 3000 and m[:, -16:].sum()}; return {k: int(v) for k, v in cut.items() if v > 40}
 def room_film(n):  # 300 pictures become 600, at 21 a second: a little slower than recorded
     big = cv2.resize(cv2.imread(str(SRC / f'close-b-{n}.png')), (3000, 1596), interpolation=cv2.INTER_AREA).astype(np.float32); x, y, w, h = json.load(open(SRC / f'r-{n}/crop.json')); w -= w % 2; h -= h % 2; k = 14
     a = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
@@ -65,6 +70,7 @@ for n in [f"{r['id']}-{l}" for l in levels for r in ROOMS] + [f'home-{l}' for l 
     l = n[-1]; home_ = n.startswith('home')
     if n in done or not (ready('sky', 393) and ready(f'b-{l}', 768) if home_ else ready(f'r-{n}', 300)): continue
     if home_: pic(f'sk-b-{l}.png', n, (2880, 1620)); home_film(int(l))
+    elif whole(n): fail.append(f'{n}: people cut off at {whole(n)}'); continue
     else: pic(f'close-b-{n}.png', n, (3500, 1862)); room_film(n)
     done.append(n); json.dump(done, open(R / 'out/made.json', 'w')); print('made', n, flush=True)
 json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()], 'roomLoops': [n for n in rooms if (OUT / f'{n}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))

@@ -45,3 +45,8 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - I froze the people as a stopgap; Yotam: "now people dont move on the home screen, do you even test yourself?" The test only checked that the film plays. Rules: a stopgap never removes what he asked for; every check is first run on a broken version and must fail there (`tests/motion.e2e.ts` was: 0 changed pixels frozen, about 7000 moving); after each upload I look at the live page.
 - Yotam: "the quality of the characters is very poor". Films were 1500 to 1632 px wide on a retina screen that needs about 3000, textures were halved, skin and cloth were one plain material. Rule: judge a picture at the size and pixel density he sees it, a crop at 100%, never a small sheet.
 - Yotam: the side panel should grow with its content, no vertical scroll. Rule: one thing open at a time, the card fits its content, and a test opens everything at 1440x900 and 1280x720 and fails if anything scrolls or is cut off.
+
+## Sharper films (2026-12-30)
+- The filmed part of a room was measured from the bones, and hair and fingers reach past them, so heads were cut and hair stayed behind. Rule: leave room around the bones, and `trace_site.py` refuses a film where somebody is cut off.
+- I rendered six rooms before I looked at one finished film. Rule: finish and watch one piece before the rest is rendered.
+- The Product room film (Beginner) was approved: "looking good - keep going in this direction".

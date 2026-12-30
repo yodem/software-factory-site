@@ -266,6 +266,7 @@ if job == 'roomloop':
         if not (R / 'out' / f'close-b-{r}-{LEVEL}.png').exists(): sc.cycles.samples = spp; shoot(f'close-b-{r}-{LEVEL}', BIG)
         pts = []
         for k in range(24): pp.pose(k / 24, mine); pts += [w['arm'].matrix_world @ p for w in mine for b in w['arm'].pose.bones for p in (b.head, b.tail)]
+        pts = [p + Vector(o) for p in pts for o in ((-.14, 0, 0), (.14, 0, 0), (0, 0, .28), (0, 0, -.06))]  # hair, fingers and shoes reach past the bones
         json.dump(crop(pts, pct, 26), open(d / 'crop.json', 'w')); sc.cycles.samples = 16
         for f in range(N):
             if not (d / f'{f:04d}.png').exists(): give_way(); pp.pose(f / N, mine); shoot(f'{d.name}/{f:04d}', pct)
