@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { decisions } from '../lib/content'
 import { PARTS, partLevel, path } from '../lib/levels'
 import { ROOMS } from '../lib/rooms'
 
@@ -52,7 +53,7 @@ test('little text until you ask: at most 75 words on a question, more on demand'
   for (const id of path(1)) { const [, slug] = id.split('.'), room = ROOMS.find((r) => r.topics.includes(id.split('.')[0]))!.id
     await page.goto(`/${room}/${slug}/`); const words = (await page.locator('.scrolls').innerText()).split(/\s+/).length; expect(words, id).toBeLessThanOrEqual(75) }
   const before = (await page.locator('.scrolls').innerText()).length
-  await page.locator('.moreb').first().click(); expect((await page.locator('.scrolls').innerText()).length).toBeGreaterThan(before + 150)
+  await page.locator('.moreb').first().click(); expect((await page.locator('.detail').innerText()).length).toBeGreaterThan(150)
 })
 test('every station has a sign and a text; every machine in every room has its own outline, at each level', async ({ page }) => {
   test.skip(!wide(page)); test.setTimeout(120_000); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1)
@@ -119,4 +120,22 @@ test('every link inside the site leads somewhere', async ({ page, request }) => 
   }
   const bad = (await Promise.all([...seen].map(async (h) => [h, (await request.get(h)).status()] as const))).filter(([, s]) => s !== 200)
   expect(seen.size).toBeGreaterThan(120); expect(bad).toEqual([])
+})
+
+for (const [w, h] of [[1440, 900], [1280, 720]]) for (const third of [0, 1, 2]) test(`the card never scrolls at ${w}x${h}, whatever is open (${third + 1} of 3)`, async ({ page }, info) => {
+  test.skip(info.project.name === 'phone', 'on a phone the card is the page'); test.setTimeout(90_000)
+  await page.setViewportSize({ width: w, height: h }); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route(/\.(webp|mp4)$/, (r) => r.abort())
+  await page.addInitScript(() => localStorage.setItem('factory-template', JSON.stringify({ answers: {}, extra: '', level: 3 })))
+  const urls = [...ROOMS.map((r) => `/${r.id}/`), ...decisions.map((d) => `/${d.room}/${d.slug}/`)].filter((_, i) => i % 3 === third), bad: string[] = []
+  for (const u of urls) {
+    await page.goto(u); await page.locator('.panel[data-size]').waitFor()
+    bad.push(...await page.evaluate(async (at) => {
+      const body = document.querySelector('.scrolls')!, out: string[] = [], frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      const look = async (what: string) => { await frame(); const d = body.scrollHeight - body.clientHeight; if (d > 1) out.push(`${at} ${what}: ${d}px`); const edge = body.getBoundingClientRect().right; for (const e of body.querySelectorAll('li, p, button, .pc')) if (e.getBoundingClientRect().right > edge + 1) { out.push(`${at} ${what}: cut off at the side`); break } }
+      await look('closed')
+      for (const sel of ['.moreb', '.scrolls details > summary']) for (let i = 0; i < document.querySelectorAll(sel).length; i++) { const b = () => document.querySelectorAll<HTMLElement>(sel)[i]; b().click(); await look(`${sel} ${i}`); b().click(); await frame() }
+      return out
+    }, u))
+  }
+  expect(bad).toEqual([])
 })

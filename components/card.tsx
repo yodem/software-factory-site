@@ -8,6 +8,7 @@ import { shortName } from '@/lib/short'
 import { clearAnswer, setAnswer, useSaved, useTemplate } from '@/lib/store'
 import { isDecided } from '@/lib/template'
 import type { Decision, Option } from '@/lib/types'
+import Panel from './panel'
 import { Inline, Items } from './text'
 
 type D = Omit<Decision, 'explanation' | 'metrics' | 'whoDoesIt' | 'diagram' | 'specifics' | 'sources' | 'currentState'>
@@ -47,12 +48,12 @@ export default function Card({ d, short, plain, std, small, parent }: { d: D; sh
   const go = next && to ? { href: `/${to.id}/${next.split('.')[1]}/`, text: to.id === room.id ? 'Next question' : `Next: ${to.name}` } : { href: '/output/', text: 'Get your template' }
   const close = (e: React.MouseEvent<HTMLDialogElement>) => { if (e.target === e.currentTarget) e.currentTarget.close() }
 
-  return <main id="main" className="panel card"><div className="scrolls">
+  return <Panel className="card"><div className="scrolls">
     <p className="trail"><Link href={`/${room.id}/`}>← {room.name}</Link>{parent ? <Link href={parent.href}>Detail of: {parent.name}</Link> : <span>{part.name}</span>}{!parent && sibs.length > 1 && <span className="steps" role="group" aria-label={`Questions about ${part.name}`}>{sibs.map((id, i) => <Link key={id} href={`/${room.id}/${id.split('.')[1]}/`} aria-current={id === d.id ? 'page' : undefined} data-done={isDecided(answers[id]) || undefined} aria-label={`Question ${i + 1}`}>{i + 1}</Link>)}</span>}</p>
     <h1>{ask} <button className="help" onClick={() => help.current?.showModal()} aria-label="What is this, and why does it matter?">?</button></h1>
     <ul className="options">{d.options.map((o) => { const on = a.picks.includes(o.name), pl = plain?.options[o.name], more = open === o.name; return <li key={o.name} data-on={on || undefined}>
       <div className="opt"><button className="pick" aria-pressed={on} onClick={() => pick(o.name)}><span className="tick" aria-hidden="true">{on ? '✓' : ''}</span><span className="name">{shortName(d.id, o.name)}</span>{o.suggested && <span className="tag">Suggested</span>}</button>
-        <button className="moreb" aria-expanded={more} onClick={() => setOpen(more ? null : o.name)} aria-label={`More about: ${shortName(d.id, o.name)}`}>{more ? 'Less' : 'More'}</button></div>
+        <button className="moreb" aria-expanded={more} onClick={() => setOpen(more ? null : o.name)} aria-label={more ? 'All options' : `More about: ${shortName(d.id, o.name)}`}>{more ? 'All options' : 'More'}</button></div>
       {more && <div className="detail"><p><Inline>{pl?.what ?? o.what}</Inline></p><p><b>Good when</b> <Inline>{pl?.fits ?? o.fits}</Inline></p>
         {pl?.sample && <pre tabIndex={0}>{pl.sample}</pre>}
         <div className="pc"><div><b>For</b><Items items={o.pros} /></div><div><b>Against</b><Items items={o.cons} /></div></div>
@@ -81,5 +82,5 @@ export default function Card({ d, short, plain, std, small, parent }: { d: D; sh
       {(std.shallow || std.right || std.deep) && <dl className="rules">{([['Too little', std.shallow], ['About right', std.right], ['Too much', std.deep]] as const).map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd><Inline>{v}</Inline></dd></div>)}</dl>}
       <details><summary><b>What the guide suggests</b></summary><dl className="rules">{std.rules.map(([k, v], i) => <div key={i}><dt>{k}</dt><dd><Inline>{v}</Inline></dd></div>)}</dl></details>
     </div></dialog>
-  </main>
+  </Panel>
 }
