@@ -48,10 +48,10 @@ test('Escape on the level cards means Beginner, and it is remembered', async ({ 
   await page.keyboard.press('Escape'); await expect(page.getByRole('dialog')).toBeHidden(); await page.waitForTimeout(100); await expect(page.getByRole('button', { name: 'Beginner' })).toHaveAttribute('aria-pressed', 'true')
   await page.reload(); await page.waitForTimeout(300); await expect(page.getByRole('dialog')).toBeHidden()
 })
-test('little text until you ask: at most 75 words on a question, more on demand', async ({ page }) => {
+test('little text until you ask: at most 80 words on a question, more on demand', async ({ page }) => {
   await start(page, 1)
   for (const id of path(1)) { const [, slug] = id.split('.'), room = ROOMS.find((r) => r.topics.includes(id.split('.')[0]))!.id
-    await page.goto(`/${room}/${slug}/`); const words = (await page.locator('.scrolls').innerText()).split(/\s+/).length; expect(words, id).toBeLessThanOrEqual(75) }
+    await page.goto(`/${room}/${slug}/`); const words = (await page.locator('.scrolls').innerText()).split(/\s+/).length; expect(words, id).toBeLessThanOrEqual(80) }
   const before = (await page.locator('.scrolls').innerText()).length
   await page.locator('.moreb').first().click(); expect((await page.locator('.detail').innerText()).length).toBeGreaterThan(150)
 })

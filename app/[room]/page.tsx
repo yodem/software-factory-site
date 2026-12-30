@@ -18,7 +18,7 @@ export default async function Room({ params }: Props) {
   return <Panel key={id}><div className="scrolls">
     <p className="trail"><Link href="/">← The factory</Link></p>
     <h1><span className="n">{r.n}</span> {r.name}</h1><p className="ask">{r.question}</p>
+    <p className="about">{r.about} <Link href={`/guide/${id}/`}>Read everything</Link></p>
     <RoomList room={id} />
-    <details><summary><b>What happens here</b></summary><p>{r.about}</p><p><Link href={`/guide/${id}/`}>Read everything</Link></p></details>
   </div><nav className="bar near" aria-label="Next rooms"><Link href={`/${prev.id}/`}>← {prev.name}</Link><Link href={`/${next.id}/`}>{next.name} →</Link></nav></Panel>
 }
