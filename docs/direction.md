@@ -49,3 +49,9 @@ dev server's GPU), `trace.py` (web pictures and outlines). Change a machine in `
 - Notion, https://mobbin.com/screens/99396b7b-c21d-4cea-8956-4942c2b9aae6 : one question, options of a few words.
 - Gamma, https://mobbin.com/screens/94f92355-3d37-4e0c-b725-35da2cb8ea65 : tick boxes when several answers fit.
 - Zillow 3D Home, https://mobbin.com/screens/de351a24-d7b2-47b9-a330-507c90fb177d : names inside the picture, a map of every place beside it.
+
+## The document view (2026-12-30)
+From a visitor: "Personally I would prefer a document. It is very heavy on my eyes: the transitions, and having to go into every point to get more details."
+- `/doc/`: the whole guide on one page. No pictures, film or movement, and nothing to open. Same levels, same answers, same template.
+- Offered on the opening cards and in the header. The last view used is remembered, so a reader never meets the factory again unless they ask.
+- Skipped the 3+1 options round: the request already says what it is.

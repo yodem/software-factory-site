@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   title: { default: 'Build your own software factory', template: '%s · Software factory' },
   description: 'Nine rooms, one first question in each. Leave with a template your coding agent can install.',
 }
-const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}`
+const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;if(location.pathname==='/'&&localStorage.getItem('view')==='doc')location.replace('/doc/')}catch(e){}`
 
 export default function Layout({ children }: { children: ReactNode }) {
   return <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>

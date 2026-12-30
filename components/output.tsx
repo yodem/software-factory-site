@@ -1,4 +1,5 @@
 'use client'
+import { useView } from '@/lib/view'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { leafLevel, parentOf } from '@/lib/levels'
@@ -9,6 +10,7 @@ import type { IndexEntry } from '@/lib/types'
 
 export default function Output({ index }: { index: IndexEntry[] }) {
   const t = useTemplate()
+  const doc = useView() === 'doc'
   const [env, setEnv] = useState({ site: process.env.NEXT_PUBLIC_SITE_URL ?? '', date: '' })
   const [said, setSaid] = useState(''), [paste, setPaste] = useState(''), [result, setResult] = useState<string[]>([])
   useEffect(() => { const d = new Date(); setEnv({ site: process.env.NEXT_PUBLIC_SITE_URL || location.origin, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }) }, [])
@@ -35,7 +37,7 @@ export default function Output({ index }: { index: IndexEntry[] }) {
     <h1>Your template</h1>
     <p className="lead">{total + out + small + higher === 0 ? 'Nothing is decided yet. You can still take the template: it carries the guide’s suggestions, marked as undecided.' : `${total} ${total === 1 ? 'decision' : 'decisions'} made${out ? `, ${out} left out` : ''}${small ? `, ${small} small one${small > 1 ? 's' : ''} changed` : ''}${higher ? `, ${higher} from a higher level` : ''}. Your level has ${mine.length}. Open ones go along as suggestions, marked as undecided.`}</p>
     <ol className="nine">{ROOMS.map((r) => { const ds = mine.filter((e) => e.room === r.id), n = ds.filter((e) => isDecided(t.answers[e.id])).length, f = isDecided(t.answers[r.first.leaf]); return <li key={r.id} data-on={f || undefined}>
-      <Link href={f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b><span className="n">{r.n}</span> {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'First question open'}</span></Link></li> })}</ol>
+      <Link href={doc ? `/doc/#${r.id}` : f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b><span className="n">{r.n}</span> {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'First question open'}</span></Link></li> })}</ol>
 
     <section className="take"><h2>Give it to your agent</h2>
       <p>One prompt holds everything. Your agent saves the template to <code>factory/template.md</code>, compares it with your project, asks what is missing, and makes a skill that keeps the template true.</p>
@@ -47,7 +49,7 @@ export default function Output({ index }: { index: IndexEntry[] }) {
     <section><h2>Weakest link</h2>
       {total + small + higher === 0 ? <p>Answer a few questions, and this will name the room that is defined worst.</p>
         : !w ? <p>No room stands out. Ask your agent again after the first real run.</p>
-        : <><p><b>{room.name}</b> is defined worst right now.</p><ul>{w.reasons.slice(0, 4).map((x) => <li key={x}>{x}</li>)}</ul><p><Link className="btn2" href={`/${room.id}/`}>Go to {room.name}</Link></p>
+        : <><p><b>{room.name}</b> is defined worst right now.</p><ul>{w.reasons.slice(0, 4).map((x) => <li key={x}>{x}</li>)}</ul><p><Link className="btn2" href={doc ? `/doc/#${room.id}` : `/${room.id}/`}>Go to {room.name}</Link></p>
           <p className="small">This looks at the definition only, not at how your factory runs.{weak.length > 1 ? ` After it: ${weak.slice(1, 3).map((x) => ROOMS.find((r) => r.id === x.room)!.name).join(', ')}.` : ''}</p></>}
     </section>
 

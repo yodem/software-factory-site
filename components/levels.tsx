@@ -1,4 +1,5 @@
 'use client'
+import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import { LEVELS, PARTS, partLevel, path } from '@/lib/levels'
 import { getLevel, setLevel, useTemplate } from '@/lib/store'
@@ -12,5 +13,6 @@ export default function Levels() {
     <ul>{LEVELS.map((l) => <li key={l.id} data-n={l.n}><button onClick={() => setLevel(l.n)}>
       <svg viewBox="0 0 64 48" aria-hidden="true">{[1, 2, 3].map((k) => <path key={k} d={`M32 ${36 - k * 9}l24 9-24 9-24-9z`} className={k <= l.n ? 'on' : 'off'} />)}</svg>
       <b>{l.name}{l.n === 1 && <span className="tag">Start here</span>}</b><span className="small">{PARTS.filter((p) => partLevel(p) <= l.n).length} machines, {path(l.n).length} questions</span></button></li>)}</ul>
+    <p className="or">Rather just read? <Link href="/doc/">Open it all as one plain document</Link></p>
   </div></dialog>
 }
