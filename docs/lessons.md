@@ -36,3 +36,8 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - Yotam on the rooms: "We can start with these", with three levels, fewer nitpicking decisions, visible standards.
 - A render job failed at the start and I reported it as running. Rule: every long job makes one test frame first, and I look at it before I say it runs.
 - The card covered the last machine at Advanced. Rule: check each room with the card open, at the highest level.
+
+### Live, and longer motion (2026-12-30)
+- Yotam: the loop should be "longer so it won't seem like an animation", and the zoomed-in part should move too.
+- The first loop was five seconds and people faded at the join. Rule: people never appear or vanish in view; they walk in and out of the picture, and a gesture plays at the speed it was recorded.
+- The first upload served only the agent files, because the project had no framework set. Rule: after a deploy, open every address in the sitemap and run the browser tests against the live site (`BASE_URL=... pnpm test:e2e`).

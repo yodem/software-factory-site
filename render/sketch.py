@@ -1,11 +1,11 @@
-"""sketch.py <a|b|c|d> <still|test|id|video> [pct] [t] [from] [to]: one view of the plant."""
+"""sketch.py <a|b|c|d> <still|test|id|video|close|roomloop> [pct] [t] [from] [to]: one view of the plant. roomloop: a still and a moving crop of each room in ONLY."""
 import bpy, json, math, sys, kit
 from mathutils import Vector
 from common import *
 import plant as pl, people as pp
 from plant import *
 view, job = sys.argv[1], sys.argv[2]; pct = int(sys.argv[3]) if len(sys.argv) > 3 else 100
-sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1}[job]); kit.reset(); pl.reset(); pp.reset(); mats()
+sc = setup({'test': 24, 'still': 90, 'video': 28, 'close': 90, 'id': 1, 'roomloop': 48}[job]); pp.LOOP = 20.0 if job in ('close', 'roomloop') else 48.0; kit.reset(); pl.reset(); pp.reset(); mats()
 from kit import P
 FONT = bpy.data.fonts.load(str(R / 'Overpass-Black.ttf'))
 ROOMS = 'product intake plan build verify review ship learn'.split(); PITCH = 10.4; X = {r: PITCH * (i + .5) for i, r in enumerate(ROOMS)}; W = PITCH * 8
@@ -167,11 +167,11 @@ if view == 'b':
         with lifted(z): house(x, .5 if up else 0, w, 5.2, 4.3 if up else 4.5, WALL[r], HW[r][3], bool(up))
         station(r, x, .3 * up, z)
         if up: box((x, .6, z + .02), (w + 1.2, 3.0, .08), 'grate'); rail([(x - w / 2 - .5, -.8), (x + w / 2 + .5, -.8)], z + .06); [beam((x + s * (w / 2 + .3), -.7, 0), (x + s * (w / 2 + .3), -.7, z), .22, 'steel') for s in (-1, 1) if job != 'close']
-    unit('groundwork'); z = rack(-14, 62, 6.2, 8.4, 2.6); s = 1.33 * pp.LOOP; station('groundwork', 6.6, 6.0, z); GZ = z; unit('groundwork'); man(M2, 'm_walk_neutral_01', (13.6, 6.7, z), R_(90), walk=s); man(M6, 'm_gestic_presentation_right_01', (23, 6.9, z), 0, .4); man(M4, 'm_walk_neutral_02', (47, 6.9, z), R_(-90), walk=s, phase=.4)
+    unit('groundwork'); z = rack(-14, 62, 6.2, 8.4, 2.6); s = 1.33 * pp.LOOP; station('groundwork', 6.6, 6.0, z); GZ = z; unit('groundwork'); man(M2, 'm_walk_neutral_01', (62, 6.4, z), R_(-90), walk=72, phase=.3, back=True); man(M6, 'm_gestic_presentation_right_01', (23, 6.9, z), 0, .4); man(M4, 'm_walk_neutral_02', (62, 7.0, z), R_(-90), walk=72, phase=.86, back=True)
     ox = {'product': 3, 'intake': 10, 'plan': 14.5, 'build': 22.5, 'verify': 29.5, 'review': 36, 'ship': 45, 'learn': 50}
     for r, x in ox.items(): big(r, x, 11.5)
     dense(-14, 62, 10, 20, 34, 1.35); unit(None); far(24, 30, -30, 78); truck(-6.5, -3.5, 0, 'white', 'tank'); [lamp((x, -2.2, 6), 6, 30) for x in (-1, 27.6, 37.4, 49)]
-    man(M1, 'm_walk_neutral_01', (6.5, -3.4, .02), R_(90), walk=s); man(F1, 'f_walk_neutral_01', (34, -4, .02), R_(-90), walk=s, phase=.3); man(M4, 'm_gestic_talk_neutral_02', (27.0, -1.8, .02), R_(70), .3); man(M6, 'm_gestic_listen_neutral_01', (28.2, -1.7, .02), R_(-70), .4); man(M2, 'm_cell_phone_talk_01', (48.6, -1.5, .02), R_(-20), .5); crew(-19, (10.5, 12.2, 38.5), .8)
+    [man(a, c, (-12 if rz > 0 else 60, yy, .02), R_(rz), walk=72, phase=ph) for a, c, rz, yy, ph in ((M1, 'm_walk_neutral_01', 90, -5.3, .24), (F1, 'f_walk_neutral_01', -90, -6.3, .36), (M4, 'm_walk_neutral_02', 90, -5.6, .71), (M6, 'm_walk_neutral_01', -90, -6.7, .84), (M2, 'm_walk_neutral_02', 90, -17.2, .36), (F1, 'f_walk_neutral_01', 90, -18.3, .375), (M1, 'm_walk_neutral_01', -90, -20, .3))]; man(M4, 'm_gestic_talk_neutral_02', (27.0, -1.8, .02), R_(70), .3); man(M6, 'm_gestic_listen_neutral_01', (28.2, -1.7, .02), R_(-70), .4); man(M2, 'm_cell_phone_talk_01', (48.6, -1.5, .02), R_(-20), .5)
     lights('kloppenheim_06_puresky', .2, None, 330, 130); cam((24, -62, 3.0), (24, 0, 3.0), 36, .2)
 if view == 'c': plant_line(); dense(-30, W + 40, 46, 80, 26, 1); [rack(-60, W + 70, yy, 6.5, 2.6, False) for yy in (52, 74)]; lights('rustig_koppie_puresky', .5, ((.8, .42, -.40), 3.4, (1, .76, .54))); cam((W / 2 - 24, -58, 43), (W / 2 - 2, 6.5, 3), 32)
 if view == 'd':
@@ -196,9 +196,9 @@ def look(room):  # 2500 x 1330: the right part is only wall, for the card to lie
     sc.render.resolution_x, sc.render.resolution_y = 2500, 1330
     if room == 'groundwork': cam((7.4, .3, GZ + 2.2), (7.2, 7.5, GZ + 1.35), 16.13); sc.camera.data.shift_x = .193
     else: x, up, _ = P2[room]; y, z = .3 * up, UP * up; cam((x + .5, y - 2.0, z + 2.0), (x + .1, y + 3.6, z + 1.72), 14.6); sc.camera.data.shift_x = .187
-if ROOM: fill = area((5, 2, GZ + 5), (6.5, 7.5, GZ + 1), (5, 3), 520, (1, .84, .64)); look('plan' if ROOM == 'all' else ROOM)
+if ROOM or job == 'roomloop': fill = area((5, 2, GZ + 5), (6.5, 7.5, GZ + 1), (5, 3), 520, (1, .84, .64)); look('plan' if ROOM in ('all', '') else ROOM)
 elif job == 'close': x, y, z = PLAN; cam((x + 1.3, y - 1.15, z + 1.85), (x - .25, y + 3.6, z + 1.72), 21)
-if job in ('video', 'close', 'still'):
+if job in ('video', 'close', 'still', 'roomloop'):
     import os
     sc.cycles.samples = int(os.environ.get('SPP', 28)); sc.cycles.denoiser = os.environ.get('DN', 'OPENIMAGEDENOISE'); sc.cycles.denoising_use_gpu = True; sc.cycles.volume_step_rate = 5
 build(); sc.cycles.transparent_max_bounces = 12; sc.cycles.volume_bounces = 3; sc.cycles.volume_step_rate = 3 if job != 'video' else 6
@@ -221,13 +221,33 @@ t0 = float(sys.argv[4]) if len(sys.argv) > 4 else 0
 print('polys', sum(len(o.data.polygons) for o in sc.objects if o.type == 'MESH'), flush=True)
 if job == 'close' and not ROOM: at(.2); shoot(f'close-{view}', pct)
 if ROOM:
-    at(.2); todo = list(MACH) if ROOM == 'all' else [ROOM]
+    at(0); todo = list(MACH) if ROOM == 'all' else [ROOM]
     for r in (os.environ.get('ONLY', '').split() or todo): look(r); fill.hide_render = r != 'groundwork'; shoot(f'close-{view}-{r}-{LEVEL}', pct)
     for r in (os.environ.get('ONLY', '').split() or todo): look(r); idmap(list(MACH[r]), lambda u: (u or '').split('/')[1] if (u or '').startswith(r + '/') else None, f'id-{r}-{LEVEL}')
 if job in ('test', 'still'): at(t0); shoot(f'sk-{view}-{LEVEL}' + (sys.argv[5] if len(sys.argv) > 5 else ''), pct)
 if job == 'id': at(t0); idmap(ROOMS + ['groundwork'], lambda u: (u or '').split('/')[0] or None, f'id-{view}')
-if job == 'video':
-    N = int(pp.LOOP * 20); (R / 'out' / f'v-{view}{LEVEL}').mkdir(exist_ok=True)
+FPS_ = 15
+from bpy_extras.object_utils import world_to_camera_view
+def crop(pts, pct_, pad):
+    """Render only the part of the picture around these points. Returns that part in pixels: left, top, width, height."""
+    rd = sc.render; w, h = rd.resolution_x * pct_ // 100, rd.resolution_y * pct_ // 100; bpy.context.view_layer.update(); q = [world_to_camera_view(sc, sc.camera, Vector(p)) for p in pts]; q = [p for p in q if p.z > .1]
+    x0, x1 = (max(0, min(w, round(f(p.x for p in q) * w + d))) for f, d in ((min, -pad), (max, pad))); y0, y1 = (max(0, min(h, round(f(p.y for p in q) * h + d))) for f, d in ((min, -pad), (max, pad)))
+    rd.use_border = rd.use_crop_to_border = True; rd.border_min_x, rd.border_max_x, rd.border_min_y, rd.border_max_y = (x0 + .01) / w, (x1 + .01) / w, (y0 + .01) / h, (y1 + .01) / h; return [x0, h - y1, x1 - x0, y1 - y0]
+def folder(n): d = R / 'out' / n; d.mkdir(exist_ok=True); return d
+if job == 'video':  # levels 1 and 2 differ from 3 only inside the stations, so only that part is drawn again
+    N = int(pp.LOOP * FPS_); d = folder(f'h-{LEVEL}')
+    if LEVEL < 3: json.dump(crop([(a, b, c) for a in (-1.2, 48.4) for b in (-1, 6) for c in (0, 12.6)], pct, 6), open(d / 'crop.json', 'w'))
     for f in range(int(sys.argv[5]), int(sys.argv[6])):
-        if (R / 'out' / f'v-{view}{LEVEL}' / f'{f:04d}.png').exists(): continue
-        at(f / N); shoot(f'v-{view}{LEVEL}/{f:04d}', pct)
+        if not (d / f'{f:04d}.png').exists(): at(f / N); shoot(f'{d.name}/{f:04d}', pct)
+if job == 'roomloop':
+    N = int(pp.LOOP * FPS_); spp = sc.cycles.samples
+    for r in os.environ['ONLY'].split():
+        d = folder(f'r-{r}-{LEVEL}'); look(r); fill.hide_render = r != 'groundwork'; sc.render.use_border = False; at(0)
+        mine = [w for w in pp.ALL if (OWN.get(w['meshes'][0]) or '').split('/')[0] == r and w['loc'].x < (14 if r == 'groundwork' else 99)]
+        if not (R / 'out' / f'close-b-{r}-{LEVEL}.png').exists(): sc.cycles.samples = spp; shoot(f'close-b-{r}-{LEVEL}', 100)
+        pts = []
+        for k in range(24): pp.pose(k / 24, mine); pts += [w['arm'].matrix_world @ p for w in mine for b in w['arm'].pose.bones for p in (b.head, b.tail)]
+        json.dump(crop(pts, pct, 26), open(d / 'crop.json', 'w')); sc.cycles.samples = 16
+        for f in range(N):
+            if not (d / f'{f:04d}.png').exists(): pp.pose(f / N, mine); shoot(f'{d.name}/{f:04d}', pct)
+            if len(sys.argv) > 4 and f + 1 >= int(sys.argv[4]) > 0: break

@@ -19,7 +19,11 @@ def one(job):
         f = json.loads(get(f'https://api.polyhaven.com/files/{name}'))
         if kind == 'model':
             b = f['gltf']['1k']['gltf']; save(b['url'], ROOT / name / f'{name}.gltf')
-            for rel, x in b['include'].items(): save(x['url'], ROOT / name / rel)
+            base = (ROOT / name).resolve()
+            for rel, x in b['include'].items():
+                to = (base / rel).resolve()
+                if not to.is_relative_to(base) or to.suffix not in ('.bin', '.jpg', '.png', '.exr') or not x['url'].startswith('https://dl.polyhaven.org/'): raise ValueError(f'refused {rel}')
+                save(x['url'], to)
         elif kind == 'tex':
             for m in ('Diffuse', 'Rough', 'nor_gl'):
                 if m in f: save(f[m]['2k']['jpg']['url'], ROOT / 'tex' / name / f'{m}.jpg')

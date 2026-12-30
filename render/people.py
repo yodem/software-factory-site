@@ -1,5 +1,6 @@
 """Workers with recorded movement. worker(...) puts one in the scene; pose(t) moves all of them to t (0..1 of the loop).
-A walker covers `walk` metres per loop along its heading (0 = towards -Y, the camera); everyone else plays a piece of a clip there and back."""
+A walker covers `walk` metres per loop along its heading (0 = towards -Y, the camera) and starts again out of sight; with `back` it turns and returns.
+Everyone else plays a piece of a clip there and back, at the speed it was recorded."""
 import bpy, math, pathlib
 from mathutils import Vector, Quaternion
 A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0
@@ -39,7 +40,7 @@ def _hold(w):
     head = at(H)
     if kind == 'phone': hand = max((at(R), at(L)), key=lambda p: p.z); o.location = hand.lerp(head, .18); o.rotation_quaternion = (head - hand).to_track_quat('X', 'Z')
     else: mid = (at(R) + at(L)) / 2 + Vector((0, 0, .06)); o.location = mid; o.rotation_quaternion = (head - mid).to_track_quat('-Y', 'Z')
-def worker(av, clp, loc, heading=0, start=0, walk=0, phase=0, size=1, unit=None, prop=None):
+def worker(av, clp, loc, heading=0, start=0, walk=0, phase=0, size=1, unit=None, prop=None, back=False):
     if av not in _av:
         new = _import(A / 'people' / av / f'{av}.fbx'); arm = next(o for o in new if o.type == 'ARMATURE'); ms = [o for o in new if o.type == 'MESH']
         arm.animation_data_clear()
@@ -55,15 +56,23 @@ def worker(av, clp, loc, heading=0, start=0, walk=0, phase=0, size=1, unit=None,
                 if k.type == 'ARMATURE': k.object = arm
     e = bpy.data.objects.new('worker', None); bpy.context.scene.collection.objects.link(e); arm.parent = e; arm.matrix_parent_inverse.identity()
     e.location = loc; e.rotation_euler = (0, 0, heading); e.scale = (size,) * 3
-    clip(clp); w = dict(e=e, arm=arm, clip=clp, loc=Vector(loc), head=heading, start=start, walk=walk, phase=phase, meshes=ms, unit=unit, prop=prop and _prop(prop)); ALL.append(w); return w
-def pose(t):
+    clip(clp); phase = phase or (0 if walk else len(ALL) * .37 % 1); w = dict(back=back, e=e, arm=arm, clip=clp, loc=Vector(loc), head=heading, start=start, walk=walk, phase=phase, meshes=ms, unit=unit, prop=prop and _prop(prop)); ALL.append(w); return w
+def there_and_back(u, e=.06):
+    x = 2 * u if u < .5 else 2 - 2 * u
+    return (x * x / (2 * e) if x < e else 1 - e - (1 - x) ** 2 / (2 * e) if x > 1 - e else x - e / 2) / (1 - e)
+def pose(t, only=None):
     for w in ALL:
+        if only is not None and w not in only: continue
         cur, f0, f1, rest = _clip[w['clip']]; n = f1 - f0
         if w['walk']:
-            steps = round(LOOP * FPS / n); f = f0 + ((t + w['phase']) * steps % 1) * n
-            d = Vector((math.sin(w['head']), -math.cos(w['head']), 0)); w['e'].location = w['loc'] + d * w['walk'] * t
+            u = (t + w['phase']) % 1; d = Vector((math.sin(w['head']), -math.cos(w['head']), 0)); ease = lambda k: k * k * (3 - 2 * k)
+            steps = round(w['walk'] / (1.33 * n / FPS)); f = f0 + (u * steps % 1) * n
+            if w['back']:
+                far, turn = min(u / .48, 1) if u < .5 else 1 - min((u - .5) / .48, 1), ease(max(0, u - .48) / .02) if u < .5 else 1 + ease(max(0, u - .98) / .02)
+                w['e'].location = w['loc'] + d * w['walk'] / 2 * far; w['e'].rotation_euler[2] = w['head'] + math.pi * turn
+            else: w['e'].location = w['loc'] + d * w['walk'] * u
         else:
-            span = min(n * .98, LOOP * FPS * .5); f = f0 + w['start'] * (n - span) + span * (1 - math.cos(2 * math.pi * (t + w['phase']))) / 2
+            reps = math.ceil(LOOP * FPS / 2 / (n * .98)); span = LOOP * FPS / 2 / reps; f = f0 + w['start'] * (n - span) + span * there_and_back((t + w['phase']) * reps % 1)
         for path, axes in cur.items():
             if path.startswith('pose'):
                 bn = path.split('"')[1]; pb = w['arm'].pose.bones.get(bn)
@@ -81,4 +90,4 @@ def pose(t):
         w['arm'].scale = (.01,) * 3
     bpy.context.view_layer.update()
     for w in ALL:
-        if w['prop']: _hold(w)
+        if w['prop'] and (only is None or w in only): _hold(w)

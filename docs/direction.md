@@ -2,7 +2,7 @@
 
 Composition and flow: Yotam's design conversation, given 2026-12-29 with "execute it".
 Look: **the dusk plant** (Yotam, 2026-12-29: "its a good direction", then "We can start with these" about its rooms). Skyline, open tower and view from above are dropped; `render/sketch.py` can still draw them.
-Home: a vercel site, not an artifact; the artifact is only for review rounds. Deployment waits for his yes.
+Home: a vercel site, not an artifact; the artifact is only for review rounds. Live since 2026-12-30 at https://software-factory-site.vercel.app (his yes); deploy with `vercel deploy --prod`.
 
 ## Round 3 decisions
 - Three levels in every room: each level adds machines and people, nothing moves or goes away.

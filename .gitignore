@@ -16,3 +16,4 @@ next-env.d.ts
 render/.venv
 render/assets
 render/out
+.vercel

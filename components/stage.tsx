@@ -11,7 +11,7 @@ import type { Answer } from '@/lib/types'
 
 type Spot = { d: string; b: number[] }
 type Shapes = Record<string, Spot>
-const S = scenes as unknown as { w: number; h: number; rw: number; rh: number; home: Shapes; rooms: Record<string, Shapes>; loops: number[] }
+const S = scenes as unknown as { w: number; h: number; rw: number; rh: number; home: Shapes; rooms: Record<string, Shapes>; loops: number[]; roomLoops: string[] }
 const byId = new Map(PARTS.map((p) => [p.id, p]))
 const clamp = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)))
 /** In a room, the machines stand in the left part of the picture; the rest is wall, for the card to lie on. The same at every level, so nothing moves. */
@@ -68,6 +68,7 @@ export default function Stage({ level, answers, room, part, hot, setHot, covered
       </div>
       {room && <div key={`${room}-${level}`} className="picture room" style={{ width: S.rw, height: S.rh, ...css(inside), transition: calm ? 'none' : undefined }}>
         <img src={`/scene/${room}-${level}${suffix}.webp`} alt="" draggable={false} />
+        {!calm && S.roomLoops.includes(`${room}-${level}`) && <video src={`/scene/${room}-${level}.mp4`} muted loop playsInline autoPlay preload="auto" aria-hidden="true" />}
         <svg viewBox={`0 0 ${S.rw} ${S.rh}`} role="group" aria-label="Machines">{Object.keys(parts).map((id) => { const p = byId.get(id)!, l = leavesOf(p, level), done = l.every((q) => isDecided(answers[q])), href = hrefOf(p, level, answers)
           return <a key={id} href={href} data-part={id} data-on={id === part || undefined} data-done={done || undefined} aria-label={`${p.name}. ${p.does}${done ? ' Decided.' : ''}`} draggable={false} onClick={go(href)} {...mark(id, p.room)}><path className="halo" d={parts[id].d} /><path className="line" d={parts[id].d} /></a> })}</svg>
       </div>}

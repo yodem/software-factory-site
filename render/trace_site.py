@@ -26,10 +26,27 @@ for l in levels: pic(f'sk-b-{l}.png', f'home-{l}')
 home = shapes('id-b', True, [r['id'] for r in ROOMS])
 for r in ROOMS:
     for l in levels: n = f"{r['id']}-{l}"; pic(f'close-b-{n}.png', n, (2500, 1330)); rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
-for l in levels:
-    d = SRC / f'v-b{l}'
-    if len(list(d.glob('*.png'))) < 108: print(f'no loop yet for level {l}'); continue
-    # the last 8 frames fade into the first 8, so the loop has no jump
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', '20', '-i', str(d / '%04d.png'), '-filter_complex', "[0]split=3[x][y][z];[x]trim=start_frame=8:end_frame=100,setpts=PTS-STARTPTS[m];[y]trim=start_frame=100:end_frame=108,setpts=PTS-STARTPTS[e];[z]trim=start_frame=0:end_frame=8,setpts=PTS-STARTPTS[s];[e][s]blend=all_expr='A*(1-(N+1)/9)+B*((N+1)/9)'[f];[f][m]concat=n=2,fps=20,format=yuv420p[o]", '-map', '[o]', '-c:v', 'libx264', '-crf', '22', '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'home-{l}.mp4')], check=True)
-json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))
+FPS, N, FADE = 15, 720, 24
+def soft(w, h, k=10):  # the edge of a moving crop melts into the picture around it
+    m = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
+    m[:, :k] *= r; m[:, -k:] *= r[::-1]; m[:k] *= r[:, None]; m[-k:] *= r[::-1][:, None]; return m[..., None]
+def film(name, frames, w, h, crf):
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,format=yuv420p', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+    for f in frames: p.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
+    p.stdin.close(); assert p.wait() == 0, name
+def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
+def lay(base, part, box): x, y, w, h = box; a = soft(w, h); base = base.copy(); base[y:y + h, x:x + w] = base[y:y + h, x:x + w] * (1 - a) + part * a; return base
+def home_frame(l, f): return png('h-3', f) if l == 3 else lay(png('h-3', f), png(f'h-{l}', f), json.load(open(SRC / f'h-{l}/crop.json')))
+def home_film(l):  # people come round by themselves; only the smoke needs the fade
+    for f in range(N): k = (f + 1) / (FADE + 1); yield home_frame(l, f) if f >= FADE else home_frame(l, f) * k + home_frame(l, N + f) * (1 - k)
+def ready(d, n): return len(list((SRC / d).glob('*.png'))) >= n
+if '--still' not in sys.argv:
+    for l in levels:
+        if ready('h-3', N + FADE) and ready(f'h-{l}', N + FADE): film(f'home-{l}', home_film(l), *home_frame(l, 0).shape[1::-1], 24)
+        else: print(f'no new home loop for level {l}')
+    for n in rooms:
+        r, l = n.rsplit('-', 1); d = f'r-{n}'
+        if not ready(d, 300): print('no loop yet:', n); continue
+        base = cv2.resize(cv2.imread(str(SRC / f'close-b-{n}.png')), (1500, 798), interpolation=cv2.INTER_AREA).astype(np.float32); box = json.load(open(SRC / d / 'crop.json')); film(n, (lay(base, png(d, f), box) for f in range(300)), 1500, 798, 23)
+json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()], 'roomLoops': [n for n in rooms if (OUT / f'{n}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))
 print('\n'.join(fail) or 'every station and machine outlined'); sys.exit(bool(fail))
