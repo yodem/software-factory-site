@@ -54,7 +54,7 @@ ${list(decisions.map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary
 - [The book in Trove](${LINKS.trove}): the same decisions, summarised, for agents with Trove
 - [Rollout order and starting measures](${site}/guide/): for people
 `)
-const pages = ['/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
+const pages = ['/', '/start/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
 fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`)
 fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)
 console.log(`${decisions.length} decision files, ${ROOMS.length} room files, ${pages.length} pages in the sitemap (${data.meta.date} content)`)

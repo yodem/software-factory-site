@@ -56,6 +56,7 @@ export default function Output({ index }: { index: IndexEntry[] }) {
     <section><h2>Bring a template back</h2><p>Used your factory for a while? Paste your <code>factory/template.md</code> here. Your choices fill in again, with the changes you and your agent made since.</p>
       <label htmlFor="paste">Your template</label><textarea id="paste" className="code" rows={6} value={paste} onChange={(e) => setPaste(e.target.value)} />
       <p><button className="btn2" onClick={bring} disabled={!paste.trim()}>Load this template</button></p>
+      <p className="small">No template yet? <Link href="/start/">Let your agent fill in what you do today</Link></p>
       <div role="status">{result.map((x) => <p key={x}>{x}</p>)}</div>
     </section>
 
