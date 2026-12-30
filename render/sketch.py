@@ -227,6 +227,11 @@ if ROOM:
 if job in ('test', 'still'): at(t0); shoot(f'sk-{view}-{LEVEL}' + (sys.argv[5] if len(sys.argv) > 5 else ''), pct)
 if job == 'id': at(t0); idmap(ROOMS + ['groundwork'], lambda u: (u or '').split('/')[0] or None, f'id-{view}')
 FPS_ = 15
+def give_way():
+    """The server is shared: leave when memory runs low (exit 75). moving.sh waits for room and carries on."""
+    import pathlib
+    m = pathlib.Path('/proc/meminfo')
+    if m.exists() and int(m.read_text().split('MemAvailable:')[1].split()[0]) < 1.6e6: print('GAVE WAY', flush=True); sys.exit(75)
 from bpy_extras.object_utils import world_to_camera_view
 def crop(pts, pct_, pad):
     """Render only the part of the picture around these points. Returns that part in pixels: left, top, width, height."""
@@ -238,7 +243,7 @@ if job == 'video':  # levels 1 and 2 differ from 3 only inside the stations, so 
     N = int(pp.LOOP * FPS_); d = folder(f'h-{LEVEL}')
     if LEVEL < 3: json.dump(crop([(a, b, c) for a in (-1.2, 48.4) for b in (-1, 6) for c in (0, 12.6)], pct, 6), open(d / 'crop.json', 'w'))
     for f in range(int(sys.argv[5]), int(sys.argv[6])):
-        if not (d / f'{f:04d}.png').exists(): at(f / N); shoot(f'{d.name}/{f:04d}', pct)
+        if not (d / f'{f:04d}.png').exists(): give_way(); at(f / N); shoot(f'{d.name}/{f:04d}', pct)
 if job == 'roomloop':
     N = int(pp.LOOP * FPS_); spp = sc.cycles.samples
     for r in os.environ['ONLY'].split():
@@ -249,5 +254,5 @@ if job == 'roomloop':
         for k in range(24): pp.pose(k / 24, mine); pts += [w['arm'].matrix_world @ p for w in mine for b in w['arm'].pose.bones for p in (b.head, b.tail)]
         json.dump(crop(pts, pct, 26), open(d / 'crop.json', 'w')); sc.cycles.samples = 16
         for f in range(N):
-            if not (d / f'{f:04d}.png').exists(): pp.pose(f / N, mine); shoot(f'{d.name}/{f:04d}', pct)
+            if not (d / f'{f:04d}.png').exists(): give_way(); pp.pose(f / N, mine); shoot(f'{d.name}/{f:04d}', pct)
             if len(sys.argv) > 4 and f + 1 >= int(sys.argv[4]) > 0: break

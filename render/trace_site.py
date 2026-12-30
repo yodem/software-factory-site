@@ -22,7 +22,8 @@ def shapes(name, solid, need):
         res[u] = {'d': d, 'b': b}
     return res
 levels = [l for l in (1, 2, 3)]; rooms = {}
-for l in levels: pic(f'sk-b-{l}.png', f'home-{l}')
+for l in levels:
+    if len(list((SRC / f'h-{l}').glob('*.png'))) >= 744: pic(f'sk-b-{l}.png', f'home-{l}')  # the still is the first moment of the new loop, so they change together
 home = shapes('id-b', True, [r['id'] for r in ROOMS])
 for r in ROOMS:
     for l in levels: n = f"{r['id']}-{l}"; pic(f'close-b-{n}.png', n, (2500, 1330)); rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
@@ -31,7 +32,7 @@ def soft(w, h, k=10):  # the edge of a moving crop melts into the picture around
     m = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
     m[:, :k] *= r; m[:, -k:] *= r[::-1]; m[:k] *= r[:, None]; m[-k:] *= r[::-1][:, None]; return m[..., None]
 def film(name, frames, w, h, crf):
-    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,format=yuv420p', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
+    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(FPS), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-g', '999', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
     for f in frames: p.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0, name
 def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
