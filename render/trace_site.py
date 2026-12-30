@@ -1,10 +1,10 @@
 """The dusk plant for the site: web pictures, loops, and the outlines of stations and machines. Writes public/scene/* and lib/scenes.json."""
-import cv2, json, numpy as np, pathlib, subprocess, sys
+import cv2, json, numpy as np, pathlib, subprocess, sys, threading
 from PIL import Image
 R = pathlib.Path(__file__).parent; SRC = R / 'out'; OUT = R.parent / 'public/scene'; fail = []
 ROOMS = json.load(open(R / 'rooms.json'))
-def pic(src, name, size=(1920, 1080)):
-    im = Image.open(SRC / src).convert('RGB'); assert im.size == size, (src, im.size); im.save(OUT / f'{name}.webp', quality=84, method=6); im.resize((1120, round(1120 * size[1] / size[0])), Image.LANCZOS).save(OUT / f'{name}-s.webp', quality=80, method=6)
+def pic(src, name, size):
+    im = Image.open(SRC / src).convert('RGB'); assert im.size == size, (src, im.size); im.save(OUT / f'{name}.webp', quality=84, method=6); im.resize((1400, round(1400 * size[1] / size[0])), Image.LANCZOS).save(OUT / f'{name}-s.webp', quality=80, method=6)
 def shapes(name, solid, need):
     ids = np.array(Image.open(SRC / f'{name}.png').convert('RGB')).astype(int); tab = json.load(open(SRC / f'{name}.json')); res = {}
     for u in need:
@@ -22,34 +22,50 @@ def shapes(name, solid, need):
         res[u] = {'d': d, 'b': b}
     return res
 levels = [l for l in (1, 2, 3)]; rooms = {}
-for l in levels:
-    if len(list((SRC / f'b-{l}').glob('*.png'))) >= 1176: pic(f'sk-b-{l}.png', f'home-{l}')  # the still is the first moment of the new loop, so they change together
 home = shapes('id-b', True, [r['id'] for r in ROOMS])
 for r in ROOMS:
-    for l in levels: n = f"{r['id']}-{l}"; pic(f'close-b-{n}.png', n, (2500, 1330)); rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
-N, FADE = 1152, 24
-def soft(w, h, k=10):  # the edge of a moving crop melts into the picture around it
-    m = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
-    m[:, :k] *= r; m[:, -k:] *= r[::-1]; m[:k] *= r[:, None]; m[-k:] *= r[::-1][:, None]; return m[..., None]
-def film(name, frames, w, h, crf, fps=15):
-    p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-vf', f'crop={w // 2 * 2}:{h // 2 * 2}:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-g', '999', '-c:v', 'libx264', '-crf', str(crf), '-preset', 'slow', '-movflags', '+faststart', str(OUT / f'{name}.mp4')], stdin=subprocess.PIPE)
-    for f in frames: p.stdin.write(np.clip(f, 0, 255).astype(np.uint8).tobytes())
-    p.stdin.close(); assert p.wait() == 0, name
-def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
-def lay(base, part, box): x, y, w, h = box; a = soft(w, h); base = base.copy(); base[y:y + h, x:x + w] = base[y:y + h, x:x + w] * (1 - a) + part * a; return base
-def sky(f): q = f / 3; a, k = int(q), q % 1; return png('sky', a) if k == 0 else png('sky', a) * (1 - k) + png('sky', a + 1) * k
-def home_frame(l, f):  # sky and plant meet in rows 490 to 510
-    top, low = sky(f), png(f'b-{l}', f); k = np.linspace(0, 1, 20, dtype=np.float32)[:, None, None]; return np.vstack([top[:490], top[490:510] * (1 - k) + low[:20] * k, low[20:]])
-def home_film(l):  # people come round by themselves; only the smoke needs the fade
-    for f in range(N): k = (f + 1) / (FADE + 1); yield home_frame(l, f) if f >= FADE else home_frame(l, f) * k + home_frame(l, N + f) * (1 - k)
+    for l in levels: n = f"{r['id']}-{l}"; rooms[n] = shapes(f'id-{n}', False, [p['id'] for p in r['parts'] if p['level'] <= l])
 def ready(d, n): return len(list((SRC / d).glob('*.png'))) >= n
-if '--still' not in sys.argv:
-    for l in levels:
-        if ready('sky', 393) and ready(f'b-{l}', N + FADE): film(f'home-{l}', home_film(l), 1632, 918, 24, 12)
-        else: print(f'no new home loop for level {l}')
-    for n in rooms:
-        r, l = n.rsplit('-', 1); d = f'r-{n}'
-        if not ready(d, 300): print('no loop yet:', n); continue
-        base = cv2.resize(cv2.imread(str(SRC / f'close-b-{n}.png')), (1500, 798), interpolation=cv2.INTER_AREA).astype(np.float32); box = json.load(open(SRC / d / 'crop.json')); film(n, (lay(base, png(d, f), box) for f in range(300)), 1500, 798, 23)
+def png(d, f): return cv2.imread(str(SRC / d / f'{f:04d}.png')).astype(np.float32)
+def enc(w, h, fps, crf, name, before=''):
+    small = OUT / f'{name}-s.mp4'; tag = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'iec61966-2-1', '-color_range', 'tv', '-g', '999', '-c:v', 'libx264', '-preset', 'slow', '-movflags', '+faststart']
+    f = f"[0]{before}crop=trunc(iw/2)*2:trunc(ih/2)*2:0:0,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,split[a][b];[b]scale=1400:-2[c]"
+    return subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', str(fps), '-i', '-', '-filter_complex', f, '-map', '[a]', '-crf', str(crf), *tag, str(OUT / f'{name}.mp4'), '-map', '[c]', '-crf', str(crf), *tag, str(small)], stdin=subprocess.PIPE)
+def between(frames, w, h, k):
+    """k pictures for every one, the steps between computed. The frames are a closed loop."""
+    n = len(frames); p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{w}x{h}', '-r', '10', '-i', '-', '-vf', f'minterpolate=fps={10 * k}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1:scd=none,trim=start_frame={3 * k}:end_frame={(3 + n) * k},format=bgr24', '-f', 'rawvideo', '-'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    def feed():
+        for i in range(-3, n + 4): p.stdin.write(frames[i % n]().tobytes())
+        p.stdin.close()
+    threading.Thread(target=feed, daemon=True).start(); size = w * h * 3
+    for _ in range(n * k): b = p.stdout.read(size); assert len(b) == size, 'short'; yield np.frombuffer(b, np.uint8).reshape(h, w, 3)
+    p.wait()
+def settle(plate, f):
+    """Where nothing moves, keep the clean still: no shimmer, small files. Where somebody moves, take the film."""
+    d = cv2.GaussianBlur(np.abs(f.astype(np.float32) - plate).max(2), (0, 0), 2.5); m = np.clip((d - 5) / 9, 0, 1); m = cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7))), (0, 0), 2)[..., None]; return plate * (1 - m) + f * m
+def home_film(l):  # 768 pictures become 2304, at 15 a second: two and a half minutes
+    big = cv2.imread(str(SRC / f'sk-b-{l}.png')).astype(np.float32); H, W = big.shape[:2]; cut = H * 490 // 918; low = big[cut:]; h = H - cut; first = cv2.GaussianBlur(png('sky', 0), (0, 0), .8); seam = np.linspace(1, 0, 40, dtype=np.float32)[:, None, None]
+    def smoke(q):  # what the smoke changes, laid over the sharp still
+        def at(i): return png('sky', i) if i >= 9 else png('sky', i) * ((i + 1) / 10) + png('sky', 384 + i) * (1 - (i + 1) / 10)
+        i = int(q); a = at(i) * (1 - q % 1) + at((i + 1) % 384) * (q % 1); d = cv2.GaussianBlur(a, (0, 0), .8) - first; d *= np.clip((np.abs(cv2.GaussianBlur(d, (0, 0), 4)).max(2) - .8) / 2, 0, 1)[..., None]
+        return cv2.resize(d, (W, d.shape[0] * W // d.shape[1]), interpolation=cv2.INTER_LINEAR)
+    N = 768; frames = [lambda f=f: cv2.imread(str(SRC / f'b-{l}/{f:04d}.png'))[-h:] for f in range(N)]; p = enc(W, H, 15, 24, f'home-{l}')
+    for i, f in enumerate(between(frames, W, h, 3)):
+        o = big.copy(); o[cut:] = settle(low, f); d = smoke(i / 6); e = d.shape[0]; d[e - 40:] *= seam; o[:e] += d; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
+    p.stdin.close(); assert p.wait() == 0
+def room_film(n):  # 300 pictures become 600, at 21 a second: a little slower than recorded
+    big = cv2.resize(cv2.imread(str(SRC / f'close-b-{n}.png')), (3000, 1596), interpolation=cv2.INTER_AREA).astype(np.float32); x, y, w, h = json.load(open(SRC / f'r-{n}/crop.json')); w -= w % 2; h -= h % 2; k = 14
+    a = np.ones((h, w), np.float32); r = np.linspace(0, 1, k + 2)[1:-1]
+    if x: a[:, :k] *= r
+    a[:, -k:] *= r[::-1]; a[:k] *= r[:, None]; a[-k:] *= r[::-1][:, None]; a = a[..., None]; part = big[y:y + h, x:x + w].copy(); p = enc(3000, 1596, 21, 23, n)
+    for f in between([lambda f=f: cv2.imread(str(SRC / f'r-{n}/{f:04d}.png'))[:h, :w] for f in range(300)], w, h, 2): o = big; o[y:y + h, x:x + w] = part * (1 - a) + settle(part, f) * a; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
+    p.stdin.close(); assert p.wait() == 0
+done = json.load(open(R / 'out/made.json')) if (R / 'out/made.json').exists() else []
+for n in [f"{r['id']}-{l}" for l in levels for r in ROOMS] + [f'home-{l}' for l in levels]:
+    l = n[-1]; home_ = n.startswith('home')
+    if n in done or not (ready('sky', 393) and ready(f'b-{l}', 768) if home_ else ready(f'r-{n}', 300)): continue
+    if home_: pic(f'sk-b-{l}.png', n, (2880, 1620)); home_film(int(l))
+    else: pic(f'close-b-{n}.png', n, (3500, 1862)); room_film(n)
+    done.append(n); json.dump(done, open(R / 'out/made.json', 'w')); print('made', n, flush=True)
 json.dump({'w': 1920, 'h': 1080, 'rw': 2500, 'rh': 1330, 'home': home, 'rooms': rooms, 'loops': [l for l in levels if (OUT / f'home-{l}.mp4').exists()], 'roomLoops': [n for n in rooms if (OUT / f'{n}.mp4').exists()]}, open(R.parent / 'lib/scenes.json', 'w'), separators=(',', ':'))
 print('\n'.join(fail) or 'every station and machine outlined'); sys.exit(bool(fail))

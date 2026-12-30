@@ -3,7 +3,7 @@ A walker covers `walk` metres per loop along its heading (0 = towards -Y, the ca
 Everyone else plays a piece of a clip there and back, at the speed it was recorded."""
 import bpy, math, pathlib
 from mathutils import Vector, Quaternion
-A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0; PACE = 1.0  # PACE: how fast people on the spot move, 1 = as recorded
+A = pathlib.Path(__file__).parent / 'assets'; FPS = 30; LOOP = 5.0; PACE = 1.0; MAPS = 0  # MAPS: the largest map to load, 0 for full size; PACE: how fast people on the spot move, 1 = as recorded
 _av, _clip, ALL = {}, {}, []
 def reset(): _av.clear(); _clip.clear(); ALL.clear()
 def _import(path):
@@ -22,15 +22,33 @@ def clip(name):
     for o in new: bpy.data.objects.remove(o, do_unlink=True)
     _clip[name] = (cur, act.frame_range[0], act.frame_range[1], rest); return _clip[name]
 def _look(me, d):
+    """Cloth, skin and hard hats from the original full-size maps: the specular map drives how rough each spot is, skin lets a little light through."""
     for m in me.materials:
-        nt = m.node_tree; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+        nt = m.node_tree; L = nt.links; b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); part = m.name.split('_')[1].split('.')[0]; spec = None
         for n in list(nt.nodes):
             if n.type != 'TEX_IMAGE' or not n.image: continue
             f = d / (pathlib.Path(n.image.filepath).stem + '.png')
-            if 'specular' in f.name or not f.exists(): nt.nodes.remove(n); continue
-            data = 'normal' in f.name; n.image = bpy.data.images.load(str(f), check_existing=True)
+            if not f.exists(): nt.nodes.remove(n); continue
+            data = 'color' not in f.name; n.image = bpy.data.images.load(str(f), check_existing=True); n.interpolation = 'Cubic' if part == 'head' else 'Linear'
             if data: n.image.colorspace_settings.name = 'Non-Color'
-        b.inputs['Roughness'].default_value = .5 if 'head' in m.name or 'helmet' in m.name else .8; b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = .35
+            if MAPS and n.image.size[0] > MAPS: n.image.scale(MAPS, max(1, n.image.size[1] * MAPS // n.image.size[0]))
+            if 'specular' in f.name: spec = n
+        for l in list(L):
+            if l.to_socket == b.inputs['Specular IOR Level']: L.remove(l)
+        lo, hi = {'head': (.62, .38), 'helmet': (.34, .22), 'tools': (.75, .4), 'opacity': (.6, .45)}.get(part, (.92, .6))
+        if spec: r = nt.nodes.new('ShaderNodeMapRange'); r.inputs['From Max'].default_value = .5; r.inputs['To Min'].default_value = lo; r.inputs['To Max'].default_value = hi; L.new(spec.outputs[0], r.inputs[0]); L.new(r.outputs[0], b.inputs['Roughness'])
+        else: b.inputs['Roughness'].default_value = lo
+        b.inputs['Metallic'].default_value = 0; b.inputs['Specular IOR Level'].default_value = .45
+        for n in nt.nodes:
+            if n.type == 'NORMAL_MAP': n.inputs['Strength'].default_value = 1.5 if part == 'body' else 1.1
+        if part == 'head': b.subsurface_method = 'RANDOM_WALK_SKIN'; b.inputs['Subsurface Weight'].default_value = .22; b.inputs['Subsurface Radius'].default_value = (1, .35, .2); b.inputs['Subsurface Scale'].default_value = .012
+        if part == 'body': b.inputs['Sheen Weight'].default_value = .18; b.inputs['Sheen Roughness'].default_value = .45
+        if part == 'helmet': b.inputs['Coat Weight'].default_value = .4; b.inputs['Coat Roughness'].default_value = .12
+def finer(w):
+    """Rounds the outlines of one worker. For close views only."""
+    for m in w['meshes']:
+        for p in m.data.polygons: p.use_smooth = True
+        k = m.modifiers.new('fine', 'SUBSURF'); k.levels = k.render_levels = 1; k.boundary_smooth = 'PRESERVE_CORNERS'
 def _prop(kind):
     import kit
     n = len(kit.OUT); o = kit.box((.075, .014, .15), (0, 0, 0), kit.P.black) if kind == 'phone' else kit.box((.21, .008, .29), (0, 0, 0), kit.P.paper, bevel=0); del kit.OUT[n:]; o.rotation_mode = 'QUATERNION'; return (kind, o)
