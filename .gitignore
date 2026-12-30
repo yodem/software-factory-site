@@ -17,3 +17,4 @@ render/.venv
 render/assets
 render/out
 .vercel
+__pycache__/

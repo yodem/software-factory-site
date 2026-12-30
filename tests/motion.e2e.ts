@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
+import { ROOMS } from '../lib/rooms'
 // Playwright's own Chromium cannot play H.264, so this file needs Chrome.
 test.use({ channel: 'chrome' })
 
@@ -12,17 +13,27 @@ test('a room moves when you are in it, and stays still for people who ask for le
 })
 
 // Speed is not checked here: changed pixels cannot tell a stroll from a run. Watch the film for that.
-// How much of the plant below the smoke (where the people are) looks clearly different 3 seconds later.
-for (const level of [1, 2, 3]) test(`home: people move at level ${level}`, async ({ page }) => {
+// How much of the picture below `from` (0 is the top) looks clearly different `ms` later, on a canvas of the same size for every film.
+const moved = (film: Locator, from: number, ms: number) => film.evaluate(async (v: HTMLVideoElement, [from, ms]) => {
+  const W = 1632, H = Math.round(W * v.videoHeight / v.videoWidth), h = Math.round(H * (1 - from)), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!; c.width = W; c.height = h
+  const look = () => { x.drawImage(v, 0, v.videoHeight * from, v.videoWidth, v.videoHeight * (1 - from), 0, 0, W, h); return x.getImageData(0, 0, W, h).data }
+  const a = look(); await new Promise((r) => setTimeout(r, ms)); const b = look(); let n = 0
+  for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++
+  return n
+}, [from, ms])
+const small = (project: string) => project === 'phone' ? '-s' : '' // phones get a smaller film
+
+for (const level of [1, 2, 3]) test(`home: people move at level ${level}`, async ({ page }, info) => {
   await page.goto('/')
   await page.locator('dialog.levels').getByRole('button', { name: ['Beginner', 'Intermediate', 'Advanced'][level - 1] }).first().click({ timeout: 8000 })
-  const film = page.locator('.plant video'); await expect(film).toHaveAttribute('src', `/scene/home-${level}.mp4`)
+  const film = page.locator('.plant video'); await expect(film).toHaveAttribute('src', `/scene/home-${level}${small(info.project.name)}.mp4`)
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(1.8)
-  const changed = await film.evaluate(async (v: HTMLVideoElement) => {
-    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true })!; c.width = 1632; c.height = 360
-    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms)), look = () => { x.drawImage(v, 0, 918 - 360, 1632, 360, 0, 0, 1632, 360); return x.getImageData(0, 0, 1632, 360).data }
-    const count = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n }
-    const a = look(); await wait(3000); return count(a, look())
-  })
-  expect(changed, 'people have moved after 3 seconds').toBeGreaterThan(1500)
+  const n = await moved(film, .6, 3000); console.log(`moved home-${level} ${info.project.name} ${n}`); expect(n, 'people have moved after 3 seconds').toBeGreaterThan(1500)
+})
+
+for (const room of ROOMS) test(`${room.id}: people move in the room`, async ({ page }, info) => {
+  await page.goto(`/${room.id}/`); await page.keyboard.press('Escape')
+  const film = page.locator('.room video'); await expect(film).toHaveAttribute('src', new RegExp(`/scene/${room.id}-\\d${small(info.project.name)}\\.mp4$`))
+  await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.3)
+  const n = await moved(film, 0, 6000); console.log(`moved ${room.id} ${info.project.name} ${n}`); expect(n, 'people have moved after 6 seconds').toBeGreaterThan(300)
 })
