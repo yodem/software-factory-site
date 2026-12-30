@@ -61,3 +61,4 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - The part they liked most, "What happens here", was folded at the bottom. Rule: the text that explains a place is open and comes first.
 - Small laptop windows were never tested, and the card scrolled there. The test now starts at 1100x600.
 - Long renders waited hours for one busy machine. Rule: when a queue stands still, look why at once, and move the work instead of waiting.
+- A worker stood inside a wall, and only looking at the finished picture showed it. `sketch.py` now refuses a place too close to a wall.

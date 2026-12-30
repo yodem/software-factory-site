@@ -62,12 +62,12 @@
     "Retrieval service": "Search across everything"
   },
   "context.repo-docs-and-adrs": {
-    "docs/ tree with index and architecture page": "A docs folder with an index",
+    "docs/ tree with index and architecture page": "Docs folder with an index",
     "ADR files beside the code": "A record per big decision",
     "Generated docs from code (wiki-style)": "Docs generated from code",
     "Decisions only in plan files and memory notes": "Only in the plans",
     "Doc-on-change rule plus post-merge question": "Ask after every merge",
-    "Freshness check (mtime script, guard tests)": "A script that finds old docs",
+    "Freshness check (mtime script, guard tests)": "A check for old docs",
     "Merge gate on stale docs": "No merge with old docs"
   },
   "security.must-never-hooks": {

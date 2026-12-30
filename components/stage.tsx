@@ -19,8 +19,9 @@ const busyOf = (room: string) => Math.max(...Object.values(S.rooms[`${room}-3`])
 type View = { k: number; x: number; y: number }
 const css = (v: View) => ({ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` })
 
-/** Where a station's sign stands, in the picture. Setup is not on the line: its sign stands on its own deck. */
-const signOf = (id: string) => { const b = S.home[id].b; return [b[0] + b[2] / 2, b[1] + b[3] + 3] }
+/** Where a station's sign hangs, in the picture: under its floor. Upstairs is one floor for all, and Setup is not on the line: its sign hangs from its own deck. */
+const UPSTAIRS = 855, DECK = 702
+const signOf = (id: string) => { const b = S.home[id].b; return [b[0] + b[2] / 2, id === 'groundwork' ? DECK : b[1] < 750 ? UPSTAIRS : b[1] + b[3] + 3] }
 /** The way work takes, from sign to sign. */
 const routeOf = (v: View) => ROOMS.filter((r) => r.id !== 'groundwork').map((r, i, all) => { const p = (id: string) => { const [x, y] = signOf(id); return [v.x + x * v.k, v.y + y * v.k + 15] }, [x, y] = p(r.id); if (!i) return `M${x} ${y}`; const [a, c] = p(all[i - 1].id), m = (a + x) / 2; return `C${m} ${c} ${m} ${y} ${x} ${y}` }).join('')
 

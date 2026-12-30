@@ -89,7 +89,7 @@ const ASK: Record<string, string> = {
   'product_learn.error-telemetry': 'How should errors from your live product reach the factory?',
 
   'context.map-file': 'What should the file that every agent reads first look like?',
-  'context.repo-docs-and-adrs': 'How should you write down how things work, and keep it true?',
+  'context.repo-docs-and-adrs': 'How should you document the project, and keep it true?',
   'context.external-store': 'Where should knowledge shared by several projects live?',
   'context.retrieval': 'How should an agent find the information it needs?',
   'context.memory': 'What should an agent remember from one session to the next?',

@@ -74,7 +74,7 @@ test('the stations stand in the order of the work, from left to right, and a lin
   test.skip(!wide(page)); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1); await page.goto('/'); await settled(page)
   const line = ROOMS.filter((r) => r.id !== 'groundwork'), at: number[] = []
   for (const r of line) { const b = (await page.locator(`.sign[href="/${r.id}/"]`).boundingBox())!; at.push(b.x + b.width / 2) }
-  expect(at).toEqual([...at].sort((a, b) => a - b)); expect(line.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  expect(at).toEqual([...at].sort((a, b) => a - b)); const y = async (id: string) => (await page.locator(`.sign[href="/${id}/"]`).boundingBox())!.y; expect(await y('learn'), 'Learn is upstairs').toBeLessThan(await y('ship') - 40); expect(await y('groundwork'), 'Setup hangs from its own deck').toBeLessThan(await y('plan') - 40); expect(line.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
   const d = (await page.locator('.route path').getAttribute('d'))!; expect(d.match(/C/g)).toHaveLength(7)
 })
 test('a station opens its room, a machine opens its question, Back returns', async ({ page }) => {

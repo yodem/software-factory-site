@@ -67,7 +67,7 @@ MACH = {  # machine: level, x, y, turn, size
     'learn': {'corrections': (1, -2.7, 3.9, 5, 1.2), 'records': (2, -.8, 4.3, 0, 1.15), 'numbers': (2, 1.35, 4.5, 0, 1), 'feedback': (3, 3.1, 1.9, -25, 1.05), 'self-test': (3, 3.1, 3.9, -8, 1.1)},
     'groundwork': {'map': (1, -3.3, 1.7, 4, 1.15), 'safe': (1, -1.65, 1.6, 0, 1.1), 'gauges': (1, .05, 1.7, 0, 1.1), 'workshop': (2, 1.85, 1.6, 0, 1.05), 'people': (2, 3.5, 1.5, 0, 1.0), 'fleet': (3, 5.2, 1.6, 0, 1.05)}}
 CREW = {  # level, who, movement, x, y, turn, start, in the hands. Places come from place.py: nobody hides more than a fifth of a machine
-    'product': [(1, B1, 'f_gestic_talk_neutral_01', -1.45, 2.75, 60, .2, 0), (1, B2, 'm_gestic_listen_accept_01', .1, 2.8, -70, .3, 0), (2, F1, 'm_documents_check', 1.95, 3.3, 15, .4, 'paper'), (3, M4, 'm_gestic_listen_neutral_01', 3.8, 2.1, -40, .3, 0)],
+    'product': [(1, B1, 'f_gestic_talk_neutral_01', -1.45, 2.75, 60, .2, 0), (1, B2, 'm_gestic_listen_accept_01', .1, 2.8, -70, .3, 0), (2, F1, 'm_documents_check', 1.95, 3.3, 15, .4, 'paper'), (3, M4, 'm_gestic_listen_neutral_01', 3.3, 2.1, -40, .3, 0)],
     'intake': [(1, M2, 'm_cell_phone_talk_01', -1.05, 2.9, 25, .3, 'phone'), (1, F1, 'm_documents_check', -3.25, 3.0, 35, .4, 'paper'), (2, M6, 'm_work_mid', 1.2, 2.9, 175, .3, 0), (3, B1, 'f_gestic_talk_neutral_01', 3.3, 2.4, -50, .5, 0)],
     'plan': [(1, M4, 'm_gestic_presentation_left_01', -2.4, 3.4, -25, .4, 0), (1, F1, 'm_gestic_listen_neutral_01', -3.5, 3.3, 65, .3, 0), (2, B2, 'm_documents_check', 1.45, 1.7, 15, .2, 'paper'), (3, M2, 'm_gestic_talk_neutral_02', -1.2, 3.3, 20, .3, 0)],
     'build': [(1, M6, 'm_work_mid', -2.45, 1.85, 165, .4, 0), (2, M2, 'm_work_mid', -1.15, 3.0, 170, .2, 0), (2, M4, 'm_documents_check', 2.55, 1.4, 10, .4, 'paper'), (3, F1, 'm_gestic_presentation_right_01', .3, 3.2, -10, .3, 0)],
@@ -164,6 +164,7 @@ if view == 'b':
     WALL = dict(product='plaster', intake='sheet2', plan='slate', build='brick', verify='tile', review='sheet', ship='navy', learn='umber')
     DECK = job in ('roomloop', 'crew') and os.environ.get('ONLY') == 'groundwork'; SOLO = os.environ.get('ONLY', '') if job in ('roomloop', 'crew') and not DECK else ''; GZ = 8.4  # one closed room needs nothing of the plant around it
     for r, (x, up, w) in P2.items():
+        assert all(abs(c[3]) <= w / 2 - .45 for c in CREW[r]), f'{r}: somebody stands in the wall'
         if (SOLO and r != SOLO) or DECK: continue
         z = UP * up; unit(r)
         with lifted(z): house(x, .5 if up else 0, w, 5.2, 4.3 if up else 4.5, WALL[r], HW[r][3], bool(up))
