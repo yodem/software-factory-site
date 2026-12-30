@@ -70,7 +70,7 @@ export default function Card({ d, short, plain, std, small, parent }: { d: D; sh
   </div>
     <div className="bar"><Link className={decided ? 'btn' : 'btn2'} href={go.href}>{go.text}</Link></div>
     <dialog ref={help} onClick={close} aria-label="In short"><div><button className="x" onClick={() => help.current?.close()} aria-label="Close">×</button>
-      <h2>{d.name}</h2>{plain && <p className="lead">{plain.lead}</p>}{short.map((p, k) => <p key={k}><Inline>{p}</Inline></p>)}<h3>What goes wrong without care</h3><Items items={d.pitfalls.slice(0, 3)} />
+      <h2>{d.name}</h2>{plain?.lead && <p className="lead">{plain.lead}</p>}{short.map((p, k) => <p key={k}><Inline>{p}</Inline></p>)}<h3>What goes wrong without care</h3><Items items={d.pitfalls.slice(0, 3)} />
       <h3>In practice</h3><p><Inline>{d.example}</Inline></p><p><Link href={`/guide/${d.room}/${d.slug}/`}>Read everything</Link></p></div></dialog>
     <dialog ref={mine} onClick={close} aria-label="Your note"><div><button className="x" onClick={() => mine.current?.close()} aria-label="Close">×</button><h2>Your note</h2>
       <label htmlFor="note">Note</label><textarea id="note" rows={3} value={a.note ?? ''} onChange={(e) => setAnswer(d.id, { note: e.target.value })} />
