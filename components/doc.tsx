@@ -22,6 +22,7 @@ export default function Doc({ qs }: { qs: Q[] }) {
     <article>
       <h1>Build your own software factory</h1>
       <p className="lead">The whole guide on one page. Read it from top to bottom, tick what fits your team, and copy your template at the end.</p>
+      <p>Have a project already? <Link href="/start/">Let your agent fill in what you do today</Link></p>
       <div className="depth" role="group" aria-label="Level">{LEVELS.map((l) => <button key={l.id} aria-pressed={l.n === level} onClick={() => setLevel(l.n)}>{l.name}: {path(l.n).length} questions</button>)}</div>
       {!saved && <p role="status">This browser does not store your answers. Copy your template before you leave.</p>}
       {ROOMS.map((r) => <section key={r.id} id={r.id} aria-labelledby={`${r.id}-h`}>
