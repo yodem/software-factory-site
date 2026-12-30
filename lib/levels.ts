@@ -16,19 +16,19 @@ const p = (room: string, id: string, name: string, does: string, b: string, i = 
   return { id, room, name, does, layers: [split(b), split(i), split(a)] }
 }
 export const PARTS: Part[] = [
+  p('intake', 'queue', 'The queue', 'Turns every request into a ticket of one shape, in one place.', 'intake.ticket-template intake.source-connectors'),
+  p('intake', 'sizing', 'Sizing', 'Sorts work by size, so that small things stay small.', '', 'triage.size-classifier'),
+  p('intake', 'triage', 'The daily sort', 'Goes over the queue on a schedule and proposes what is next.', '', '', 'triage.scheduled-triage-loop'),
+
   p('product', 'bet', 'The bet', 'Weighs an idea before anyone builds it.', 'product.should-we-build'),
   p('product', 'prototype', 'The prototype', 'Lets you see the idea before you pay for it.', '', 'product.prototype-and-brief'),
   p('product', 'decider', 'The decider', 'Says who may say yes, and how.', '', '', 'product.decision-flow'),
   p('product', 'design-system', 'The design rules', 'Keeps agents inside your look.', '', 'product.design-system'),
 
-  p('intake', 'queue', 'The queue', 'Turns every request into a ticket of one shape, in one place.', 'intake.ticket-template intake.source-connectors'),
-  p('intake', 'sizing', 'Sizing', 'Sorts work by size, so that small things stay small.', '', 'triage.size-classifier'),
-  p('intake', 'triage', 'The daily sort', 'Goes over the queue on a schedule and proposes what is next.', '', '', 'triage.scheduled-triage-loop'),
-
   p('plan', 'spec', 'The spec', 'Says what is wanted and what will prove it.', 'spec.validation-first', 'spec.clarifying-questions spec.ticket-spec-file'),
-  p('plan', 'board', 'The decision board', 'Puts the choices in front of a person before any code exists.', '', 'planning.decisions-first-artifact', 'planning.recommendation-vs-decision planning.versioned-answers planning.commitment-vs-execution planning.before-after-diagrams planning.plan-change-control'),
+  p('plan', 'board', 'The plan', 'Puts the choices in front of a person before any code exists.', 'planning.decisions-first-artifact', '', 'planning.recommendation-vs-decision planning.versioned-answers planning.commitment-vs-execution planning.before-after-diagrams planning.plan-change-control'),
   p('plan', 'critics', 'The plan check', 'Looks for holes in the plan while they are cheap.', '', '', 'planning.plan-lint-and-checks planning.scored-advocates'),
-  p('plan', 'split', 'Splitting the work', 'Cuts a plan into pieces, and writes down what stays out.', '', '', 'planning.parallel-decomposition planning.scope-ledger'),
+  p('plan', 'split', 'Splitting the work', 'Cuts a plan into pieces, and writes down what stays out.', '', 'planning.parallel-decomposition', 'planning.scope-ledger'),
   p('plan', 'features', 'The feature list', 'Remembers what the product does and what is proven.', '', '', 'spec.feature-registry'),
 
   p('build', 'fix-loop', 'The build loop', 'Builds, checks, fixes, and knows when to stop.', 'impl_loop.build-verify-fix-loop impl_loop.context-loading', 'impl_loop.tests-first'),

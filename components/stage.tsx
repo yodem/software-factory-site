@@ -19,6 +19,11 @@ const busyOf = (room: string) => Math.max(...Object.values(S.rooms[`${room}-3`])
 type View = { k: number; x: number; y: number }
 const css = (v: View) => ({ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` })
 
+/** Where a station's sign stands, in the picture. Setup is not on the line: its sign stands on its own deck. */
+const signOf = (id: string) => { const b = S.home[id].b; return [b[0] + b[2] / 2, b[1] + b[3] + 3] }
+/** The way work takes, from sign to sign. */
+const routeOf = (v: View) => ROOMS.filter((r) => r.id !== 'groundwork').map((r, i, all) => { const p = (id: string) => { const [x, y] = signOf(id); return [v.x + x * v.k, v.y + y * v.k + 15] }, [x, y] = p(r.id); if (!i) return `M${x} ${y}`; const [a, c] = p(all[i - 1].id), m = (a + x) / 2; return `C${m} ${c} ${m} ${y} ${x} ${y}` }).join('')
+
 /** The plant at dusk. A station zooms in and becomes its room; in the room every machine has its own outline. */
 export default function Stage({ level, answers, room, part, hot, setHot, covered, calm, narrow }: {
   level: Level; answers: Record<string, Answer>; room: string | null; part: string | null; hot: string | null; setHot: (r: string | null) => void
@@ -72,8 +77,9 @@ export default function Stage({ level, answers, room, part, hot, setHot, covered
         <svg viewBox={`0 0 ${S.rw} ${S.rh}`} role="group" aria-label="Machines"><mask id="behind" maskUnits="userSpaceOnUse" x="0" y="0" width={S.rw} height={S.rh}><rect width={S.rw} height={S.rh} fill="#fff" /><path d={S.who[`${room}-${level}`]} fill="#000" style={{ stroke: 'none' }} /></mask><g mask="url(#behind)">{Object.keys(parts).map((id) => { const p = byId.get(id)!, l = leavesOf(p, level), done = l.every((q) => isDecided(answers[q])), href = hrefOf(p, level, answers)
           return <a key={id} href={href} data-part={id} data-on={id === part || undefined} data-done={done || undefined} aria-label={`${p.name}. ${p.does}${done ? ' Decided.' : ''}`} draggable={false} onClick={go(href)} {...mark(id, p.room)}><path className="halo" d={parts[id].d} /><path className="line" d={parts[id].d} /></a> })}</g></svg>
       </div>}
-      {!room && <nav aria-label="Stations in the plant">{ROOMS.map((r) => { const b = S.home[r.id].b, g = r.id === 'groundwork', l = PARTS.filter((p) => p.room === r.id).flatMap((p) => leavesOf(p, level)), done = l.every((q) => isDecided(answers[q]))
-        const x = home.x + (g ? 250 : b[0] + b[2] / 2) * home.k, y = home.y + (g ? 632 : b[1] + b[3] + 3) * home.k
+      {!room && !free && <svg className="route" width={w} height={h} aria-hidden="true"><path d={routeOf(home)} /></svg>}
+      {!room && <nav aria-label="Stations in the plant">{ROOMS.map((r) => { const [sx, sy] = signOf(r.id), l = PARTS.filter((p) => p.room === r.id).flatMap((p) => leavesOf(p, level)), done = l.every((q) => isDecided(answers[q]))
+        const x = home.x + sx * home.k, y = home.y + sy * home.k
         return x < 20 || x > w - 20 ? null : <Link key={r.id} className="sign" href={`/${r.id}/`} data-on={(hot === r.id || over === r.id) || undefined} style={{ left: x, top: y }} {...mark(r.id, r.id)}><span className="n">{done ? '✓' : r.n}</span> {r.name}</Link> })}</nav>}
       {tip && tb && <div className="tip" aria-hidden="true" style={{ left: clamp(cur.x + (tb[0] + tb[2] / 2) * cur.k, 140, w - covered - 140), top: cur.y + tb[1] * cur.k > 110 ? cur.y + tb[1] * cur.k - 12 : 110 }}><b>{tip.name}</b><span>{tip.does}</span>{tip.n > 0 && <span className="small">{tip.n} question{tip.n > 1 ? 's' : ''}</span>}</div>}
     </>}

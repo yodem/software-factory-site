@@ -6,12 +6,12 @@ export type RoomDef = {
 // The nine rooms, in the order work moves through them. Setup (id `groundwork`) comes before all of them.
 // Every first question is the same as the one in plain.ts, and asks about the factory you want.
 export const ROOMS: RoomDef[] = [
-  { id: 'product', n: 1, name: 'Product', question: 'Is it worth building?',
+  { id: 'intake', n: 1, name: 'Intake', question: 'How should work get in?',
+    about: 'An idea, a bug, a customer’s request: everything gets in here, also when it is still vague. This room makes it concrete: a ticket of one shape, in one queue, with a size and a priority. Only then does anyone ask whether it is worth building.',
+    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What should every request say?' } },
+  { id: 'product', n: 2, name: 'Product', question: 'Is it worth building?',
     about: 'Agents make building cheap, so choosing what to build becomes the hard part. This room settles whether an idea goes on the line, who says yes, and what would make you stop.',
     topics: ['product'], first: { leaf: 'product.should-we-build', ask: 'How should you decide that something is worth building?' } },
-  { id: 'intake', n: 2, name: 'Intake', question: 'How should work get in?',
-    about: 'Requests come from chat, alerts, customers and your own head. This room turns them into tickets of one shape, in one queue, with a size and a priority.',
-    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What should every request say?' } },
   { id: 'plan', n: 3, name: 'Plan', question: 'What exactly, and what proves it?',
     about: 'An agent that gets a vague ticket does not stop to ask. It guesses. This room closes the gaps, says what will count as proof, and puts the decisions in front of a person before any code exists.',
     topics: ['spec', 'planning'], first: { leaf: 'spec.validation-first', ask: 'How will you know the result works?' } },

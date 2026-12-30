@@ -52,7 +52,7 @@ test('levels are layers: every decision once, nothing removed on the way up, som
     expect(i.length).toBeGreaterThan(b.length); expect(a.length).toBeGreaterThan(i.length)
     expect(path(1)).toContain(r.first.leaf)
   }
-  expect([path(1).length, path(2).length, path(3).length]).toEqual([14, 36, 57])
+  expect([path(1).length, path(2).length, path(3).length]).toEqual([15, 37, 57])
 })
 test('a level never shows a decision that rests on something it hides', () => {
   const hidden = decisions.flatMap((d) => d.dependsOn.filter((x) => leafLevel(x) > leafLevel(d.id)).map((x) => `${d.id} needs ${x}`))
