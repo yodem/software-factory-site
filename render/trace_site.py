@@ -9,6 +9,7 @@ def shapes(name, solid, need):
     ids = np.array(Image.open(SRC / f'{name}.png').convert('RGB')).astype(int); tab = json.load(open(SRC / f'{name}.json')); res = {}
     for u in need:
         m = (np.abs(ids - np.array(tab[u])).max(axis=2) < 12).astype(np.uint8)
+        if solid and u == 'groundwork': m[:, :300] = 0; m[:, 620:] = 0  # its own deck, not the pipe bridge that runs behind every station
         if m.sum() < 1500: fail.append(f'{name} {u}: {m.sum()} px'); continue
         k = 5 if solid else 13; e = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)); p = 20; c = cv2.copyMakeBorder(m, p, p, p, p, cv2.BORDER_CONSTANT); c = cv2.dilate(cv2.morphologyEx(c, cv2.MORPH_CLOSE, e), np.ones((5, 5)))
         cs, _ = cv2.findContours(c, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE); big = max(cv2.contourArea(q) for q in cs); d = ''; pts = []
@@ -48,6 +49,13 @@ def between(frames, w, h, k):
     threading.Thread(target=feed, daemon=True).start(); size = w * h * 3
     for _ in range(n * k): b = p.stdout.read(size); assert len(b) == size, 'short'; yield np.frombuffer(b, np.uint8).reshape(h, w, 3)
     p.wait()
+def flowing(frames, w, h, k):
+    """Like between, for people who walk: optical flow keeps them whole where block matching leaves ghosts."""
+    flow = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); n = len(frames); X, Y = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32)); a = frames[0](); A = cv2.cvtColor(a, cv2.COLOR_BGR2GRAY)
+    for i in range(n):
+        b = frames[(i + 1) % n](); B = cv2.cvtColor(b, cv2.COLOR_BGR2GRAY); yield a; f, g = flow.calc(A, B, None), flow.calc(B, A, None)
+        for j in range(1, k): t = j / k; p = cv2.remap(a, X - f[..., 0] * t, Y - f[..., 1] * t, 1); q = cv2.remap(b, X - g[..., 0] * (1 - t), Y - g[..., 1] * (1 - t), 1); yield (p * (1 - t) + q * t).astype(np.uint8)
+        a, A = b, B
 def settle(plate, f):
     """Where nothing moves, keep the clean still: no shimmer, small files. Where somebody moves, take the film."""
     d = cv2.GaussianBlur(np.abs(f.astype(np.float32) - plate).max(2), (0, 0), 2.5); m = np.clip((d - 5) / 9, 0, 1); m = cv2.GaussianBlur(cv2.dilate(m, np.ones((7, 7))), (0, 0), 2)[..., None]; return plate * (1 - m) + f * m
@@ -58,7 +66,7 @@ def home_film(l):  # 768 pictures become 2304, at 15 a second: two and a half mi
         i = int(q); a = at(i) * (1 - q % 1) + at((i + 1) % 384) * (q % 1); d = cv2.GaussianBlur(a, (0, 0), .8) - first; d *= np.clip((np.abs(cv2.GaussianBlur(d, (0, 0), 4)).max(2) - .8) / 2, 0, 1)[..., None]
         return cv2.resize(d, (W, d.shape[0] * W // d.shape[1]), interpolation=cv2.INTER_LINEAR)
     N = 768; frames = [lambda f=f: cv2.imread(str(SRC / f'b-{l}/{f:04d}.png'))[-h:] for f in range(N)]; p = enc(W, H, 15, 24, f'home-{l}')
-    for i, f in enumerate(between(frames, W, h, 3)):
+    for i, f in enumerate(flowing(frames, W, h, 3)):
         o = big.copy(); o[cut:] = settle(low, f); d = smoke(i / 6); e = d.shape[0]; d[e - 40:] *= seam; o[:e] += d; p.stdin.write(np.clip(o, 0, 255).astype(np.uint8).tobytes())
     p.stdin.close(); assert p.wait() == 0
 def whole(n):

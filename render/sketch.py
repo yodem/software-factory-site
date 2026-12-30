@@ -59,25 +59,23 @@ LEVEL = int(os.environ.get('LEVEL', 3))
 MACH = {  # machine: level, x, y, turn, size
     'product': {'bet': (1, -2.8, 3.5, 5, 1.2), 'prototype': (2, -.9, 4.0, 0, 1.15), 'design-system': (2, 1.0, 4.3, 0, 1.15), 'decider': (3, 2.8, 3.6, -12, 1.2)},
     'intake': {'queue': (1, -2.6, 3.8, 6, 1.3), 'sizing': (2, 0, 3.9, 0, 1.2), 'triage': (3, 2.3, 4.1, -8, 1.2)},
-    'plan': {'spec': (1, -2.35, 4.4, 0, 1), 'board': (2, .75, 4.4, 0, 1), 'split': (3, -.3, 1.7, 0, .95), 'critics': (3, 2.7, 2.5, -28, 1.05), 'features': (3, 3.0, 4.2, -4, 1.05)},
+    'plan': {'spec': (1, -2.35, 4.4, 0, 1), 'board': (1, .75, 4.4, 0, 1), 'split': (3, -.3, 1.7, 0, .95), 'critics': (3, 2.7, 2.5, -28, 1.05), 'features': (3, 3.0, 4.2, -4, 1.05)},
     'build': {'fix-loop': (1, -2.7, 3.6, 5, 1.25), 'foreman': (2, -.6, 4.1, 0, 1.15), 'models': (2, 1.2, 4.3, 0, 1.15), 'lanes': (2, 2.9, 3.6, -6, 1.15), 'stops': (3, 1.0, 2.2, -10, 1.1)},
     'verify': {'press': (1, -2.7, 3.7, 6, 1.25), 'tryout': (2, -.6, 4.0, 0, 1.15), 'looks': (2, 1.4, 4.0, -4, 1.15), 'hidden': (3, 3.1, 3.6, -14, 1.15)},
     'review': {'lenses': (1, -2.5, 3.6, 5, 1.25), 'second': (2, -.4, 4.0, 0, 1.2), 'against-plan': (2, 1.6, 4.2, -4, 1.2), 'findings': (3, 3.2, 4.0, -8, 1.15)},
     'ship': {'gate': (1, -2.4, 3.2, 4, 1.3), 'release': (2, -.5, 4.0, 0, 1.25), 'rollback': (2, .9, 4.2, -4, 1.2), 'watch': (3, 2.4, 4.1, -8, 1.2), 'usage': (3, 2.9, 2.2, -24, 1.05)},
     'learn': {'corrections': (1, -2.7, 3.9, 5, 1.2), 'records': (2, -.8, 4.3, 0, 1.15), 'numbers': (2, 1.35, 4.5, 0, 1), 'feedback': (3, 3.1, 1.9, -25, 1.05), 'self-test': (3, 3.1, 3.9, -8, 1.1)},
     'groundwork': {'map': (1, -3.3, 1.7, 4, 1.15), 'safe': (1, -1.65, 1.6, 0, 1.1), 'gauges': (1, .05, 1.7, 0, 1.1), 'workshop': (2, 1.85, 1.6, 0, 1.05), 'people': (2, 3.5, 1.5, 0, 1.0), 'fleet': (3, 5.2, 1.6, 0, 1.05)}}
-CREW = {  # level, who, movement, x, y, turn, start, in the hands
-    'product': [(1, B1, 'f_gestic_talk_neutral_01', -1.7, 2.4, 55, .2, 0), (1, B2, 'm_gestic_listen_accept_01', -.5, 2.0, -75, .3, 0), (2, F1, 'm_documents_check', 1.0, 2.8, 20, .4, 'paper'), (3, M4, 'm_gestic_listen_neutral_01', 2.0, 2.2, 160, .3, 0)],
-    'intake': [(1, M2, 'm_cell_phone_talk_01', -1.0, 2.3, 25, .3, 'phone'), (1, F1, 'm_documents_check', -2.5, 2.2, -15, .4, 'paper'), (2, M6, 'm_work_mid', .3, 2.8, 175, .3, 0), (3, B1, 'f_gestic_talk_neutral_01', 1.9, 2.4, -50, .5, 0)],
-    'plan': [(1, M4, 'm_gestic_presentation_left_01', -3.5, 3.4, 20, .4, 0), (1, F1, 'm_gestic_listen_neutral_01', -1.4, 2.7, 205, .3, 0), (2, B2, 'm_documents_check', .8, 2.7, 200, .2, 'paper'), (3, M2, 'm_gestic_talk_neutral_02', 1.6, 1.9, -60, .3, 0)],
-    'build': [(1, M6, 'm_work_mid', -1.5, 2.6, 150, .4, 0), (2, M2, 'm_work_mid', -.6, 3.0, 180, .2, 0), (2, M4, 'm_documents_check', 1.9, 2.5, 25, .4, 'paper'), (3, F1, 'm_gestic_presentation_right_01', 2.7, 1.5, -35, .3, 0)],
-    'verify': [(1, F1, 'm_documents_check', -1.5, 2.5, 30, .5, 'paper'), (2, M4, 'm_work_mid', -.4, 2.7, 185, .3, 0), (2, B1, 'f_gestic_listen_neutral_01', 1.0, 2.4, 170, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', 2.3, 2.1, 60, .4, 0)],
-    'review': [(1, M6, 'm_gestic_thoughtful_01', -1.3, 2.6, 60, .3, 0), (1, B2, 'm_gestic_talk_neutral_01', -2.6, 1.9, -50, .2, 0), (2, B1, 'f_gestic_listen_neutral_01', .2, 2.6, 190, .3, 0), (3, M1, 'm_documents_check', 2.2, 2.5, 25, .4, 'paper')],
-    'ship': [(1, M1, 'm_gestic_talk_neutral_02', -.8, 1.7, -70, .3, 0), (1, M6, 'm_gestic_listen_accept_01', -2.3, 1.7, 70, .3, 0), (2, F1, 'm_documents_check', .3, 2.7, 15, .4, 'paper'), (3, B2, 'm_cell_phone_talk_01', 1.7, 2.7, 30, .4, 'phone')],
-    'learn': [(1, M4, 'm_work_mid', -2.6, 2.6, 185, .3, 0), (2, B1, 'f_gestic_talk_neutral_01', .5, 2.8, 60, .5, 0), (2, B2, 'm_gestic_listen_neutral_01', 1.6, 2.6, -70, .3, 0), (3, F1, 'm_documents_check', 2.0, 1.7, 30, .4, 'paper')],
-    'groundwork': [(1, F1, 'm_documents_check', -2.5, .5, 15, .4, 'paper'), (2, M6, 'm_work_mid', 1.9, .35, 180, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', 4.2, .4, 40, .3, 0)]}
-if job in ('roomloop', 'crew') and not os.environ.get('FIRST_POSES'):  # seen from inside, the two reviewers face each other over the change. The home films keep the first poses, so they stay alike from part to part
-    CREW['review'][:2] = [(1, M6, 'm_gestic_listen_accept_01', -.95, 2.4, -65, .3, 0), (1, B2, 'm_gestic_talk_neutral_01', -2.3, 2.1, 60, .2, 0)]
+CREW = {  # level, who, movement, x, y, turn, start, in the hands. Places come from place.py: nobody hides more than a fifth of a machine
+    'product': [(1, B1, 'f_gestic_talk_neutral_01', -1.45, 2.75, 60, .2, 0), (1, B2, 'm_gestic_listen_accept_01', .1, 2.8, -70, .3, 0), (2, F1, 'm_documents_check', 1.95, 3.3, 15, .4, 'paper'), (3, M4, 'm_gestic_listen_neutral_01', 3.8, 2.1, -40, .3, 0)],
+    'intake': [(1, M2, 'm_cell_phone_talk_01', -1.05, 2.9, 25, .3, 'phone'), (1, F1, 'm_documents_check', -3.25, 3.0, 35, .4, 'paper'), (2, M6, 'm_work_mid', 1.2, 2.9, 175, .3, 0), (3, B1, 'f_gestic_talk_neutral_01', 3.3, 2.4, -50, .5, 0)],
+    'plan': [(1, M4, 'm_gestic_presentation_left_01', -2.4, 3.4, -25, .4, 0), (1, F1, 'm_gestic_listen_neutral_01', -3.5, 3.3, 65, .3, 0), (2, B2, 'm_documents_check', 1.45, 1.7, 15, .2, 'paper'), (3, M2, 'm_gestic_talk_neutral_02', -1.2, 3.3, 20, .3, 0)],
+    'build': [(1, M6, 'm_work_mid', -2.45, 1.85, 165, .4, 0), (2, M2, 'm_work_mid', -1.15, 3.0, 170, .2, 0), (2, M4, 'm_documents_check', 2.55, 1.4, 10, .4, 'paper'), (3, F1, 'm_gestic_presentation_right_01', .3, 3.2, -10, .3, 0)],
+    'verify': [(1, F1, 'm_documents_check', -2.3, 1.65, 25, .5, 'paper'), (2, M4, 'm_work_mid', .4, 3.2, 185, .3, 0), (2, B1, 'f_gestic_listen_neutral_01', 1.8, 2.4, -30, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', -1.55, 3.2, 40, .4, 0)],
+    'review': [(1, M6, 'm_gestic_listen_accept_01', -.95, 2.6, -65, .3, 0), (1, B2, 'm_gestic_talk_neutral_01', -3.4, 3.3, 60, .2, 0), (2, B1, 'f_gestic_listen_neutral_01', .6, 3.2, -20, .3, 0), (3, M1, 'm_documents_check', 3.7, 2.7, -15, .4, 'paper')],
+    'ship': [(1, M1, 'm_gestic_talk_neutral_02', .2, 3.0, -65, .3, 0), (1, M6, 'm_gestic_listen_accept_01', -1.05, 2.9, 65, .3, 0), (2, F1, 'm_documents_check', -3.35, 3.2, 35, .4, 'paper'), (3, B2, 'm_cell_phone_talk_01', 1.15, 1.55, 10, .4, 'phone')],
+    'learn': [(1, M4, 'm_work_mid', -2.5, 1.85, 170, .3, 0), (2, B1, 'f_gestic_talk_neutral_01', .3, 2.3, 60, .5, 0), (2, B2, 'm_gestic_listen_neutral_01', 1.6, 2.3, -65, .3, 0), (3, F1, 'm_documents_check', -1.45, 3.2, 20, .4, 'paper')],
+    'groundwork': [(1, F1, 'm_documents_check', -2.5, .5, 15, .4, 'paper'), (2, M6, 'm_work_mid', 2.7, .35, 165, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', 4.4, .4, 25, .3, 0)]}
 def station(r, x, y, z):
     if r != 'groundwork': fittings(r, x, y, z)
     for cid, (lv, dx, dy, rz, k) in MACH[r].items():
@@ -162,7 +160,7 @@ sc.render.resolution_x, sc.render.resolution_y = 1920, 1080
 if view == 'a': plant_line(); crew(-41, (22, 23.7, 47, 60)); yard_things(); lights('industrial_sunset_puresky', .62, ((.85, .45, -.3), 2.0, (1, .66, .42)), 330, 90); cam((W / 2, -88, 3.8), (W / 2, 0, 3.8), 37, .172)
 if view == 'b':
     unit(None); box((24, 60, -.1), (700, 400, .2), 'soil'); box((24, 14, -.05), (170, 90, .14), 'ground'); UP = 5.2
-    P2 = {'product': (3.9, 0, 7.8), 'intake': (12.5, 0, 8.2), 'plan': (17.4, 1, 8.4), 'build': (22.4, 0, 9.4), 'verify': (28.4, 1, 8.8), 'review': (32.4, 0, 8.4), 'learn': (40.2, 1, 8.6), 'ship': (42.8, 0, 9.4)}
+    P2 = {'intake': (3.9, 0, 8.2), 'product': (12.3, 0, 7.8), 'plan': (17.4, 1, 8.4), 'build': (22.4, 0, 9.4), 'verify': (28.4, 1, 8.8), 'review': (32.4, 0, 8.4), 'ship': (42.0, 0, 9.4), 'learn': (46.6, 1, 8.6)}  # in the order the work moves, left to right
     WALL = dict(product='plaster', intake='sheet2', plan='slate', build='brick', verify='tile', review='sheet', ship='navy', learn='umber')
     DECK = job in ('roomloop', 'crew') and os.environ.get('ONLY') == 'groundwork'; SOLO = os.environ.get('ONLY', '') if job in ('roomloop', 'crew') and not DECK else ''; GZ = 8.4  # one closed room needs nothing of the plant around it
     for r, (x, up, w) in P2.items():
@@ -173,7 +171,7 @@ if view == 'b':
         if up: box((x, .6, z + .02), (w + 1.2, 3.0, .08), 'grate'); rail([(x - w / 2 - .5, -.8), (x + w / 2 + .5, -.8)], z + .06); [beam((x + s * (w / 2 + .3), -.7, 0), (x + s * (w / 2 + .3), -.7, z), .22, 'steel') for s in (-1, 1) if job != 'close']
     if not SOLO:
         unit('groundwork'); z = rack(-14, 62, 6.2, 8.4, 2.6); s = 1.33 * pp.LOOP; station('groundwork', 6.6, 6.0, z); GZ = z; unit('groundwork'); man(M2, 'm_walk_neutral_01', (62, 6.4, z), R_(-90), walk=72, phase=.3, back=True); man(M6, 'm_gestic_presentation_right_01', (23, 6.9, z), 0, .4); man(M4, 'm_walk_neutral_02', (62, 7.0, z), R_(-90), walk=72, phase=.86, back=True)
-        ox = {'product': 3, 'intake': 10, 'plan': 14.5, 'build': 22.5, 'verify': 29.5, 'review': 36, 'ship': 45, 'learn': 50}
+        ox = {'intake': 3, 'product': 10, 'plan': 14.5, 'build': 22.5, 'verify': 29.5, 'review': 36, 'ship': 45, 'learn': 50}
         for r, x in ox.items(): big(r, x, 11.5)
         dense(-14, 62, 10, 20, 34, 1.35); unit(None); far(24, 30, -30, 78); truck(-6.5, -3.5, 0, 'white', 'tank'); [lamp((x, -2.2, 6), 6, 30) for x in (-1, 27.6, 37.4, 49)]
         if not DECK: [man(a, c, (-12 if rz > 0 else 60, yy, .02), R_(rz), walk=72, phase=ph) for a, c, rz, yy, ph in ((M1, 'm_walk_neutral_01', 90, -5.3, .24), (F1, 'f_walk_neutral_01', -90, -6.3, .36), (M4, 'm_walk_neutral_02', 90, -5.6, .71), (M6, 'm_walk_neutral_01', -90, -6.7, .84), (M2, 'm_walk_neutral_02', 90, -17.2, .36), (F1, 'f_walk_neutral_01', 90, -18.3, .375), (M1, 'm_walk_neutral_01', -90, -20, .3))]; man(M4, 'm_gestic_talk_neutral_02', (27.0, -1.8, .02), R_(70), .3); man(M6, 'm_gestic_listen_neutral_01', (28.2, -1.7, .02), R_(-70), .4); man(M2, 'm_cell_phone_talk_01', (48.6, -1.5, .02), R_(-20), .5)
