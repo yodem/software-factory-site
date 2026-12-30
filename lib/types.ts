@@ -25,5 +25,6 @@ export type IndexEntry = {
   id: string; slug: string; room: string; topic: string; name: string; summary: string; deps: string[]
   options: { name: string; suggested: boolean; thin: boolean }[]; conflicts: string[][]
 }
-export type Answer = { picks: string[]; own?: string; note?: string; standard?: string; skipped?: boolean }
+/** `today` is what the team does now, `standard` is how it wants it from now on. */
+export type Answer = { picks: string[]; own?: string; note?: string; today?: string; standard?: string; skipped?: boolean }
 export type Template = { answers: Record<string, Answer>; extra: string; level?: 1 | 2 | 3 }
