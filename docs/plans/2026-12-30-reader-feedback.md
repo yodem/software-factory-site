@@ -17,9 +17,10 @@ What must stay, because they praised it: levels first, the strip under the plant
 | 10 | Does a raw idea come before Product? Intake first makes more sense | He is right for his case, and for ours: a request is made concrete, then weighed | Intake is 1, Product is 2. Intake says it takes a raw idea and makes it concrete | scene (with 9) |
 | 11 | No plan in Beginner, and it is the heart of it | True: the decision board starts at Intermediate | The plan joins Beginner: 15 questions | scene (its picture changes) |
 | 12 | People look a bit cheap and sometimes broken; the scales hide them | Outlines crossed people; someone stands inside the scales | Outlines go behind people; nobody stands in a machine; check all 27 rooms | scene |
+| 13 | Questions are in the present tense, so it is unclear whether they ask how I work or how I want to work | True for 12 of the 14 written questions. The other 43 have no plain wording, only a technical name | Every question asks about the factory you want: "should" or "will". Only "What do you have today?" asks about today, and says so. All 57 get a plain question | words |
 
 ## Releases
-- A, tonight: 1 to 7, the new name in 8, and the outlines in 12.
+- A, tonight: 1 to 7 and 13, the new name in 8, and the outlines in 12.
 - B, when the new pictures and films are ready: 8 (hover), 9, 10, 11, 12. The order of the rooms and their pictures change in one release, so numbers and buildings never disagree. Until then people keep moving in the old picture.
 
 ## Decisions
