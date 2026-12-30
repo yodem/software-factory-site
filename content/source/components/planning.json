@@ -169,7 +169,7 @@
       },
       {
        "title": "Liu et al.: Humanize, judgement engineering for agentic coding",
-       "url_or_ref": "https://arxiv.org/abs/2610.08900",
+       "url_or_ref": "https://arxiv.org/html/2610.08900",
        "type": "paper"
       }
      ]
@@ -440,8 +440,8 @@
      "recommended": false,
      "sources": [
       {
-       "title": "Felder, Cena, Chen: Waypoint, reviewing coding-agent plans",
-       "url_or_ref": "https://arxiv.org/abs/2611.36197",
+       "title": "Felder, Cena, Chen: Waypoint, collaborative planning and authorising with coding agents",
+       "url_or_ref": "https://arxiv.org/html/2611.36197",
        "type": "paper"
       }
      ]
@@ -496,7 +496,7 @@
      "sources": [
       {
        "title": "Liu et al.: Humanize, judgement engineering for agentic coding",
-       "url_or_ref": "https://arxiv.org/abs/2610.08900",
+       "url_or_ref": "https://arxiv.org/html/2610.08900",
        "type": "paper"
       },
       {
@@ -2485,11 +2485,6 @@
      "fits_when": "You already run a plan lint.",
      "recommended": true,
      "sources": [
-      {
-       "title": "TradeMe spec-check: spec coverage validator (project README)",
-       "url_or_ref": "https://github.com/TradeMe/spec-check",
-       "type": "vendor-docs"
-      },
       {
        "title": "Tovli-skills: plan_tool.py validator (one person’s public repo)",
        "url_or_ref": "https://github.com/Tovli/Tovli-skills/blob/main/plugins/tovli-planning/skills/tovli-plan/scripts/plan_tool.py",
