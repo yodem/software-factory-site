@@ -10,7 +10,7 @@ import { LINKS, LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
 
 const site = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 const stop = (why) => { console.error(why); process.exit(1) }
-if (process.env.VERCEL && !process.env.SITE_URL) stop('SITE_URL is not set on Vercel: the pages would name localhost. Set it in the project environment.')
+if (process.env.VERCEL_ENV === 'production' && !process.env.SITE_URL) stop('SITE_URL is not set on Vercel: the pages would name localhost. Set it in the project environment.')
 if (!process.env.SITE_URL) console.warn('SITE_URL is not set: the sitemap and llms.txt point at localhost.')
 // vercel.json names the public host itself, so the two must agree
 if (site.startsWith('https:')) {
