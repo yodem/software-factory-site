@@ -1,5 +1,6 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Locator } from '@playwright/test'
-import { ROOMS } from '../lib/rooms'
+const scenes = JSON.parse(readFileSync('lib/scenes.json', 'utf8')) as { roomLoops: string[] }
 // Playwright's own Chromium cannot play H.264, so this file needs Chrome.
 test.use({ channel: 'chrome' })
 
@@ -31,9 +32,9 @@ for (const level of [1, 2, 3]) test(`home: people move at level ${level}`, async
   const n = await moved(film, .6, 3000); console.log(`moved home-${level} ${info.project.name} ${n}`); expect(n, 'people have moved after 3 seconds').toBeGreaterThan(1500)
 })
 
-for (const room of ROOMS) test(`${room.id}: people move in the room`, async ({ page }, info) => {
-  await page.goto(`/${room.id}/`); await page.keyboard.press('Escape')
-  const film = page.locator('.room video'); await expect(film).toHaveAttribute('src', new RegExp(`/scene/${room.id}-\\d${small(info.project.name)}\\.mp4$`))
+for (const name of scenes.roomLoops) test(`${name}: people move in the room`, async ({ page }, info) => {
+  const [room, level] = name.split('-'); await page.addInitScript((v) => localStorage.setItem('factory-template', JSON.stringify({ answers: {}, extra: '', level: v })), Number(level)); await page.goto(`/${room}/`)
+  const film = page.locator('.room video'); await expect(film).toHaveAttribute('src', `/scene/${name}${small(info.project.name)}.mp4`)
   await expect.poll(() => film.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(.3)
-  const n = await moved(film, 0, 6000); console.log(`moved ${room.id} ${info.project.name} ${n}`); expect(n, 'people have moved after 6 seconds').toBeGreaterThan(300)
+  const n = await moved(film, 0, 6000); console.log(`moved ${name} ${info.project.name} ${n}`); expect(n, 'people have moved after 6 seconds').toBeGreaterThan(300)
 })
