@@ -7,15 +7,19 @@ import { Inline, Items } from '@/components/text'
 import { decisionById, decisions } from '@/lib/content'
 import { LEVELS, leafLevel } from '@/lib/levels'
 import { ROOMS, TOPIC_NAMES } from '@/lib/rooms'
+import { Crumbs, described, Ld, meta, sentences, SHORT_SUMMARY, SITE, titled } from '@/lib/seo'
 export const dynamicParams = false
 export const generateStaticParams = () => decisions.map((d) => ({ room: d.room, decision: d.slug }))
 type Props = { params: Promise<{ room: string; decision: string }> }
 const get = async (p: Props['params']) => { const { room, decision } = await p; return decisions.find((d) => d.room === room && d.slug === decision)! }
-export async function generateMetadata({ params }: Props): Promise<Metadata> { const d = await get(params); return { title: `${d.name}: full guide`, description: d.summary } }
+const about = (d: (typeof decisions)[number]) => described(sentences(SHORT_SUMMARY[d.id] ?? d.summary), 'Options, evidence and steps.')
+export async function generateMetadata({ params }: Props): Promise<Metadata> { const d = await get(params); return meta(`/guide/${d.room}/${d.slug}/`, titled(d.name), about(d), `/agents/${d.id}.md`, 'article') }
 const To = ({ id }: { id: string }) => { const d = decisionById.get(id)!; return <li><Link href={`/guide/${d.room}/${d.slug}/`}>{d.name}</Link></li> }
 export default async function Page({ params }: Props) {
   const d = await get(params), s = d.standard, r = ROOMS.find((x) => x.id === d.room)!
-  return <main id="main" className="page"><p className="trail"><Link href={`/guide/${d.room}/`}>← {r.name}</Link><span>{TOPIC_NAMES[d.topic]}</span><span>Level: {LEVELS[leafLevel(d.id) - 1].name}</span></p>
+  const path = `/guide/${d.room}/${d.slug}/`
+  return <main id="main" className="page"><Crumbs way={[[r.name, `/guide/${d.room}/`], [d.name, path]]} />
+    <Ld data={{ '@type': 'Article', headline: d.name, description: d.summary, url: SITE + path, mainEntityOfPage: SITE + path, inLanguage: 'en' }} /><p className="trail"><Link href={`/guide/${d.room}/`}>← {r.name}</Link><span>{TOPIC_NAMES[d.topic]}</span><span>Level: {LEVELS[leafLevel(d.id) - 1].name}</span></p>
     <h1>{d.name}</h1><p className="lead"><Inline>{d.summary}</Inline></p>
     <p className="row"><Link className="btn" href={`/${d.room}/${d.slug}/`}>Choose an option</Link><a className="btn2" href={`/agents/${d.id}.md`}>Plain file for agents</a></p>
     <h2>What it is</h2><Md>{d.explanation}</Md><Diagram d={d.diagram} />

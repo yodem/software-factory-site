@@ -3,7 +3,7 @@ import { useView } from '@/lib/view'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { leafLevel, parentOf } from '@/lib/levels'
-import { LINKS, ROOMS } from '@/lib/rooms'
+import { LINKS, LISTED, ROOMS } from '@/lib/rooms'
 import { setTemplate, useTemplate } from '@/lib/store'
 import { isDecided, parseTemplate, renderPrompt, renderTemplate, weakLinks } from '@/lib/template'
 import { readStart } from '@/lib/start'
@@ -38,8 +38,8 @@ export default function Output({ index }: { index: IndexEntry[] }) {
   return <main id="main" className="page out">
     <h1>Your template</h1>
     <p className="lead">{total + out + small + higher === 0 ? 'Nothing is decided yet. You can still take the template: it carries the guide’s suggestions, marked as undecided.' : `${total} ${total === 1 ? 'decision' : 'decisions'} made${out ? `, ${out} left out` : ''}${small ? `, ${small} small one${small > 1 ? 's' : ''} changed` : ''}${higher ? `, ${higher} from a higher level` : ''}. Your level has ${mine.length}. Open ones go along as suggestions, marked as undecided.`}</p>
-    <ol className="nine">{ROOMS.map((r) => { const ds = mine.filter((e) => e.room === r.id), n = ds.filter((e) => isDecided(t.answers[e.id])).length, f = isDecided(t.answers[r.first.leaf]); return <li key={r.id} data-on={f || undefined}>
-      <Link href={doc ? `/doc/#${r.id}` : f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b><span className="n">{r.n}</span> {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'Not answered yet'}</span></Link></li> })}</ol>
+    <ol className="nine">{LISTED.map((r) => { const ds = mine.filter((e) => e.room === r.id), n = ds.filter((e) => isDecided(t.answers[e.id])).length, f = isDecided(t.answers[r.first.leaf]); return <li key={r.id} data-on={f || undefined}>
+      <Link href={doc ? `/doc/#${r.id}` : f ? `/${r.id}/` : `/${r.id}/${r.first.leaf.split('.')[1]}/`}><b>{r.n && <span className="n">{r.n}</span>} {r.name}</b><span className="small">{f ? `${n} of ${ds.length} settled` : 'Not answered yet'}</span></Link></li> })}</ol>
 
     <section className="take"><h2>Give it to your agent</h2>
       <p>One prompt holds everything. Your agent saves the template to <code>factory/template.md</code>, compares it with your project, asks what is missing, and makes a skill that keeps the template true.</p>

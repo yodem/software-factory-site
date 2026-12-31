@@ -1,4 +1,186 @@
 {
+  "intake.raw-idea": {
+    "The agent drafts, you correct (recommended)": {
+      "do_it": [
+        "Save the raw line at once, marked as raw, with who said it and when.",
+        "When you pick it up, have the agent look quickly for something that already does this.",
+        "Let it write Problem, Idea and Direction, mark every guess and ask at most three questions, none about how to build.",
+        "Confirm or rewrite the Problem line yourself; it is never accepted by default.",
+        "Turn it into a ticket, or park it or drop it."
+      ],
+      "pitfalls": [
+        "Approving a fluent draft unread.",
+        "Letting the draft grow into a document."
+      ],
+      "example": {
+        "who": "GitHub Spec Kit (adjacent)",
+        "what": "Its specify command drafts from a short description with informed guesses, records assumptions and allows at most three points to clarify. Adjacent: it writes a feature spec, not an intake ticket.",
+        "url": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md"
+      },
+      "sources": [
+        {
+          "title": "GitHub Spec Kit: the specify command (vendor)",
+          "url_or_ref": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md",
+          "type": "vendor-docs"
+        },
+        {
+          "title": "Kiro docs: specs (vendor)",
+          "url_or_ref": "https://kiro.dev/docs/specs/",
+          "type": "vendor-docs"
+        }
+      ]
+    },
+    "The agent interviews you": {
+      "do_it": [
+        "Ask the agent to interview you (to grill you) about the idea, not about how to build it.",
+        "Have it ask about your situation, such as what happened the last time you wanted this.",
+        "Let it look up facts in the project itself; the decisions are yours.",
+        "Stop when you both state the same problem, and have it write one short ticket.",
+        "Start the planning from that ticket, not from the long chat."
+      ],
+      "pitfalls": [
+        "An interview that drifts into design.",
+        "No end rule, so it never becomes a ticket."
+      ],
+      "example": {
+        "who": "Matt Pocock's grilling skill",
+        "what": "Interviews in rounds, gives a recommended answer with each question, looks up facts itself and does not act until you confirm a shared understanding.",
+        "url": "https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md"
+      },
+      "sources": [
+        {
+          "title": "Matt Pocock: the grilling skill",
+          "url_or_ref": "https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md",
+          "type": "personal-blog"
+        },
+        {
+          "title": "Claude Code best practices: let Claude interview you (vendor)",
+          "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+          "type": "vendor-docs"
+        },
+        {
+          "title": "Matt Pocock: the triage skill",
+          "url_or_ref": "https://github.com/mattpocock/skills/blob/main/skills/engineering/triage/SKILL.md",
+          "type": "personal-blog"
+        }
+      ]
+    },
+    "You write it yourself": {
+      "do_it": [
+        "Write what goes wrong today, in your own words.",
+        "Say how much time the problem is worth before you think about the solution.",
+        "Sketch a rough solution and list what is left out.",
+        "Ask someone, or an agent, to point at holes only after that."
+      ],
+      "pitfalls": [
+        "Writing the solution and calling it the problem.",
+        "Skipping it for weeks because it is heavy."
+      ],
+      "example": {
+        "who": "Basecamp (Shape Up)",
+        "what": "Flips the talk from what could be built to what is going wrong, and sets the time it is worth.",
+        "url": "https://basecamp.com/shapeup/1.2-chapter-03"
+      },
+      "sources": [
+        {
+          "title": "Basecamp, Shape Up: set boundaries",
+          "url_or_ref": "https://basecamp.com/shapeup/1.2-chapter-03",
+          "type": "book"
+        },
+        {
+          "title": "Basecamp, Shape Up: principles of shaping",
+          "url_or_ref": "https://basecamp.com/shapeup/1.1-chapter-02",
+          "type": "book"
+        }
+      ]
+    }
+  },
+  "intake.goals": {
+    "The agent proposes, you pick (recommended)": {
+      "do_it": [
+        "Ask whether the work is code at all, and say so when it is not.",
+        "Name one measure and read today's value; when it is unknown, the first ticket measures it.",
+        "List a few problems that could move it, each with one or two ideas and what supports it.",
+        "Pick yourself.",
+        "Make each pick clear as a raw idea, then weigh it."
+      ],
+      "pitfalls": [
+        "Guesses presented as user needs.",
+        "A measure that looks good and changes nothing."
+      ],
+      "example": {
+        "who": "Teresa Torres",
+        "what": "Recommends considering more than one solution for the need you choose to work on. Her tree is built by a team from customer interviews, which an agent's list is not.",
+        "url": "https://www.producttalk.org/opportunity-solution-trees/"
+      },
+      "sources": [
+        {
+          "title": "Teresa Torres: opportunity solution trees (the author also sells training)",
+          "url_or_ref": "https://www.producttalk.org/opportunity-solution-trees/",
+          "type": "personal-blog"
+        },
+        {
+          "title": "Teresa Torres and Hope Gurion: defining product outcomes",
+          "url_or_ref": "https://www.producttalk.org/defining-product-outcomes/",
+          "type": "personal-blog"
+        },
+        {
+          "title": "Gojko Adzic: drawing impact maps",
+          "url_or_ref": "https://www.impactmapping.org/drawing.html",
+          "type": "personal-blog"
+        }
+      ]
+    },
+    "A short list of goals": {
+      "do_it": [
+        "Keep at most three goals, each with a measure, today's value and an owner.",
+        "Have each ticket name the goal it serves, or say that it serves none.",
+        "Let a recurring pass propose work from the list, for a yes.",
+        "Look at the values on a set day and drop goals you no longer act on."
+      ],
+      "pitfalls": [
+        "A list nobody updates.",
+        "Goals without a value for today."
+      ],
+      "example": {
+        "who": "Linear",
+        "what": "Initiatives group projects under an objective, with an owner, a status and a target date.",
+        "url": "https://linear.app/docs/initiatives"
+      },
+      "sources": [
+        {
+          "title": "Linear docs: initiatives (vendor)",
+          "url_or_ref": "https://linear.app/docs/initiatives",
+          "type": "vendor-docs"
+        },
+        {
+          "title": "Gojko Adzic: drawing impact maps",
+          "url_or_ref": "https://www.impactmapping.org/drawing.html",
+          "type": "personal-blog"
+        }
+      ]
+    },
+    "Send it back with one question": {
+      "do_it": [
+        "Answer a goal with one question: which problem, and for whom?",
+        "Keep the goal in the answer, so it is not lost.",
+        "Queue it only when the reply names a problem.",
+        "Close it after a set time without a reply, and say so."
+      ],
+      "pitfalls": [
+        "The question is never answered and the goal disappears.",
+        "Asking a form full of questions instead of one."
+      ],
+      "example": null,
+      "sources": [
+        {
+          "title": "Linear docs: triage (vendor)",
+          "url_or_ref": "https://linear.app/docs/triage",
+          "type": "vendor-docs"
+        }
+      ]
+    }
+  },
   "intake.ticket-template": {
     "Problem / Idea / Direction (recommended)": {
       "do_it": [
@@ -114,10 +296,10 @@
     "Chat-first gateway": {
       "do_it": [
         "Choose the channel (a Slack channel or a bot in a shared workspace).",
-        "Give the agent a prompt for how to define a ticket and how to rate importance.",
-        "Have it ask clarifying questions and then file a ticket in the single backlog.",
+        "Have the agent save each request in the single backlog as it was said, with a link to the thread.",
+        "Reply in the thread that it was saved, and by what name.",
         "Give it a task-scoped identity, not the requester's.",
-        "Log every conversation to the ticket so nothing is lost in chat."
+        "Leave making it clear to the raw ideas step."
       ],
       "pitfalls": [
         "Private DMs lose context.",

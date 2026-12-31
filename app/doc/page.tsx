@@ -4,10 +4,11 @@ import { decisionById } from '@/lib/content'
 import { DETAILS, path } from '@/lib/levels'
 import { PLAIN } from '@/lib/plain'
 import { ROOMS } from '@/lib/rooms'
+import { Crumbs, meta, titled } from '@/lib/seo'
 import { shortName } from '@/lib/short'
 import { standardOf } from '@/lib/standards'
 
-export const metadata: Metadata = { title: 'The whole guide as one document', description: 'Every station, question and option on one plain page. No pictures, no movement.' }
+export const metadata: Metadata = meta('/doc/', titled('The whole guide as one document'), 'Every station, question and option on one plain page. No pictures, no movement.')
 export default function Page() {
   const qs: Q[] = path(3).map((id) => {
     const d = decisionById.get(id)!, p = PLAIN[id], room = ROOMS.find((r) => r.id === d.room)!, std = standardOf(d)
@@ -17,5 +18,5 @@ export default function Page() {
       small: (DETAILS[id] ?? []).map((x) => decisionById.get(x)!).map((x) => ({ id: x.id, name: PLAIN[x.id].ask!, options: x.options.map((o) => ({ name: o.name, short: shortName(x.id, o.name), suggested: o.suggested })) })),
     }
   })
-  return <Doc qs={qs} />
+  return <><Crumbs way={[['Build your own software factory', '/doc/']]} /><Doc qs={qs} /></>
 }

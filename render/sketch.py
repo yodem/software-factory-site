@@ -58,7 +58,7 @@ import os
 LEVEL = int(os.environ.get('LEVEL', 3))
 MACH = {  # machine: level, x, y, turn, size
     'product': {'bet': (1, -2.8, 3.5, 5, 1.2), 'prototype': (2, -.9, 4.0, 0, 1.15), 'design-system': (2, 1.0, 4.3, 0, 1.15), 'decider': (3, 2.8, 3.6, -12, 1.2)},
-    'intake': {'queue': (1, -2.6, 3.8, 6, 1.3), 'sizing': (2, 0, 3.9, 0, 1.2), 'triage': (3, 2.3, 4.1, -8, 1.2)},
+    'intake': {'first-talk': (1, -2.6, 2.75, 8, 1.2), 'queue': (1, -1.25, 3.9, 6, 1.3), 'sizing': (2, 1.1, 3.9, 0, 1.2), 'triage': (3, 2.95, 4.1, -8, 1.2)},
     'plan': {'spec': (1, -2.35, 4.4, 0, 1), 'board': (1, .75, 4.4, 0, 1), 'split': (2, -.3, 1.7, 0, .95), 'critics': (3, 2.7, 2.5, -28, 1.05), 'features': (3, 3.0, 4.2, -4, 1.05)},
     'build': {'fix-loop': (1, -2.7, 3.6, 5, 1.25), 'foreman': (2, -.6, 4.1, 0, 1.15), 'models': (2, 1.2, 4.3, 0, 1.15), 'lanes': (2, 2.9, 3.6, -6, 1.15), 'stops': (3, 1.0, 2.2, -10, 1.1)},
     'verify': {'press': (1, -2.7, 3.7, 6, 1.25), 'tryout': (2, -.6, 4.0, 0, 1.15), 'looks': (2, 1.4, 4.0, -4, 1.15), 'hidden': (3, 3.1, 3.6, -14, 1.15)},
@@ -68,7 +68,7 @@ MACH = {  # machine: level, x, y, turn, size
     'groundwork': {'map': (1, -3.3, 1.7, 4, 1.15), 'safe': (1, -1.65, 1.6, 0, 1.1), 'gauges': (1, .05, 1.7, 0, 1.1), 'workshop': (2, 1.85, 1.6, 0, 1.05), 'people': (2, 3.5, 1.5, 0, 1.0), 'fleet': (3, 5.2, 1.6, 0, 1.05)}}
 CREW = {  # level, who, movement, x, y, turn, start, in the hands. Places come from place.py: nobody hides more than a fifth of a machine
     'product': [(1, B1, 'f_gestic_talk_neutral_01', -1.45, 2.75, 60, .2, 0), (1, B2, 'm_gestic_listen_accept_01', .1, 2.8, -70, .3, 0), (2, F1, 'm_documents_check', 1.95, 3.3, 15, .4, 'paper'), (3, M4, 'm_gestic_listen_neutral_01', 3.3, 2.1, -40, .3, 0)],
-    'intake': [(1, M2, 'm_cell_phone_talk_01', -1.05, 2.9, 25, .3, 'phone'), (1, F1, 'm_documents_check', -3.25, 3.0, 35, .4, 'paper'), (2, M6, 'm_work_mid', 1.2, 2.9, 175, .3, 0), (3, B1, 'f_gestic_talk_neutral_01', 3.3, 2.4, -50, .5, 0)],
+    'intake': [(1, M2, 'm_cell_phone_talk_01', -.1, 2.7, 25, .3, 'phone'), (1, F1, 'f_gestic_talk_neutral_01', -3.2, 3.1, 60, .4, 0), (1, B2, 'm_gestic_listen_neutral_01', -2.1, 3.25, -55, .3, 0), (2, M6, 'm_work_mid', 1.8, 2.9, 175, .3, 0), (3, B1, 'f_gestic_talk_neutral_01', 3.4, 2.4, -50, .5, 0)],
     'plan': [(1, M4, 'm_gestic_presentation_left_01', -2.4, 3.4, -25, .4, 0), (1, F1, 'm_gestic_listen_neutral_01', -3.5, 3.3, 65, .3, 0), (2, B2, 'm_documents_check', 1.45, 1.7, 15, .2, 'paper'), (3, M2, 'm_gestic_talk_neutral_02', -1.2, 3.3, 20, .3, 0)],
     'build': [(1, M6, 'm_work_mid', -2.45, 1.85, 165, .4, 0), (2, M2, 'm_work_mid', -1.15, 3.0, 170, .2, 0), (2, M4, 'm_documents_check', 2.55, 1.4, 10, .4, 'paper'), (3, F1, 'm_gestic_presentation_right_01', .3, 3.2, -10, .3, 0)],
     'verify': [(1, F1, 'm_documents_check', -2.3, 1.65, 25, .5, 'paper'), (2, M4, 'm_work_mid', .4, 3.2, 185, .3, 0), (2, B1, 'f_gestic_listen_neutral_01', 1.8, 2.4, -30, .3, 0), (3, M2, 'm_gestic_talk_neutral_01', -1.55, 3.2, 40, .4, 0)],

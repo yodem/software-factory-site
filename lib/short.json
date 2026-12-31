@@ -5,9 +5,19 @@
     "Demo first (demo, do not memo)": "Show a demo, then decide",
     "Skip the gate for internal tools": "No approval for own tools"
   },
+  "intake.raw-idea": {
+    "The agent drafts, you correct": "The agent drafts, you correct",
+    "The agent interviews you": "The agent interviews you",
+    "You write it yourself": "You write it yourself"
+  },
+  "intake.goals": {
+    "The agent proposes, you pick": "The agent proposes, you pick",
+    "A short list of goals": "A short list of goals",
+    "Send it back with one question": "Send back with one question"
+  },
   "intake.source-connectors": {
     "Single backlog plus weekly proposal pass": "One list, weekly proposals",
-    "Chat-first gateway": "Ask in chat",
+    "Chat-first gateway": "Queue chat requests as written",
     "Signal-driven auto-tickets": "Errors become tickets",
     "Issue-to-PR trigger": "A label starts a run"
   },

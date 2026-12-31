@@ -1,0 +1,70 @@
+{
+ "title": "Second reader round",
+ "slug": "2026-12-31-second-reader-round",
+ "stage": "Approved",
+ "version": 2,
+ "versions": [
+  {
+   "n": 1,
+   "date": "2026-12-31",
+   "label": "first plan"
+  },
+  {
+   "n": 2,
+   "date": "2026-12-31",
+   "label": "Addendum A1: search, AI answers and agents"
+  }
+ ],
+ "questions": [],
+ "defaults": [],
+ "headline": "Setup leaves the numbered line, and Intake takes raw ideas and goals.",
+ "plain": "Two new questions, one new machine, and a hover card that keeps off the title.",
+ "test": "The browser tests pass on the live site.",
+ "ships": "software-factory-site.vercel.app",
+ "need": [
+  "A yes on the plan and its Publish section"
+ ],
+ "assumes": [
+  "The last three Intake renders took about an hour together"
+ ],
+ "out": [
+  {
+   "item": "The film of the whole plant",
+   "reason": "the new machine is too small to miss there",
+   "revisit_if": "a reader notices"
+  }
+ ],
+ "challenge": {
+  "does": "two questions, one machine and one name off the line",
+  "alternatives": "only reword Intake's text",
+  "consequences": "wrong if the new question feels like the ticket question"
+ },
+ "history": [],
+ "steps": [
+  {
+   "n": 1,
+   "title": "Setup leaves the line, and the hover card keeps off the title",
+   "plain": "Setup leaves the line, and the hover card keeps off the title."
+  },
+  {
+   "n": 2,
+   "title": "Two questions for raw ideas and goals",
+   "plain": "Two questions for raw ideas and goals."
+  },
+  {
+   "n": 3,
+   "title": "The new machine in the Intake room",
+   "plain": "The new machine in the Intake room."
+  },
+  {
+   "n": 4,
+   "title": "The whole site, looked at and tested",
+   "plain": "The whole site, looked at and tested."
+  },
+  {
+   "n": 5,
+   "title": "Found by search, cited by AI, usable by agents",
+   "plain": "Asked for during the build."
+  }
+ ]
+}

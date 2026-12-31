@@ -143,6 +143,22 @@ def decider():
     h, f = cabinet(.95, .6, .95, P.green); box((1.05, .7, .05), (0, 0, h + .02), P.wood); box((.5, .36, .012), (-.18, -.08, h + .05), P.paper, (0, 0, .1), 0); box((.34, .02, .014), (-.18, 0, h + .052), P.dark, (0, 0, .1), 0)
     cyl(.07, .1, (.28, -.08, h + .1), P.red, bevel=.015); cyl(.03, .15, (.28, -.08, h + .22), P.wood); ball(.052, (.28, -.08, h + .31), P.wood)
     pole(.42, .26, 1.75); box((.5, .04, .24), (.42, .24, 1.68), P.black); text('YES', .13, (.225, .215, 1.635), P.on); text('NO', .13, (.47, .215, 1.635), mat('off', (.13, .03, .025), .5))
+def first_talk():
+    """A small round table for two: a rough sketch stood up on it, crumpled tries beside it."""
+    cyl(.42, .045, (0, 0, .78), P.wood, bevel=.01); cyl(.04, .76, (0, 0, .38), P.dark); cyl(.24, .03, (0, 0, .015), P.dark); z = .803
+    t = math.radians(16); c, s = math.cos(t), math.sin(t); at = lambda u, v, d=.012: (u, .06 + v * s - d * c, z + v * c + d * s)  # u across the sheet, v up it
+    box((.52, .014, .4), at(0, .2, 0), P.paper, (-t, 0, 0), .002); rod(at(0, 0, -.02), (0, .24, z), .009, P.dark)
+    line = lambda *q: [rod(at(*a), at(*b), .0065, P.black) for a, b in zip(q, q[1:])]
+    line((-.21, .2), (-.085, .208), (-.09, .305), (-.212, .296), (-.21, .2)); line((.075, .075), (.205, .07), (.21, .17), (.072, .178), (.075, .075))
+    line((-.07, .25), (.0, .235), (.055, .19), (.105, .185)); line((.105, .185), (.07, .18)); line((.105, .185), (.085, .215))
+    line((.09, .3), (.11, .335), (.15, .34), (.17, .315), (.135, .285), (.133, .26)); line((.133, .232), (.133, .224))
+    line((-.21, .12), (-.06, .128)); line((-.21, .075), (-.1, .07))
+    box((.24, .18, .004), (-.17, -.2, z + .002), P.paper, (0, 0, .25), 0); rod((-.25, -.23, z + .012), (-.1, -.17, z + .012), .008, P.orange)
+    for i, (x, y, r) in enumerate(((.2, -.17, .065), (.3, .02, .05))):
+        o = ball(r, (x, y, z + r * .85), P.paper)
+        for j, v in enumerate(o.data.vertices): v.co *= 1 + .28 * math.sin(j * 12.9898 + i) * math.cos(j * 4.1414)
+        for p in o.data.polygons: p.use_smooth = False
+    asset('metal_stool_01', (.12, -.56, 0), .4, .68)
 def queue():
     asset('steel_frame_shelves_02', (-.34, .12, 0), 0, 1); asset('steel_frame_shelves_02', (.34, .12, 0), 0, 1)
     for i, (x, z, k, r) in enumerate(((-.36, .17, .82, .1), (.35, .17, .9, -.1), (-.38, .8, .75, -.15), (.3, .8, .7, .2), (-.32, 1.42, .8, .05), (.37, 1.42, .72, -.2))): carton((x, .06, z), math.pi / 2 + r, k); label((x - .02, -.2, z + .15 * k), r * .3, (.13, .09))
@@ -301,7 +317,7 @@ def fleet():
         box((.45, .75, 1.85), (x, 0, .95), P.black, bevel=.012); box((.39, .02, 1.72), (x, -.375, .95), P.dark, bevel=.004)
         for j in range(13): z = .2 + j * .125; box((.36, .02, .095), (x, -.388, z), P.black, bevel=.004); cyl(.009, .012, (x - .14, -.4, z), P.amber if (i * 3 + j) % 7 == 0 else P.on, (math.pi / 2, 0, 0), 0, 12); box((.13, .006, .012), (x + .07, -.4, z), P.glow if (i + j) % 3 == 0 else P.dark, bevel=0)
 
-MACHINES = {'bet': bet, 'prototype': prototype, 'design-system': design_system, 'decider': decider, 'queue': queue, 'sizing': sizing, 'triage': triage, 'spec': spec, 'board': board_, 'critics': critics, 'split': split, 'features': features,
+MACHINES = {'bet': bet, 'prototype': prototype, 'design-system': design_system, 'decider': decider, 'first-talk': first_talk, 'queue': queue, 'sizing': sizing, 'triage': triage, 'spec': spec, 'board': board_, 'critics': critics, 'split': split, 'features': features,
  'fix-loop': fix_loop, 'foreman': foreman, 'models': models, 'lanes': lanes, 'stops': stops, 'press': press, 'tryout': tryout, 'looks': looks, 'hidden': hidden, 'lenses': lenses, 'second': second, 'against-plan': against_plan, 'findings': findings,
  'gate': gate, 'release': release, 'rollback': rollback, 'watch': watch, 'usage': usage, 'corrections': corrections, 'records': records, 'numbers': numbers, 'feedback': feedback, 'self-test': self_test,
  'map': map_, 'safe': safe, 'gauges': gauges, 'workshop': workshop, 'people': people, 'fleet': fleet}

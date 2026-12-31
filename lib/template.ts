@@ -1,5 +1,5 @@
 import { leafLevel, parentOf, levelFrom, levelId, LEVELS } from './levels.ts'
-import { LINKS, ROOMS } from './rooms.ts'
+import { LINKS, LISTED, ROOMS, titleOf } from './rooms.ts'
 import type { Answer, IndexEntry, Template } from './types.ts'
 
 export const FORMAT = 'software-factory-template/1'
@@ -47,8 +47,8 @@ export function renderTemplate(t: Template, index: IndexEntry[], site: string, d
     '# My software factory', '', `format: ${FORMAT}`, `updated: ${date}`, `level: ${levelId(t.level ?? 1)}`, `guide: ${site}`, '',
     ...INTRO, '',
   ]
-  for (const r of ROOMS) {
-    out.push(`## ${r.n}. ${r.name}`, '', r.question, '')
+  for (const r of LISTED) {
+    out.push(`## ${titleOf(r)}`, '', r.question, '')
     const entries = index.filter((e) => e.room === r.id)
     const open: IndexEntry[] = []
     for (const e of entries) {

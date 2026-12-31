@@ -9,14 +9,14 @@ import { standardOf, WANTED } from '../lib/standards.ts'
 const TODAY = 'baseline.current-state-inventory'
 const written = Object.entries(PLAIN).flatMap(([id, p]) => Object.entries(p.options).map(([name, o]) => ({ at: `${id}: ${name}`, ...o })))
 
-test('all 110 have a plain question about the factory you want, of at most 12 words', () => {
+test('all 112 have a plain question about the factory you want, of at most 12 words', () => {
   expect(Object.keys(PLAIN).sort()).toEqual(decisions.map((d) => d.id).sort())
-  expect(new Set([...path(3), ...Object.values(DETAILS).flat()]).size).toBe(110)
+  expect(new Set([...path(3), ...Object.values(DETAILS).flat()]).size).toBe(112)
   for (const [id, { ask }] of Object.entries(PLAIN)) {
     expect(ask.split(/\s+/).length, id).toBeLessThanOrEqual(12); expect(ask, id).toMatch(/^[A-Z].*\?$/)
     if (id !== TODAY) expect(ask, id).toMatch(/\b(should|will|must)\b/i)
   }
-  expect(new Set(Object.values(PLAIN).map((p) => p.ask)).size).toBe(110)
+  expect(new Set(Object.values(PLAIN).map((p) => p.ask)).size).toBe(112)
 })
 test('one question is about today, and says so', () => {
   expect(PLAIN[TODAY].ask).toBe('How should you write down what you have today?')
@@ -39,7 +39,7 @@ test('our own words: no old room name, no em dash', () => {
   expect(words).not.toMatch(/groundwork|foundation|\u2014/i); expect(ROOMS.find((r) => r.id === 'groundwork')!.name).toBe('Setup')
 })
 
-test('every option of all 110 decisions has a plain short name of at most 9 words, and no two are the same', () => {
+test('every option of all 112 decisions has a plain short name of at most 9 words, and no two are the same', () => {
   const all = short as Record<string, Record<string, string>>
   for (const d of decisions) { const names = d.options.map((o) => all[d.id]?.[o.name]); expect(names.filter((n) => !n), d.id).toEqual([]); expect(new Set(names).size, d.id).toBe(names.length); for (const n of names) expect(n!.split(/\s+/).length, n).toBeLessThanOrEqual(9) }
 })
