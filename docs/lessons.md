@@ -65,3 +65,9 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - "Some small decisions still have technical names" was really 40 of the bigger questions too; I had only looked at Beginner. Rule: a rule about wording is a test over all of the content.
 - A build that ran in the background replaced the files under the test server, and 30 tests failed for no reason. Rule: never build while tests read the same folder.
 - An upload was refused because it carried the workshop. `.vercelignore` now lists what the site does not need.
+
+## Second reader round (2026-12-31)
+- Setup carried the number 9 and readers took it for the last step. Rule: a number says "step", so what is not a step gets none.
+- Intake's text promised to make raw ideas concrete, and no question did it. Rule: every promise in a room's text needs a question.
+- A hover card covered the title, and only at small windows. Rule: a hover card is tested against the title at small windows (`tests/site.e2e.ts`, from 1100x600).
+- White words lay on bright towers on a phone, and on a desktop too once the text grew. Rule: words on a picture get a shade sized by the words, and contrast is measured on the rendered picture, not judged from the colours.

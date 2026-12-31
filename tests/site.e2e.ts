@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { decisions } from '../lib/content'
+import { decisionById, decisions } from '../lib/content'
 import { PARTS, partLevel, path } from '../lib/levels'
 import { ROOMS } from '../lib/rooms'
 
@@ -70,6 +70,39 @@ test('every station has a sign and a text; every machine in every room has its o
         if (level === partLevel(p)) { await page.mouse.move(at![0], at![1]); await expect(page.locator('.tip b')).toHaveText(p.name); const t = (await page.locator('.tip').boundingBox())!; expect(t.x).toBeGreaterThanOrEqual(0); expect(t.y).toBeGreaterThanOrEqual(0) } } }
     await page.getByRole('group', { name: 'Level' }).getByRole('button', { name: 'Beginner' }).click() }
 })
+test('the hover card keeps off the title, for every sign and outline', async ({ page }) => {
+  test.skip(!wide(page), 'a phone shows no hover card'); test.setTimeout(120_000); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route(/\.mp4$/, (r) => r.abort()); await start(page, 1)
+  const bad: string[] = []
+  for (const [width, height] of [[1100, 600], [1280, 720], [1440, 900]]) {
+    await page.setViewportSize({ width, height }); await page.goto('/'); await settled(page); await expect(page.locator('.sign').first()).toBeVisible(); await page.evaluate(() => document.fonts.ready)
+    for (const r of ROOMS.filter((x) => x.n)) for (const what of [`.sign[href="/${r.id}/"]`, `.plant a[data-room="${r.id}"]`]) {
+      await page.mouse.move(width / 2, 4); await expect(page.locator('.tip')).toHaveCount(0)
+      const at = await page.evaluate((sel) => { const el = document.querySelector(sel)!, b = el.getBoundingClientRect() // a point where the mouse really meets it
+        for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) { const x = b.left + (b.width * i) / 14, y = b.top + (b.height * j) / 14; if (document.elementFromPoint(x, y)?.closest(sel)) return [x, y] } return null }, what)
+      expect(at, `${width}x${height} ${what} cannot be reached`).not.toBeNull()
+      await page.mouse.move(at![0], at![1]); await expect(page.locator('.tip b')).toHaveText(r.name)
+      const wrong = await page.evaluate(() => {
+        const c = document.querySelector('.tip')!.getBoundingClientRect(), out: string[] = []
+        for (const e of document.querySelectorAll('.hero h1, .hero p')) { const range = document.createRange(); range.selectNodeContents(e)
+          if ([...range.getClientRects()].some((t) => c.left < t.right && c.right > t.left && c.top < t.bottom && c.bottom > t.top)) out.push(`lies on “${e.textContent!.slice(0, 30)}”`) }
+        if (c.left < 0 || c.top < 0 || c.right > innerWidth || c.bottom > innerHeight) out.push('leaves the window')
+        return out
+      })
+      bad.push(...wrong.map((w) => `${width}x${height} ${what}: ${w}`))
+    }
+  }
+  expect(bad).toEqual([])
+})
+test('an answer saved before Setup left the line still loads, counts and shows on its card', async ({ page }) => {
+  // as the browser of an earlier visitor holds it: these ids and option names are those of that time
+  const old = { answers: { 'intake.ticket-template': { picks: ['Problem / Idea / Direction'] }, 'spec.validation-first': { picks: ['Unit tests as gate'] }, 'context.map-file': { picks: ['Short index map pointing to docs'], note: 'as we had it' } }, extra: '', level: 1 }
+  const bad = watch(page); await page.addInitScript((v) => { if (!localStorage.getItem('factory-template')) localStorage.setItem('factory-template', v) }, JSON.stringify(old))
+  for (const [id, { picks }] of Object.entries(old.answers)) { const d = decisionById.get(id)!
+    await page.goto(`/${d.room}/${d.slug}/`); await expect(page.locator('.options > li[data-on]')).toHaveCount(1); await expect(page.locator('.options > li').nth(d.options.findIndex((o) => o.name === picks[0]))).toHaveAttribute('data-on', 'true') }
+  await page.goto('/output/'); await expect(page.locator('.count')).toHaveText(`3/${path(1).length}`)
+  const prompt = await page.locator('#prompt').inputValue(); for (const { picks } of Object.values(old.answers)) expect(prompt).toContain(`- choice: ${picks[0]}`)
+  expect(bad).toEqual([])
+})
 test('the stations stand in the order of the work, from left to right, and a line joins them', async ({ page }) => {
   test.skip(!wide(page)); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1); await page.goto('/'); await settled(page)
   const line = ROOMS.filter((r) => r.n), at: number[] = []
@@ -82,6 +115,7 @@ test('Setup stands apart, first in the strip, with no number in any list', async
   const first = page.locator('.strip li').first(), link = first.getByRole('link'); await expect(link).toHaveText('Setup under every station'); await expect(first).toHaveClass('apart')
   await link.hover(); await link.focus(); await expect(page.locator('.tip')).toHaveCount(0); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/\/groundwork\/$/)
   await expect(page.locator('.panel h1')).toHaveText('Setup')
+  await page.goto('/'); if (wide(page)) await link.click(); else await link.tap(); await expect(page).toHaveURL(/\/groundwork\/$/)
   for (const p of ['/guide/', '/guide/groundwork/', '/doc/', '/output/']) { await page.goto(p); expect(await page.locator('body').innerText(), p).not.toMatch(/\d\.? +Setup/) }
   expect(await (await page.request.get('/agents/groundwork.md')).text()).toMatch(/^# Setup:/)
   expect(bad).toEqual([])

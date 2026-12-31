@@ -55,3 +55,12 @@ From a visitor: "Personally I would prefer a document. It is very heavy on my ey
 - `/doc/`: the whole guide on one page. No pictures, film or movement, and nothing to open. Same levels, same answers, same template.
 - Offered on the opening cards and in the header. The last view used is remembered, so a reader never meets the factory again unless they ask.
 - Skipped the 3+1 options round: the request already says what it is.
+
+## Second reader round (2026-12-31)
+This replaces the nine rooms and the question counts above.
+- Eight stations, numbered 1 to 8 in the order of the work. Setup stands apart, has no number and is under every station.
+- 112 decisions. Beginner asks 16 questions, Intermediate 39, Advanced 59.
+- Search engines and answer engines: each page has its own title, description, canonical address, share picture and structured data (`lib/seo.ts`).
+- Agents: a Markdown copy of every page, `llms.txt`, the whole guide in `llms-full.txt`, the sitemap and `robots.txt` (`scripts/agent-files.mjs`).
+  `vercel.json` sends each Markdown copy with the address of its page as canonical.
+
