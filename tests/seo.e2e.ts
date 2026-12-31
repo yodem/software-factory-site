@@ -1,7 +1,8 @@
 // What a search engine, an answer engine and an agent get: the built pages as they are sent, read without running a script.
 import fs from 'node:fs'
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { decisions } from '../lib/content'
+import { decisionById, decisions } from '../lib/content'
+import { standardOf } from '../lib/standards'
 import { ROOMS } from '../lib/rooms'
 import { parseTemplate } from '../lib/template'
 import { index } from '../lib/content'
@@ -112,6 +113,14 @@ test('structured data: the site on home, the way down on the rest, an article on
         expect(r.status()).toBe(200); expect(Math.min(png.readUInt32BE(16), png.readUInt32BE(20))).toBeGreaterThanOrEqual(112)
       }
     }
+  }
+})
+
+test('the standards written for this site are in the agent files too', async ({ request }) => {
+  const full = await (await request.get('/llms-full.txt')).text()
+  for (const id of ['intake.raw-idea', 'intake.goals', 'review.lens-library']) {
+    const first = standardOf(decisionById.get(id)!).starter.split('\n').slice(0, 2).join('\n'), file = await (await request.get(`/agents/${id}.md`)).text()
+    expect(file, id).toContain(first); expect(full, id).toContain(first)
   }
 })
 

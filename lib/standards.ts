@@ -53,6 +53,8 @@ Our own rules:
     rules: [['Few goals', 'Three at most. A longer list steers nothing.'], ['Measure', 'A goal without a number for today cannot be seen to move.'], ['Who picks', "The agent's ideas are guesses until a person picks one."], ['Not code', 'Writing, pricing and outreach are work too. Do not invent a feature for them.']],
   },
 }
+/** The decisions whose standard is written above: the agent files must take these from here too. */
+export const writtenHere = (id: string) => id in OWN || id === 'review.lens-library'
 export function standardOf(d: Decision): Std {
   if (OWN[d.id]) return OWN[d.id]
   if (d.id === 'review.lens-library') { const s = topicStandard(d.topic); return { ...REVIEWERS, shallow: text(s.depth.too_shallow), right: text(s.depth.right), deep: text(s.depth.too_deep) } }

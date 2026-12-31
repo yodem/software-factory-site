@@ -4,6 +4,7 @@ import { data, decisions, decisionById, byRoom, index, topicChoices, topicInfo, 
 import { DETAILS, leafLevel, levelId, parentOf } from '../lib/levels.ts'
 import { PLAIN } from '../lib/plain.ts'
 import { WHAT } from '../lib/seo.ts'
+import { standardOf, writtenHere } from '../lib/standards.ts'
 import { renderStart, startQuestions } from '../lib/start.ts'
 import { FORMAT } from '../lib/template.ts'
 import { LINKS, LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
@@ -27,6 +28,7 @@ const pairs = (o) => list(Object.entries(o).map(([k, v]) => `${k.replace(/_/g, '
 const std = (s) => ['Depth:', pairs(s.depth), '', 'Done when:', list(s.done_when), '', 'Made by:', pairs(s.made_by), '', `The agent needs: ${s.agent_needs}`, '', `The person sees: ${s.runner_sees}`].join('\n')
 
 for (const d of decisions) {
+  const own = writtenHere(d.id) && standardOf(d)
   const parts = [`# ${d.name}`, `id: ${d.id}\nquestion: ${ROOMS.find((r) => r.first.leaf === d.id)?.first.ask ?? PLAIN[d.id].ask}\nroom: ${ROOMS.find((r) => r.id === d.room).name}\npart: ${TOPIC_NAMES[d.topic]}\nlevel: ${levelId(leafLevel(d.id))}${parentOf(d.id) ? `\ndetail of: ${parentOf(d.id)}` : ''}${DETAILS[d.id] ? `\ndetails: ${DETAILS[d.id].join(', ')}` : ''}\nstage: ${d.phase}\nmaturity: ${d.maturity}\npage: ${site}/guide/${d.room}/${d.slug}/`, d.summary,
     `## What it is\n\n${d.explanation}`, `## Suggestion\n\n${d.recommendation}\n\n${d.why}`, '## Options',
     ...d.options.map((o) => [`### ${o.name}${o.suggested ? ' (suggested)' : ''}`, o.what, `Good when: ${o.fits}`, `For:\n${list(o.pros)}`, `Against:\n${list(o.cons)}`,
@@ -36,6 +38,7 @@ for (const d of decisions) {
     `## Example\n\n${d.example}`, `## Capture what exists first\n\n${d.currentState}`, `## Pitfalls\n\n${list(d.pitfalls)}`, `## By size of team\n\n${list(d.specifics.map((s) => `${s.scope}: ${s.note}`))}`,
     `## Measure it\n\n${list(d.metrics.map((m) => `${m.name}: ${m.how_measured} Baseline: ${m.baseline}. Target: ${m.target}.`))}`,
     d.standard && `## Starting standard: ${d.standard.artifact_name}\n\n${d.standard.artifact}\n\n${list(d.standard.rules.map((r) => `${r.field}: ${r.rule} Why: ${r.why} Apply: ${r.apply}`))}\n\n${std(d.standard)}`,
+    own && `## Starting standard: ${own.name}\n\n${own.starter}\n\n${list(own.rules.map(([f, r]) => `${f}: ${r}`))}${own.right ? `\n\nDepth:\n${list([`too shallow: ${own.shallow}`, `right: ${own.right}`, `too deep: ${own.deep}`])}` : ''}`,
     d.openChoices.length && `## Still open\n\n${list(d.openChoices.map((c) => `${c.question} ${c.note}`))}`,
     (d.dependsOn.length || d.prerequisites.length) && `## Settle first\n\n${list([...new Set([...d.dependsOn, ...d.prerequisites])].map((x) => `${x} ${site}/agents/${x}.md`))}`,
     `## Who does it\n\n${list(d.whoDoesIt.map((w) => `${w.who}: ${w.what} ${w.url ?? ''}`))}`, `## Sources\n\n${refs(d.sources)}`].filter(Boolean)

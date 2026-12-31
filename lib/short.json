@@ -17,7 +17,7 @@
   },
   "intake.source-connectors": {
     "Single backlog plus weekly proposal pass": "One list, weekly proposals",
-    "Chat-first gateway": "Ask in chat",
+    "Chat-first gateway": "Queue chat requests as written",
     "Signal-driven auto-tickets": "Errors become tickets",
     "Issue-to-PR trigger": "A label starts a run"
   },
