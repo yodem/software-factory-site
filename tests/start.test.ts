@@ -58,7 +58,7 @@ test('the start prompt lists every question with its exact options, and only ask
   const qs = startQuestions(index), p = renderStart(qs, site)
   expect(qs.map((e) => e.id).sort()).toEqual([...path(3)].sort())
   for (const e of qs) { expect(p).toContain(`\`${e.id}\` ${e.name}`); for (const o of e.options) expect(p, e.id).toContain(`"${o.name}"`) }
-  for (const s of ['Only read.', 'Never guess', 'secrets', 'names of customers', 'up to five questions', 'leave the whole question out']) expect(p).toContain(s)
+  for (const s of ['Only read.', 'Never guess', 'secrets', 'names of people or customers', 'up to five questions', 'leave the whole question out', 'Nothing yet.', '/agents/options.md']) expect(p).toContain(s)
   expect(p).not.toMatch(/[—–]/); expect(renderStart(qs.slice(0, 1), site)).not.toContain(check)
 })
 test('the example in the prompt is valid, and is never loaded as an answer', () => {

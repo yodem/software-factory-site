@@ -2,6 +2,7 @@
 import fs from 'node:fs'
 import { data, decisions, byRoom, topicInfo, topicStandard } from '../lib/content.ts'
 import { DETAILS, leafLevel, levelId, parentOf } from '../lib/levels.ts'
+import { PLAIN } from '../lib/plain.ts'
 import { LINKS, ROOMS, TOPIC_NAMES } from '../lib/rooms.ts'
 
 const site = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
@@ -29,6 +30,7 @@ for (const d of decisions) {
     `## Who does it\n\n${list(d.whoDoesIt.map((w) => `${w.who}: ${w.what} ${w.url ?? ''}`))}`, `## Sources\n\n${refs(d.sources)}`].filter(Boolean)
   fs.writeFileSync(`public/agents/${d.id}.md`, parts.join('\n\n') + '\n')
 }
+fs.writeFileSync('public/agents/options.md', ['# Every question and option, one line each', ...decisions.map((d) => `## ${d.name}\n\n- id: ${d.id}\n- question: ${PLAIN[d.id].ask}\n\n${list(d.options.map((o) => `"${o.name}": ${PLAIN[d.id].options[o.name]?.what ?? o.what}`))}`)].join('\n\n') + '\n')
 for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${r.n}. ${r.name}: ${r.question}`, r.about, `First question: ${r.first.ask} (${site}/agents/${r.first.leaf}.md)`,
   ...r.topics.map((t) => { const s = topicStandard(t); return [`## ${TOPIC_NAMES[t]}`, topicInfo(t).blurb, list(byRoom(r.id).filter((d) => d.topic === t).map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary}`)), `### Standard for this part\n\n${s.artifact}\n\nRequired fields:\n${list(s.required_fields)}\n\n${std(s)}`].join('\n\n') })].join('\n\n') + '\n')
 
@@ -46,6 +48,7 @@ ${list(ROOMS.map((r) => `[${r.name}](${site}/agents/${r.id}.md): ${r.question}`)
 
 ## Decisions
 
+- [All questions and options on one page](${site}/agents/options.md)
 ${list(decisions.map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary}`))}
 
 ## More

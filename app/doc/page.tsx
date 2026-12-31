@@ -14,7 +14,7 @@ export default function Page() {
     return {
       id, slug: d.slug, room: d.room, ask: room.first.leaf === id ? room.first.ask : p?.ask ?? d.name, lead: p?.lead ?? d.summary, std: { name: std.name, starter: std.starter },
       options: d.options.map((o) => ({ name: o.name, short: shortName(id, o.name), suggested: o.suggested, what: p?.options[o.name]?.what ?? o.what, fits: p?.options[o.name]?.fits ?? o.fits, sample: p?.options[o.name]?.sample, pros: o.pros, cons: o.cons, thin: o.thin || !o.sources.length, sources: o.sources.map((s) => ({ title: s.title, url: s.url })), example: o.example })),
-      small: (DETAILS[id] ?? []).map((x) => decisionById.get(x)!).map((x) => ({ id: x.id, name: x.name, options: x.options.map((o) => ({ name: o.name, short: shortName(x.id, o.name), suggested: o.suggested })) })),
+      small: (DETAILS[id] ?? []).map((x) => decisionById.get(x)!).map((x) => ({ id: x.id, name: PLAIN[x.id].ask!, options: x.options.map((o) => ({ name: o.name, short: shortName(x.id, o.name), suggested: o.suggested })) })),
     }
   })
   return <Doc qs={qs} />

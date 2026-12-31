@@ -87,5 +87,556 @@
     "Canonical plan file with schema, validator and generated page": "A checked file that makes a page",
     "Adversarial critique first": "A critic reads it first",
     "Concise architecture-diff plan": "A short list of what changes"
+  },
+  "spec.clarifying-questions": {
+    "Three ranked answers plus free text": "Three suggested answers to pick from",
+    "Open questionnaire": "A list of open questions",
+    "Few sharp questions, defaults recorded": "A few sharp questions, the rest by default",
+    "Auto-answer prototype": "It answers itself in a prototype"
+  },
+  "planning.recommendation-vs-decision": {
+    "Plan mode approve": "When you approve the plan",
+    "Decisions-tab artifact plus a written consent rule": "When you say yes in writing",
+    "Decision-state model with a validator": "When a script sees your yes",
+    "Third-party critique as a third voice": "After a second tool has weighed in",
+    "Decisions only on diff items": "Only where you marked a change"
+  },
+  "planning.versioned-answers": {
+    "Plan mode chat answers": "Answers stay in the chat",
+    "Decisions-tab artifact with a live database": "Answers saved on a live page",
+    "Versioned answer protocol (plan version, stable ids, custom option)": "Every answer belongs to a plan version",
+    "Critique findings with ids": "Every remark has a number",
+    "Stable ids on diff items": "Every changed part has a number"
+  },
+  "planning.commitment-vs-execution": {
+    "Plan mode checklist": "One checklist",
+    "Decisions-tab artifact steps with status": "A page with a status per step",
+    "Two-axis status model with done_when and evidence": "Agreed and done, each with proof",
+    "Verifier checks the claim": "A checker confirms what is done",
+    "Two axes against the architecture diff": "Agreed and done, on the drawing"
+  },
+  "planning.before-after-diagrams": {
+    "Plan mode prose": "In words",
+    "Decisions-tab artifact with diagrams": "A page with drawings",
+    "Paired before/after diagrams generated from the diff": "Two drawings, made from the change",
+    "Critic compares the two pictures": "A critic compares two drawings",
+    "Architecture-diff plan with a paired diagram": "A plan built around one drawing"
+  },
+  "planning.plan-change-control": {
+    "Edit the plan in place": "Edit the plan",
+    "Numbered addenda with append-only answers": "Add a numbered change, keep the old text"
+  },
+  "planning.scored-advocates": {
+    "Plan mode self-review": "The same agent rereads it",
+    "Decisions-tab artifact, human is the reviewer": "You do",
+    "Published review checklist as the rubric": "A reviewer with a checklist",
+    "Cross-family scored advocates": "Critics on other models, with scores",
+    "Advocates on an architecture-diff plan": "Critics of the planned structure"
+  },
+  "planning.scope-ledger": {
+    "Plan mode non-goals paragraph": "A short paragraph",
+    "Decisions-tab artifact with `out` strings": "A list on the plan page",
+    "Structured out-of-scope ledger (reason, revisit trigger)": "A list with reasons and when to look again",
+    "Critic fills the unknowns": "A critic adds what is missing",
+    "Scope is the architecture diff": "Whatever the drawing does not show"
+  },
+  "impl_loop.tests-first": {
+    "Spec-driven checks plus E2E as the gate": "Checks from the spec, and a full run",
+    "Classic TDD per task": "A test before each piece of code",
+    "Property and differential tests": "Tests with many random inputs",
+    "Human verifies": "A person tries it"
+  },
+  "orchestration_model.subagents-vs-workflows": {
+    "Single agent with full context": "One agent does it all",
+    "Subagents spawned by the model": "One agent calls helpers",
+    "Dynamic workflow (script written per task)": "A script written for this task",
+    "Saved deterministic workflow": "A saved script, the same every time",
+    "Agent teams (peer agents)": "A team of agents that talk"
+  },
+  "orchestration_model.orchestrator-writes-code": {
+    "No: routes and counts only": "No, it only hands out work",
+    "Yes, in single-agent sessions only": "Only when it works alone",
+    "Yes, always (single linear agent)": "Yes, always"
+  },
+  "orchestration_model.workflow-shapes": {
+    "Pipeline (prompt chaining)": "One step after another",
+    "Routing (classify and act)": "Sort first, then act",
+    "Fan-out and synthesize": "Split up, then combine",
+    "Orchestrator-workers": "A lead hands out the parts",
+    "Evaluator-optimizer (maker-checker)": "One makes, one checks",
+    "Loop until done (bounded)": "Repeat until done, with a limit",
+    "Adversarial verification": "Someone tries to prove it wrong",
+    "Generate-and-filter (tournament)": "Make several, keep the best"
+  },
+  "topology.cross-family-reviewer": {
+    "Different family reviewer": "A model from another company",
+    "Same family, fresh context": "The same model, starting fresh",
+    "Several narrow lenses": "Several, each with one concern",
+    "One precision-tuned reviewer": "One that reports only sure finds"
+  },
+  "orchestration_model.human-gates": {
+    "Plan and result gates only": "At the plan and at the result",
+    "Per-stage gates (each stage its own workflow)": "After every step",
+    "Risk-routed gates": "Only when the risk is high",
+    "No gate for xs work": "Nowhere, for tiny tasks"
+  },
+  "verification.mechanical-checks-outside-llm": {
+    "Test-file diff guard in the task gate": "A script flags changed tests",
+    "Hash the checks at plan approval": "Lock the tests when the plan is approved",
+    "Separate assurance plane": "Run the checks somewhere agents cannot reach"
+  },
+  "verification.challenger-tests": {
+    "Challenger lens in the review step": "A reviewer who tries to break it",
+    "Spec-only challenger on another family": "Another model that sees only the spec",
+    "Property and differential tests": "Tests with many random inputs"
+  },
+  "review.team-review-book": {
+    "Monthly review chapter from findings": "A monthly summary of findings",
+    "Rules straight to REVIEW.md": "Add each rule to the review file",
+    "Mine PR comments": "Collect them from old comments"
+  },
+  "merge_gates.agent-written-pr": {
+    "Template plus script check": "A fixed form, checked by a script",
+    "Behaviour before/after explainer": "How it behaved before and after",
+    "Preview-environment proof PR": "A working preview",
+    "Free-form description": "Whatever it likes"
+  },
+  "merge_gates.doc-freshness-gate": {
+    "Warn in the PR body check": "Warn",
+    "Hard block on stale docs": "Block the merge",
+    "Post-merge doc PR plus weekly gardening": "Fix the docs after the merge",
+    "Docs reviewed by hand": "A person checks the docs"
+  },
+  "deploy.release-gates-flags-telemetry": {
+    "Merge means deploy": "No, merging releases it",
+    "Per-repo release file, rehearsed rollback and default-off flags": "Yes, and new parts start switched off"
+  },
+  "monitoring.push-to-spike-linker": {
+    "Skip until a service has metrics": "Not needed yet",
+    "Daily before/after compare agent": "An agent compares every day",
+    "Commit status from deploy": "Mark each release on the change",
+    "Manual bisect when it hurts": "Search by hand when it hurts"
+  },
+  "learning.rules-from-findings": {
+    "Prose rules in CLAUDE.md": "Into the agent instructions",
+    "Layered placement with suggestion": "Into code first, text last",
+    "Triggered rule book": "Into a rule book that opens when needed"
+  },
+  "learning.retro-agent": {
+    "Weekly audit only": "Once a week",
+    "Per-PR Haiku retro": "After every change, by a small model",
+    "Autonomous retro that writes docs": "Always, and it edits the docs itself"
+  },
+  "learning.factory-backlog": {
+    "Separate improvement list": "On their own list",
+    "Same tracker, factory project": "With all other work",
+    "Fully automatic fixes": "Nowhere, agents fix them at once"
+  },
+  "learning.retro-context-prs": {
+    "Fix the output only": "They do not, only the result is fixed",
+    "Queue, propose and approve context PRs": "Collected, proposed, and approved by you"
+  },
+  "run_records.journal": {
+    "JSONL journal per run, keyed by ticket": "One log per run",
+    "Global event log": "One log for everything",
+    "Structured history in the plan file": "Inside the plan",
+    "Manual notes": "Notes by hand"
+  },
+  "run_records.branch-commit-policy": {
+    "Keep records external, say so in CLAUDE.md": "No, keep them outside",
+    "Commit on branch, strip on merge": "On the branch, removed at merge",
+    "Commit and keep forever": "Yes, forever",
+    "No policy": "No rule"
+  },
+  "run_records.prompt-experiment-log": {
+    "Trial entry required on every skill edit": "A note with every change",
+    "Golden-case evals with a calibrated judge": "Test each change on known cases",
+    "experiments.md by hand": "A list kept by hand",
+    "No log": "Not at all"
+  },
+  "run_records.session-archive-mining": {
+    "Weekly review section: repeated corrections": "A weekly look at repeats",
+    "Background-agent proposals to shared knowledge pages": "An agent proposes new shared notes",
+    "Periodic review agent plus asking the human": "An agent looks now and then, and asks you",
+    "Manual transcript review": "Read old sessions by hand"
+  },
+  "metrics.token-cost-per-feature": {
+    "Read the vendor bill": "Look at the bill",
+    "Tag runs with the ticket id and sum": "Label each run with its ticket",
+    "Full observability platform": "A monitoring service"
+  },
+  "metrics.regression-watch": {
+    "Wait for complaints": "Someone complains",
+    "Thresholds plus an alert file": "A limit that sets off an alert",
+    "Hosted monitoring": "A monitoring service"
+  },
+  "evals.model-upgrade-rerun": {
+    "Swap and hope": "Switch and hope",
+    "Re-tune then sanity check": "Adjust, then a quick check",
+    "Triggered golden-case rerun": "Rerun your known cases"
+  },
+  "evals.scaffold-rollback": {
+    "Never remove": "Never",
+    "Remove on gut feeling": "When it feels right",
+    "A/B on golden cases with a restore note": "After a test with and without them"
+  },
+  "evals.model-matrix-and-skill-lifecycle": {
+    "Single-model spot checks": "Spot checks on one model",
+    "Model matrix, trials and a registry lifecycle": "Test every skill on every model"
+  },
+  "context.enforcement": {
+    "Hooks and verifiers for rules that must hold": "Code for what must never break",
+    "Prose-only rules with human review": "Written rules, checked by a person",
+    "Mixed: constraint pyramid with each rule at its lowest layer": "Each rule as deep in code as possible",
+    "Everything as hooks": "Code for everything"
+  },
+  "context.design-skills-placement": {
+    "A separate design plugin owns the token guide": "In one shared plugin",
+    "A DESIGN.md in each repo": "In a design file per project",
+    "A design-system server agents query": "On a server agents ask"
+  },
+  "context.factory-plugin-shape": {
+    "Plugin holds workflow, repo holds practices": "Share the steps, keep the habits",
+    "Everything in the plugin": "Share everything",
+    "Everything in each repo": "Share nothing"
+  },
+  "context.retrieval": {
+    "Grep, glob and file tools (agentic search)": "Search the files",
+    "Tools and MCP that fetch on demand": "Tools that fetch what is needed",
+    "Semantic (embedding) search": "Search by meaning",
+    "Hybrid search with rerank": "Both kinds of search, then sorted",
+    "Repo map or code graph (AST)": "A map of the code"
+  },
+  "security.credential-isolation": {
+    "Isolated host with a broker and scoped tokens": "A separate machine hands out short keys",
+    "Env files outside repos, typed by hand": "In files outside the project",
+    "Vendor cloud runner with secret vault": "In the vendor’s cloud vault",
+    "Secrets in the repo or chat": "In the project or the chat"
+  },
+  "security.sensitive-check-output": {
+    "Prose rule only": "A written rule",
+    "Aggregate-only checks with a scrubber and deny rules": "Print only totals, and block the rest"
+  },
+  "environment.parallel-harness-hygiene": {
+    "Trust agent prose": "Trust the agents",
+    "Lint the harness rules in scripts and templates": "Scripts check it"
+  },
+  "human_roles.try-before-merge": {
+    "Per-worktree preview plus a journey": "Open a preview and click through",
+    "Screenshots from the agent": "Look at screenshots",
+    "Code review only": "Only read the code",
+    "Merge to a staging preview first": "Try it on a test site"
+  },
+  "environment.slack-channel": {
+    "Agents draft, a person posts": "Agents draft, a person sends",
+    "A bot app posts and takes commands": "A bot writes and takes orders",
+    "No chat: tracker and PR only": "Not at all"
+  },
+  "baseline.repo-coverage": {
+    "One pilot repo first": "One project first",
+    "Repos in waves by readiness": "A few at a time, the readiest first",
+    "Every active repo at once": "All of them at once"
+  },
+  "baseline.instrumentation": {
+    "Journal per run in analytics": "A log of every run, in one place",
+    "Journal committed on the branch": "A log saved with the code",
+    "Session capture tool only": "Recorded sessions only"
+  },
+  "baseline.baseline-snapshot": {
+    "Replay 8 weeks of history": "From the last 8 weeks of history",
+    "Instrument first, then wait 8 weeks": "Measure for 8 weeks first",
+    "Self-reported estimate": "Your own estimate"
+  },
+  "baseline.improvement-scorecard": {
+    "Trials with baseline delta": "Try it and compare the numbers",
+    "Evals only": "Only by tests",
+    "Gut feel at the weekly review": "By feel, once a week"
+  },
+  "environment.always-on-server": {
+    "Laptop only": "Your laptop",
+    "Team always-on server + multiplexer": "A team server that is always on",
+    "Disposable cloud sandboxes with warm snapshots": "A fresh cloud machine each time",
+    "Vendor background agents": "The vendor’s machines"
+  },
+  "environment.cloud-agent-runners": {
+    "Do not use cloud yet": "Not yet",
+    "Vendor hosted background agent": "Yes, run by the vendor",
+    "CI-triggered agent": "Yes, started by your checks",
+    "Scheduled cloud routine": "Yes, on a schedule"
+  },
+  "environment.agents-platform-runtime": {
+    "Local first, move stations to a platform one by one": "Yours first, then move step by step",
+    "Local only": "Only yours",
+    "Platform from day one": "The platform from day one"
+  },
+  "environment.agent-runtime-panes": {
+    "Agent-aware pane manager": "A screen made for agents",
+    "Plain tmux or screen": "A plain terminal",
+    "Headless runs with log files": "In the background, with logs",
+    "IDE-integrated agents": "Inside your editor"
+  },
+  "environment.agent-observability": {
+    "Extend the existing event and fleet tooling": "Add to the tools you have",
+    "Hosted LLM observability platform": "A monitoring service",
+    "Logs only": "Only logs",
+    "Notify on completion only": "Only a message when done"
+  },
+  "environment.cost-and-rate-caps": {
+    "Budgets in a loop-caps file, enforced by the runner": "A limit the runner enforces",
+    "Metering proxy with a single key": "One gate that counts all use",
+    "Provider-side credit limit only": "Only the vendor’s limit",
+    "Prompt instruction to be frugal": "Ask the agent to be careful"
+  },
+  "triage.size-classifier": {
+    "Enum classifier plus path floor": "A model picks a size, risky files raise it",
+    "Rules only": "Fixed rules",
+    "Dynamic in-session adaptation": "The agent adjusts as it works"
+  },
+  "triage.scheduled-triage-loop": {
+    "Daily propose-only loop": "Every day, an agent only suggests",
+    "Hourly team loop": "Every hour, for the whole team",
+    "Weekly review only": "Once a week, by a person",
+    "Prototype-first (YOLO)": "Skip sorting, build a prototype"
+  },
+  "product.prototype-and-brief": {
+    "Prototype first plus a short behavioural brief": "A prototype and a short brief",
+    "Live prototype as the product document (Vercel v0)": "A live prototype, no document",
+    "Prompt set as the new PRD (success criteria as evals)": "A list of examples it must pass",
+    "Wireframes required with strategy documents": "A strategy page with sketches"
+  },
+  "product.design-system": {
+    "Design-system server and skills (MCP)": "From a design server they can ask",
+    "Semantic tokens and a component registry in the repo, CI rejects raw values": "From named colors and parts in the code",
+    "DESIGN.md file (portable design context)": "From one design file",
+    "Visual reference: screenshots compared with the design (Uber Slate, Ramp)": "From screenshots of the design",
+    "None: the model picks the style": "They do not, the model picks"
+  },
+  "product.decision-flow": {
+    "Async DACI: named decider, comment window, escalation ladder": "One person decides, others comment until a date",
+    "Weekly review of open decisions": "A weekly meeting on open decisions",
+    "Owner decides alone, one line in the plan": "The owner decides and writes one line"
+  },
+  "spec.ticket-spec-file": {
+    "docs/plans/<ticket>.md in the repo": "In the project, one file per ticket",
+    "Canonical plan.json with a generated view": "As data, with a page made from it",
+    ".runs/<ticket>/spec.md outside the repo": "Outside the project, per run",
+    "Prompt summary": "Only in the prompt"
+  },
+  "spec.feature-registry": {
+    "No registry, progress lives in plans": "No list, the plans are enough",
+    "Feature registry with derived pass state": "A list of features, marked by their tests",
+    "Spec per change, deltas only": "A note per change"
+  },
+  "planning.parallel-decomposition": {
+    "Plan mode steps": "Steps in the plan",
+    "Decisions-tab artifact with a Steps tab": "Steps on a plan page",
+    "Explicit dependency graph with validated ids": "Pieces that say what they wait for",
+    "Critic checks the split": "A critic checks the split",
+    "Lanes keyed to the architecture diff": "One piece per part of the structure"
+  },
+  "planning.plan-lint-and-checks": {
+    "Plan mode, no machine check": "Nothing, you read it",
+    "Decisions-tab artifact with a plan lint script": "A script on the plan page",
+    "Schema validator with referential rules": "A script that checks every link",
+    "Cross-family reviewer of the checks": "A model from another company",
+    "Lint keyed to the architecture diff": "A script that compares it with the structure"
+  },
+  "orchestration_model.who-orchestrates": {
+    "Code engine / state machine": "Fixed code",
+    "LLM coordinator": "An agent in charge",
+    "LLM-written script run as code (hybrid: draft, commit, rerun)": "An agent writes a script, code runs it",
+    "Surrounding infrastructure": "The tools around it, such as CI",
+    "Human as orchestrator": "You"
+  },
+  "orchestration_model.caps": {
+    "Concurrency ceilings (16 concurrent, 1,000 total per run)": "How many agents may run",
+    "Retry rounds: fixed count, escalate once": "How many times it may retry",
+    "Dry-round stop for discovery loops": "Stop when nothing new turns up",
+    "Token and money budget per run": "A budget per run",
+    "No cap, observe spend only": "No limit, only watch the cost",
+    "Approved-loops file for unattended loops": "A list of loops that may run alone"
+  },
+  "topology.model-router": {
+    "Static role tiers": "A fixed model per role",
+    "Size and risk classifier first": "By size and risk of the task",
+    "Empirical per-step routing": "By measured results per step",
+    "One model everywhere": "One model for everything"
+  },
+  "topology.subagent-lanes": {
+    "Lead plus worktree lanes on an always-on host": "Each in its own copy, on one server",
+    "Inline sub-agents in one session": "Helpers inside one session",
+    "Vendor cloud runners": "In the vendor’s cloud",
+    "Single agent plus tools": "They do not, one agent works"
+  },
+  "verification.e2e-proof": {
+    "Preview deploy plus a QA agent": "An agent clicks through a preview",
+    "Local run in the worktree": "A run on the builder’s own machine",
+    "Scenario evals for agents and jobs": "A set of test situations"
+  },
+  "verification.holdout-scenarios": {
+    "Held-back eval cases": "With your test cases, held back",
+    "Private scenario repo": "In a private project",
+    "Standing control group": "In a group of tasks left unchanged"
+  },
+  "product_verify.accessibility": {
+    "Automated checks only (axe in CI)": "Automatic checks",
+    "Automated checks plus a short manual pass": "Automatic checks and a short try by hand",
+    "AI accessibility review agent on pull requests": "An agent reviews each change",
+    "No accessibility check": "Not at all"
+  },
+  "product_verify.visual-check": {
+    "Headless screenshots at breakpoints attached to the PR": "Screenshots in several sizes",
+    "Pixel diff against stored baselines (Playwright, Storybook tools)": "Compare it with the last good picture",
+    "Agent looks at the rendered image before the diff": "An agent looks at the picture first",
+    "Eyeball the preview yourself": "Look at it yourself"
+  },
+  "review.cross-family-review": {
+    "Cross-harness review script": "A model from another company",
+    "Same family, fresh session": "The same model, starting fresh",
+    "Always two reviewers": "Always two reviewers"
+  },
+  "review.plan-conformance": {
+    "Files plus steps script": "A script compares files and steps",
+    "Conformance lens": "A reviewer who only checks the plan",
+    "Before and after diagrams": "Drawings from before and after"
+  },
+  "review.findings-as-data": {
+    "JSONL ledger with outcomes": "In a log, with what became of each",
+    "Findings in the issue tracker": "With your other tickets",
+    "Incident-replay eval": "In tests that replay old failures"
+  },
+  "deploy.release-pipeline": {
+    "One release script per repo, human-triggered": "One script, started by a person",
+    "Merge equals deploy with auto-rollback": "Every merge goes out, bad ones come back",
+    "Feature flags plus progressive rollout": "Switched on for a few people first",
+    "Auto-release on every push": "Every push goes out"
+  },
+  "deploy.rollback-path": {
+    "rollback.sh with a pinned tag, tested once": "A script you have tried once",
+    "Feature flag off": "Switch the feature off",
+    "Blue/green switch": "Switch back to the old copy",
+    "GitOps pin revert with auto-remediation": "The system returns to the last version",
+    "Git revert only": "Undo the change in git"
+  },
+  "monitoring.post-merge-watch-loop": {
+    "Timed loop in the approved-loops file": "An agent, for a set time",
+    "Continuous production monitoring with paging": "A service that alerts someone",
+    "Alert filter with a standing-instructions file": "An agent sorts alerts by your rules",
+    "Look at it when something breaks": "Nobody, until something breaks"
+  },
+  "product_ship.product-analytics": {
+    "Tracking plan written with the feature, events named in the spec": "Decide what to count with the feature",
+    "Agent-readable analytics (PostHog-style)": "Numbers that agents can read",
+    "Learning goals before outcome goals": "Ask what you want to learn first",
+    "No analytics until there are users": "Not until there are users"
+  },
+  "product_ship.experiments-and-flags": {
+    "Every agent change behind a flag with a kill switch": "Behind a switch you can turn off",
+    "Guarded rollout with metric guardrails and auto-rollback": "A few users first, back if numbers drop",
+    "A/B experiments, after error analysis": "Two versions side by side",
+    "No flags: revert on failure": "No switch, undo it when it fails"
+  },
+  "run_records.run-folder": {
+    "Per-ticket folder plus journal": "A folder per ticket, and a log",
+    "Global ledgers only": "One shared log",
+    "Transcripts only": "Only the conversations",
+    "Full traces before autonomy": "Every step, before agents work alone"
+  },
+  "metrics.north-star-numbers": {
+    "Many dashboards": "Many charts",
+    "Three north stars from the journal": "Three numbers from the log",
+    "Delivery metrics only": "Only how fast you deliver"
+  },
+  "evals.golden-cases": {
+    "Spot checks by hand": "Try things by hand",
+    "Golden cases with code graders first": "Known cases, checked by code first",
+    "Incident-replay reviewer eval": "Replay old failures for the reviewer"
+  },
+  "product_learn.in-product-feedback": {
+    "Feedback form streaming into the queue": "A form that opens a ticket",
+    "Thumbs up or down on AI output": "Thumbs up or down",
+    "Usage signals and dogfooding (exposure hours, D7 retention, fresh sign-up)": "From how people use it",
+    "Ask users directly": "Ask people directly"
+  },
+  "product_learn.error-telemetry": {
+    "Sentry-style error telemetry into the triage loop": "Each error goes to the waiting work",
+    "Agent proposes fixes from bug reports and telemetry": "An agent suggests a fix",
+    "OpenTelemetry traces for product and agent runs": "Follow each request from start to end",
+    "Logs only, read when something breaks": "Read the logs when something breaks"
+  },
+  "context.external-store": {
+    "Second-brain library plus a summary per repo": "A library, with a summary per project",
+    "Cross-repo context repo in git": "A shared project in git",
+    "Team wiki": "The team wiki",
+    "Everything in repo files (no external store)": "Only in each project",
+    "Code knowledge graph": "A map of all the code",
+    "Owner-approved updates (agent proposes, owner approves)": "Agents suggest, the owner approves",
+    "Tribal-knowledge capture passes": "Interview the people who know"
+  },
+  "context.memory": {
+    "Notes file and scratchpad plus compaction": "Notes, and a summary of long sessions",
+    "Filesystem memory (files the agent reads and writes)": "Files it reads and writes",
+    "Fact-extraction memory products (mem0, Graphiti, Cognee)": "A product that collects facts",
+    "Path-scoped learned memory served by tools": "Notes that load with the files they concern",
+    "No cross-session memory": "Nothing"
+  },
+  "environment.sandbox": {
+    "OS-level sandbox in the harness": "In a closed area on your machine",
+    "Dedicated host as the blast radius": "On a machine of their own",
+    "Container or devcontainer per repo": "In a container per project",
+    "MicroVM or cloud sandbox": "In a small machine in the cloud"
+  },
+  "environment.worktree-per-task": {
+    "Harness-native worktrees": "The agent tool makes a copy per task",
+    "Script-created worktrees with a lock": "Your script makes and locks a copy",
+    "Wave-scheduled fixed slots": "A fixed number of places, in rounds",
+    "Containers or cloud sandboxes": "A container per task"
+  },
+  "environment.bootable-preview-env": {
+    "Worktree compose plus seed script": "A script starts it with sample data",
+    "Hosted per-PR preview": "A preview online for each change",
+    "Snapshot sandbox": "A saved machine you can wake",
+    "No preview, human verifies": "No copy, a person checks later"
+  },
+  "environment.agent-hosts": {
+    "Two hosts with a written routing rule": "Two machines and a written rule",
+    "Laptop only": "Everything on the laptop",
+    "Add disposable cloud sandboxes": "Add cloud machines when needed",
+    "Vendor background agents": "In the vendor’s cloud"
+  },
+  "environment.concurrency-and-queues": {
+    "Lane caps in executor config": "A limit per kind of work",
+    "Real task queue": "A real queue",
+    "Prompt-level limits": "A sentence in the prompt",
+    "Workflow-level cap only": "One limit per run"
+  },
+  "environment.agent-secrets": {
+    "Env files outside repos plus scoped tokens": "From files outside the project",
+    "Proxy holds keys": "A gate adds them, agents never see them",
+    "Vault with short-lived tokens": "Short-lived ones from a vault",
+    "Secrets in the prompt or repo": "In the prompt or the project"
+  },
+  "security.path-risk-router": {
+    "Path map read by the task gate": "A list of risky folders",
+    "Risk assessment by a model": "A model judges each change",
+    "One level for all changes": "Treat all changes the same",
+    "Autonomy graded by change class": "By the kind of change"
+  },
+  "human_roles.three-checkpoints": {
+    "Three fixed gates": "At three fixed points",
+    "Gates at plan, outcome and knowledge": "Plan, result, and what was learned",
+    "IDE babysitting": "Watch every step",
+    "No human review": "Nowhere"
+  },
+  "human_roles.async-interrupt-inbox": {
+    "Board-backed question queue with push": "One list that notifies you",
+    "Chat channel only": "In the team chat",
+    "Watch the panes": "Watch the agents work",
+    "Advisor agent first": "Another agent answers first"
+  },
+  "baseline.metrics-catalog": {
+    "Three north-star numbers only": "Three main numbers",
+    "Full DORA-style set": "The full set for software teams",
+    "Spend as the only number": "Only the cost"
   }
 }

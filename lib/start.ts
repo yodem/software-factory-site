@@ -31,11 +31,11 @@ Where to look:
 
 How to answer each question below:
 - "today" is one or two sentences on what happens now, with the file or place where you saw it.
-- "choice" is an option that matches what the project does today. Add it only when it clearly matches, and copy the option's name exactly. Use one line for each option that matches. When it is not clear, write only "today".
-- When you found nothing about a question, leave the whole question out.
+- "choice" is an option that matches what the project does today. Add it only when it clearly matches, and copy the option's name exactly. Use one line for each option that matches. When it is not clear, or only a part of the option matches, write only "today".
+- When you looked and the project clearly has nothing for a question, write "today: Nothing yet." and where you looked. When you cannot tell, leave the whole question out.
 - Never guess, and do not give advice. I decide later how I want it.
-- Never include passwords, keys or other secrets, names of customers, or private data. Do not open files that hold secrets, such as .env.
-- To see what a question or an option means, read ${site}/agents/<id>.md
+- Never include passwords, keys or other secrets, names of people or customers, or private data. Do not open files that hold secrets, such as .env.
+- To see what every question and option means, one line each, read ${site}/agents/options.md
 
 Give the answer as one code block in exactly this format, with both marker lines. This is an example, not my project:
 

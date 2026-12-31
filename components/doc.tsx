@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { detailsOf, LEVELS, path } from '@/lib/levels'
 import { ROOMS } from '@/lib/rooms'
 import { clearAnswer, setAnswer, setLevel, useSaved, useTemplate } from '@/lib/store'
+import { isNow, NOW } from '@/lib/starter'
 import { isDecided } from '@/lib/template'
 import { setView } from '@/lib/view'
 import { Inline } from './text'
@@ -13,6 +14,8 @@ export type Q = { id: string; slug: string; room: string; ask: string; lead: str
 const web = (u?: string) => !!u && /^https?:/.test(u)
 const list = (x: string[]) => x.map((s) => s.replace(/[.;]\s*$/, '')).join('; ') + '.'
 
+/** The note about today, with the plain names of the options it mentions. */
+const todayText = (t: string, options: Opt[]) => { const [first, ...rest] = t.split('\n'), names = first.startsWith(NOW) ? first.slice(NOW.length).split(' + ').map((n) => options.find((o) => o.name === n)?.short ?? n).join(' + ') + '.' : first; return [names, ...rest].join(' ') }
 /** The same guide as one page to read from top to bottom. Everything is written out; nothing has to be opened. Answers are shared with the factory. */
 export default function Doc({ qs }: { qs: Q[] }) {
   const { answers, level = 1 } = useTemplate(), saved = useSaved(), ids = path(level), all = qs.filter((q) => ids.includes(q.id))
@@ -30,9 +33,9 @@ export default function Doc({ qs }: { qs: Q[] }) {
         {all.filter((q) => q.room === r.id).map((q) => { const a = answers[q.id] ?? { picks: [] }, small = q.small.filter((x) => detailsOf(q.id, level).includes(x.id))
           const pick = (name: string) => setAnswer(q.id, { skipped: false, picks: a.picks.includes(name) ? a.picks.filter((p) => p !== name) : [...a.picks, name] })
           return <div className="q" key={q.id} id={q.slug} role="group" aria-labelledby={`${q.slug}-h`}>
-            <h3 id={`${q.slug}-h`}>{q.ask}</h3><p><Inline>{q.lead}</Inline></p>
+            <h3 id={`${q.slug}-h`}>{q.ask}</h3><p><Inline>{q.lead}</Inline></p>{a.today?.trim() && <p className="now"><b>What you do today:</b> {todayText(a.today, q.options)}</p>}
             {q.options.map((o, i) => <div className="o" key={o.name}>
-              <label><input type="checkbox" checked={a.picks.includes(o.name)} onChange={() => pick(o.name)} aria-describedby={`${q.slug}-${i}`} /> <b>{o.short}</b>{o.suggested && ' (suggested)'}</label>
+              <label><input type="checkbox" checked={a.picks.includes(o.name)} onChange={() => pick(o.name)} aria-describedby={`${q.slug}-${i}`} /> <b>{o.short}</b>{o.suggested && ' (suggested)'}{isNow(a.today, o.name) && ' (you do this today)'}</label>
               <div id={`${q.slug}-${i}`}><p><Inline>{o.what}</Inline> <b>Good when:</b> <Inline>{o.fits}</Inline></p></div>
               {o.sample && <pre tabIndex={0}>{o.sample}</pre>}
               {o.pros.length > 0 && <p><b>For:</b> <Inline>{list(o.pros)}</Inline></p>}{o.cons.length > 0 && <p><b>Against:</b> <Inline>{list(o.cons)}</Inline></p>}

@@ -91,7 +91,7 @@ test('stations and machines work from the keyboard', async ({ page }) => {
 test('small decisions are set for you, can be changed, and a standard goes into the prompt', async ({ page }) => {
   await start(page, 2); await page.goto('/verify/verify-entrypoint/')
   await page.locator('.pick').first().click(); await page.getByText('1 small decision, set for you').click()
-  await page.getByRole('link', { name: 'Change: Mechanical checks outside the LLM' }).click(); await expect(page.getByRole('link', { name: 'Detail of: Single verify entry point' })).toBeVisible()
+  await page.getByRole('link', { name: 'Change: How will you know an agent did not change the tests?' }).click(); await expect(page.getByRole('link', { name: 'Detail of: Single verify entry point' })).toBeVisible()
   await page.goto('/review/lens-library/'); await page.getByRole('button', { name: 'Your team’s standard' }).click(); await page.getByRole('button', { name: 'Fill in a starting point' }).click()
   await expect(page.locator('#std')).toHaveValue(/Security: input, permissions, secrets/); await page.keyboard.press('Escape')
   await page.goto('/output/'); const p = await page.locator('#prompt').inputValue(); expect(p).toContain('- Product: is this what the user needed'); expect(p).toContain("Details, set to the guide's suggestion:")

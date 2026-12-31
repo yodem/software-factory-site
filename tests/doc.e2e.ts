@@ -27,3 +27,8 @@ for (const scheme of ['light', 'dark'] as const) test(`the document is accessibl
   await page.emulateMedia({ colorScheme: scheme }); await page.goto('/doc/'); const r = await new AxeBuilder({ page }).analyze()
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.slice(0, 2).map((n) => n.html.slice(0, 140)).join(' | ')}`)).toEqual([])
 })
+test('the document says what you do today, and marks the option it matches', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('factory-template', JSON.stringify({ level: 1, extra: '', answers: { 'verification.verify-entrypoint': { picks: [], today: 'Now: Per-repo verify script\nCI calls it. Seen in scripts/verify.sh.' } } })))
+  await page.goto('/doc/'); const q = page.locator('#verify-entrypoint'); await expect(q.locator('.now')).toContainText('Seen in scripts/verify.sh.')
+  await expect(q.getByText('(you do this today)')).toHaveCount(1); await expect(page.locator('.now')).toHaveCount(1); await expect(q.getByRole('checkbox', { checked: true })).toHaveCount(0)
+})

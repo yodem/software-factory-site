@@ -3,6 +3,7 @@ import { decisions } from '../lib/content.ts'
 import { DETAILS, PARTS, path } from '../lib/levels.ts'
 import { PLAIN } from '../lib/plain.ts'
 import { ROOMS } from '../lib/rooms.ts'
+import short from '../lib/short.json'
 import { standardOf, WANTED } from '../lib/standards.ts'
 
 const TODAY = 'baseline.current-state-inventory'
@@ -36,4 +37,9 @@ test('a starting text for a standard reads as how you want it from now on', () =
 test('our own words: no old room name, no em dash', () => {
   const words = JSON.stringify([PLAIN, ROOMS.map(({ name, question, about, first }) => [name, question, about, first.ask]), PARTS.map((p) => [p.name, p.does])])
   expect(words).not.toMatch(/groundwork|foundation|\u2014/i); expect(ROOMS.find((r) => r.id === 'groundwork')!.name).toBe('Setup')
+})
+
+test('every option of all 110 decisions has a plain short name of at most 9 words, and no two are the same', () => {
+  const all = short as Record<string, Record<string, string>>
+  for (const d of decisions) { const names = d.options.map((o) => all[d.id]?.[o.name]); expect(names.filter((n) => !n), d.id).toEqual([]); expect(new Set(names).size, d.id).toBe(names.length); for (const n of names) expect(n!.split(/\s+/).length, n).toBeLessThanOrEqual(9) }
 })
