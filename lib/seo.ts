@@ -50,11 +50,11 @@ export function choices(names: string[], suggested: string[]) {
 }
 
 const PICTURE = { url: `${SITE}/og.png`, width: 1200, height: 630, alt: 'Build your own software factory, over a picture of the factory at dusk' }
-/** `file` is the plain copy of the page for agents. */
-export function meta(path: string, title: string, description: string, file = '/llms.txt', type: 'website' | 'article' = 'website'): Metadata {
+/** `file` is the Markdown copy of the page for agents. A page that has none names none. */
+export function meta(path: string, title: string, description: string, file?: string, type: 'website' | 'article' = 'website'): Metadata {
   const url = SITE + path
   return {
-    title, description, alternates: { canonical: url, types: { 'text/markdown': SITE + file } },
+    title, description, alternates: { canonical: url, ...(file && { types: { 'text/markdown': SITE + file } }) },
     openGraph: { title, description, url, type, siteName: NAME, images: [PICTURE] },
     twitter: { card: 'summary_large_image', title, description, images: [PICTURE.url] },
   }

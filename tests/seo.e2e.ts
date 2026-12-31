@@ -140,20 +140,22 @@ test('the words are seen on home and cover no sign, at every size', async ({ pag
   await page.goto('/doc/'); await expect(page.locator('.doc .what')).toBeVisible()
 })
 
+const OWN: Record<string, string> = { '/': 'home', '/start/': 'start', '/guide/': 'guide' }
 const agentFiles = async (request: APIRequestContext) => {
   const txt = await (await request.get('/llms.txt')).text()
   return { txt, files: [...new Set([...txt.matchAll(/\/agents\/([\w.-]+)\.md/g)].map((m) => m[1]))] }
 }
 
-test('every page links its Markdown copy, and the copy is there', async ({ page, request }) => {
+test('a page links a Markdown copy only when it has one, and the copy is there', async ({ page, request }) => {
   const { site, pages } = await read(page, request), seen = new Map<string, string>()
   for (const p of pages) {
     const [a, b, c] = parts(p.path), k = kind(p.path)
     const want = k === 'question' ? `${p.path.slice(1)}` : ''
     const d = decisions.find((x) => (want ? x.room === a && x.slug === b : k === 'guide-decision' && x.room === b && x.slug === c))
-    const file = d ? `/agents/${d.id}.md` : k === 'room' ? `/agents/${a}.md` : k === 'guide-room' ? `/agents/${b}.md` : k === 'doc' || k === 'guide' ? '/llms-full.txt' : '/llms.txt'
-    expect(p.markdown, p.path).toEqual([site + file])
-    seen.set(file, '')
+    const file = d ? `/agents/${d.id}.md` : k === 'room' ? `/agents/${a}.md` : k === 'guide-room' ? `/agents/${b}.md` : OWN[p.path] ? `/agents/${OWN[p.path]}.md` : ''
+    // the document and the template have none: one says it in other words, the other is yours alone
+    expect(p.markdown, p.path).toEqual(file ? [site + file] : [])
+    if (file) seen.set(file, '')
   }
   for (const f of seen.keys()) { const r = await request.get(f); expect(r.status(), f).toBe(200); expect((await r.text()).startsWith('# '), f).toBe(true) }
 })
@@ -162,9 +164,9 @@ test('each Markdown copy names its page, in its first lines and in a canonical h
   const { site } = await read(page, request), { files } = await agentFiles(request)
   expect(files.length).toBeGreaterThan(decisions.length)
   const rules = (JSON.parse(fs.readFileSync('vercel.json', 'utf8')).headers ?? []) as { source: string; headers: { key: string; value: string }[] }[]
-  for (const f of files) {
+  for (const f of [...files, ...Object.values(OWN)]) {
     const d = decisions.find((x) => x.id === f), r = ROOMS.find((x) => x.id === f)
-    const path = d ? `/guide/${d.room}/${d.slug}/` : r ? `/guide/${r.id}/` : '/guide/'
+    const path = d ? `/guide/${d.room}/${d.slug}/` : r ? `/guide/${r.id}/` : Object.keys(OWN).find((p) => OWN[p] === f) ?? '/guide/'
     const res = await request.get(`/agents/${f}.md`)
     expect((await res.text()).split('\n').slice(0, 14), f).toContain(`page: ${site}${path}`)
     const hits = rules.flatMap((rule) => { const m = new RegExp(`^${rule.source.replace(/\./g, '\\.').replace(':slug', '([^/.]+)')}$`).exec(`/agents/${f}.md`); return m ? rule.headers.map((h) => h.value.replace(':slug', m[1] ?? '')) : [] })

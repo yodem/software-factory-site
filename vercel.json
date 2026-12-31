@@ -2,6 +2,9 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "headers": [
+    { "source": "/agents/home.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/>; rel=\"canonical\"" }] },
+    { "source": "/agents/start.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/start/>; rel=\"canonical\"" }] },
+    { "source": "/agents/guide.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/guide/>; rel=\"canonical\"" }] },
     { "source": "/agents/options.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/guide/>; rel=\"canonical\"" }] },
     { "source": "/agents/intake.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/guide/intake/>; rel=\"canonical\"" }] },
     { "source": "/agents/product.md", "headers": [{ "key": "Link", "value": "<https://software-factory-site.vercel.app/guide/product/>; rel=\"canonical\"" }] },

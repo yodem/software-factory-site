@@ -40,10 +40,46 @@ test('the template lists Setup first, without a number', () => {
   const md = renderTemplate(empty, index, site, 'd')
   expect(md.match(/^## .*/gm)!.slice(0, 2)).toEqual(['## Setup', '## 1. Intake']); expect(md).not.toMatch(/\d\. Setup/)
 })
-test('answers saved before the two new questions still load, and leave them open', () => {
-  const old: Template = { level: 2, extra: '', answers: { 'intake.ticket-template': { picks: ['Problem / Idea / Direction'] }, 'intake.source-connectors': { picks: ['Chat-first gateway'] } } }
-  const r = parseTemplate(renderTemplate(old, index, site, 'd'), index)
-  expect(r.warnings).toEqual([]); expect(r.template).toEqual(old)
+test('a template saved before the two new questions still loads, and leaves them open', () => {
+  // written out as the live version writes it: the old room numbers, and no word of the new questions
+  const old = `# My software factory
+
+format: software-factory-template/1
+updated: 2026-12-01
+level: beginner
+guide: https://software-factory-site.vercel.app
+
+This file says what my factory is meant to be. When the factory changes, this file changes too.
+A "today" line says how we work now. A "standard" line says how we want it from now on.
+Undecided lines carry the guide's suggestion in square brackets. A suggestion is not my decision.
+
+## 1. Intake
+
+How should work get in?
+
+### Ticket template
+- id: intake.ticket-template
+- status: decided
+- choice: Problem / Idea / Direction
+- more: https://software-factory-site.vercel.app/agents/intake.ticket-template.md
+
+Not decided yet:
+
+- \`intake.source-connectors\` Source connectors [Chat-first gateway]
+
+## 9. Setup
+
+What should every other room be able to count on?
+
+### Map file
+- id: context.map-file
+- status: decided
+- choice: Short index map pointing to docs
+- more: https://software-factory-site.vercel.app/agents/context.map-file.md
+`
+  const r = parseTemplate(old, index)
+  expect(r.warnings).toEqual([])
+  expect(r.template).toEqual({ level: 1, extra: '', answers: { 'intake.ticket-template': { picks: ['Problem / Idea / Direction'] }, 'context.map-file': { picks: ['Short index map pointing to docs'] } } })
 })
 test('text that is not a template gives nothing', () => expect(parseTemplate('hello', index).found).toBe(0))
 test('a note without a choice stays open', () => {

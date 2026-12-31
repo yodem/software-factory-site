@@ -8,7 +8,7 @@ import { Crumbs, meta, titled } from '@/lib/seo'
 import { shortName } from '@/lib/short'
 import { standardOf } from '@/lib/standards'
 
-export const metadata: Metadata = meta('/doc/', titled('The whole guide as one document'), 'Every station, question and option on one plain page. No pictures, no movement.', '/llms-full.txt')
+export const metadata: Metadata = meta('/doc/', titled('The whole guide as one document'), 'Every station, question and option on one plain page. No pictures, no movement.')
 export default function Page() {
   const qs: Q[] = path(3).map((id) => {
     const d = decisionById.get(id)!, p = PLAIN[id], room = ROOMS.find((r) => r.id === d.room)!, std = standardOf(d)

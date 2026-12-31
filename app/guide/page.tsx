@@ -6,7 +6,7 @@ import { Inline } from '@/components/text'
 import { byRoom, data, decisionById, index } from '@/lib/content'
 import { LINKS, LISTED, ROOMS } from '@/lib/rooms'
 import { Crumbs, meta, titled } from '@/lib/seo'
-export const metadata: Metadata = meta('/guide/', titled('Full guide: every decision'), 'All 112 decisions behind a software factory, with their options, evidence, examples and standards.', '/llms-full.txt')
+export const metadata: Metadata = meta('/guide/', titled('Full guide: every decision'), 'All 112 decisions behind a software factory, with their options, evidence, examples and standards.', '/agents/guide.md')
 export default function Guide() {
   const o = data.overview
   return <main id="main" className="page">
