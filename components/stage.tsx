@@ -16,6 +16,7 @@ const byId = new Map(PARTS.map((p) => [p.id, p]))
 const clamp = (v: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)))
 /** In a room, the machines stand in the left part of the picture; the rest is wall, for the card to lie on. The same at every level, so nothing moves. */
 const busyOf = (room: string) => Math.max(...Object.values(S.rooms[`${room}-3`]).map((s) => s.b[0] + s.b[2])) + 40
+const leftOf = (room: string) => Math.min(...Object.values(S.rooms[`${room}-3`]).map((s) => s.b[0]))
 type View = { k: number; x: number; y: number }
 const css = (v: View) => ({ transform: `translate(${v.x}px, ${v.y}px) scale(${v.k})` })
 
@@ -48,20 +49,31 @@ export default function Stage({ level, answers, room, part, hot, setHot, covered
   }, [room, w, h, k0])
   const inside = useMemo<View>(() => {
     const busy = room ? busyOf(room) : 1, see = w - covered, k = Math.max(see / busy, h / S.rh, w / S.rw), b = part && parts[part]?.b
-    if (!b) return { k, x: Math.min(0, (see - busy * k) / 2), y: clamp((h - S.rh * k) * .55, h - S.rh * k, 0) }
+    // the whole room, placed by the window alone (the card at its narrowest), so nothing moves between levels: shifted left only as far as the machines need, and never so far that one is cut or the picture stops short of the right edge
+    if (!b) { const beside = narrow ? w : w - Math.min(444, w * .4) - 16, q = Math.max(beside / busy, h / S.rh, w / S.rw)
+      return { k: q, x: narrow ? Math.min(0, (w - busy * q) / 2) : Math.max(Math.min(0, beside - busy * q), w - S.rw * q, Math.min(0, room ? 16 - leftOf(room) * q : 0)), y: clamp((h - S.rh * q) * .55, h - S.rh * q, 0) } }
     const z = Math.min(k * 1.6, 1.15, (see * .72) / b[2])
     const q = Math.max(k, z); return { k: q, x: clamp(see / 2 - (b[0] + b[2] / 2) * q, w - S.rw * q, 0), y: clamp(h * .54 - (b[1] + b[3] / 2) * q, h - S.rh * q, 0) }
-  }, [w, h, covered, part, parts, room])
+  }, [w, h, covered, part, parts, room, narrow])
 
   useEffect(() => { const v = film.current; if (!v) return; if (room || calm) v.pause(); else v.play().catch(() => { /* the still picture stays */ }) }, [room, calm, level])
   const from = useRef<{ x: number; p: number; id: number; moved: boolean } | null>(null)
   const suffix = narrow ? '-s' : '', cur = room ? inside : home
   const spots: Shapes = room ? parts : S.home
   const tb = over ? spots[over]?.b : null, tip = tb && over ? (room ? { name: byId.get(over)!.name, does: byId.get(over)!.does, n: leavesOf(byId.get(over)!, level).length } : (() => { const r = ROOMS.find((x) => x.id === over)!; return { name: r.name, does: r.question, n: 0 } })()) : null
-  // the card never lies on the title or the line under it: it goes under its sign, or where there is no room for that, beside the words
+  // the card never lies on the title or the line under it: it goes under its sign, or where there is no room for that, beside the words.
+  // In a room it keeps off the panel and the window's edges, and where the level switch is in the way it goes under that.
   const card = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
-    const e = card.current; if (!e || room) return
+    const e = card.current; if (!e) return
+    if (room) {
+      const s = box.current!.getBoundingClientRect(), right = Math.min(w, document.querySelector<HTMLElement>('.panel')?.offsetLeft ?? w) - 8
+      let c = e.getBoundingClientRect()
+      if (c.right > right || c.left < 8) { e.style.left = `${Math.max(8, Math.min(c.left, right - c.width)) + c.width / 2}px`; c = e.getBoundingClientRect() }
+      const l = document.querySelector('.lswitch')!.getBoundingClientRect()
+      if (c.top < s.top + 8 || (c.left < l.right + 8 && c.top < l.bottom + 8)) { e.dataset.below = ''; e.style.top = `${l.bottom + 8 - s.top}px` }
+      return
+    }
     const words = [...document.querySelectorAll('.hero h1, .hero p')].flatMap((x) => { const r = document.createRange(); r.selectNodeContents(x); return [...r.getClientRects()] })
     const c = e.getBoundingClientRect(), on = words.filter((r) => c.left < r.right && c.right > r.left && c.top < r.bottom && c.bottom > r.top)
     const sign = box.current!.querySelector(`.sign[href="/${over}/"]`)?.getBoundingClientRect(), s = box.current!.getBoundingClientRect()

@@ -93,6 +93,48 @@ test('the hover card keeps off the title, for every sign and outline', async ({ 
   }
   expect(bad).toEqual([])
 })
+test('in every room the hover card keeps off the level switch, the card and the window’s edge', async ({ page }) => {
+  test.skip(!wide(page), 'a phone shows no hover card'); test.setTimeout(120_000); await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route(/\.(mp4|webp)$/, (r) => r.abort()); await start(page, 3)
+  const bad: string[] = []
+  for (const [width, height] of [[1100, 600], [1440, 900]]) {
+    await page.setViewportSize({ width, height })
+    for (const r of ROOMS) { await page.goto(`/${r.id}/`); await expect(page.locator('.room a').first()).toBeAttached(); await page.evaluate(() => document.fonts.ready)
+      for (const p of PARTS.filter((x) => x.room === r.id)) { const where = `${width}x${height} ${p.id}`
+        await page.mouse.move(width - 2, 2); await expect(page.locator('.tip')).toHaveCount(0)
+        const at = await page.evaluate((id) => { const b = document.querySelector(`[data-part="${id}"] .halo`)!.getBoundingClientRect()
+          for (let i = 1; i < 14; i++) for (let j = 1; j < 14; j++) { const x = b.left + (b.width * i) / 14, y = b.top + (b.height * j) / 14; if (document.elementFromPoint(x, y)?.closest(`[data-part="${id}"]`)) return [x, y] } return null }, p.id)
+        if (!at) { bad.push(`${where}: cannot be reached`); continue }
+        await page.mouse.move(at[0], at[1]); await expect(page.locator('.tip b')).toHaveText(p.name)
+        bad.push(...(await page.evaluate(() => { const c = document.querySelector('.tip')!.getBoundingClientRect(), on = (sel: string) => { const b = document.querySelector(sel)!.getBoundingClientRect(); return c.left < b.right && c.right > b.left && c.top < b.bottom && c.bottom > b.top }
+          return [on('.lswitch') && 'lies on the level switch', on('.panel') && 'lies on the card', (c.left < 0 || c.top < document.querySelector('.stage')!.getBoundingClientRect().top || c.right > innerWidth || c.bottom > innerHeight) && 'leaves the window'].filter(Boolean) })).map((w) => `${where}: ${w}`))
+      }
+    }
+  }
+  expect(bad).toEqual([])
+})
+for (const [width, height] of [[801, 600], [1100, 600], [1280, 720], [1440, 900], [1920, 1080]]) test(`a room’s picture fills the stage, cuts no machine on the left and stays put between levels at ${width}x${height}`, async ({ page }) => {
+  test.skip(!wide(page), 'on a phone the picture is a band over the card'); test.setTimeout(90_000); await page.setViewportSize({ width, height })
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.route(/\.(mp4|webp)$/, (r) => r.abort()); await start(page, 1)
+  const bad: string[] = [], placed = new Map<string, string>()
+  const look = async (url: string, level: number) => {
+    await page.goto(url); await expect(page.locator('.room a').first()).toBeAttached(); await page.locator('.panel[data-size]').waitFor(); await page.evaluate(() => document.fonts.ready)
+    const got = await page.evaluate(() => new Promise<{ gap: boolean; left: number; at: string }>((done) => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const s = document.querySelector('.stage')!.getBoundingClientRect(), e = document.querySelector<HTMLElement>('.picture.room')!, b = e.getBoundingClientRect()
+      done({ gap: b.left > s.left + .5 || b.top > s.top + .5 || b.right < s.right - .5 || b.bottom < s.bottom - .5, left: Math.min(...[...document.querySelectorAll('.room .line')].map((x) => x.getBoundingClientRect().left)) - s.left, at: e.style.transform }) }))))
+    if (got.gap) bad.push(`${url} level ${level}: the picture does not fill the stage`)
+    return got
+  }
+  for (const level of [1, 2, 3]) {
+    await page.evaluate((v) => localStorage.setItem('factory-template', JSON.stringify({ answers: {}, extra: '', level: v })), level).catch(() => { /* no page yet: level 1 is set */ })
+    for (const r of ROOMS) { const got = await look(`/${r.id}/`, level)
+      if (got.left < 8) bad.push(`/${r.id}/ level ${level}: the leftmost machine is ${Math.round(got.left)}px from the left edge`)
+      if (placed.has(r.id) && placed.get(r.id) !== got.at) bad.push(`/${r.id}/ level ${level}: the room moved`)
+      placed.set(r.id, got.at)
+    }
+  }
+  for (const r of ROOMS) { const d = decisions.filter((x) => x.room === r.id).at(-1)!; await look(`/${d.room}/${d.slug}/`, 3) }
+  expect(bad).toEqual([])
+})
 test('an answer saved before Setup left the line still loads, counts and shows on its card', async ({ page }) => {
   // as the browser of an earlier visitor holds it: these ids and option names are those of that time
   const old = { answers: { 'intake.ticket-template': { picks: ['Problem / Idea / Direction'] }, 'spec.validation-first': { picks: ['Unit tests as gate'] }, 'context.map-file': { picks: ['Short index map pointing to docs'], note: 'as we had it' } }, extra: '', level: 1 }
