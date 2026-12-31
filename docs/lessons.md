@@ -62,3 +62,6 @@ Never: rail wagons, toy shapes, objects without a place, an empty yard.
 - Small laptop windows were never tested, and the card scrolled there. The test now starts at 1100x600.
 - Long renders waited hours for one busy machine. Rule: when a queue stands still, look why at once, and move the work instead of waiting.
 - A worker stood inside a wall, and only looking at the finished picture showed it. `sketch.py` now refuses a place too close to a wall.
+- "Some small decisions still have technical names" was really 40 of the bigger questions too; I had only looked at Beginner. Rule: a rule about wording is a test over all of the content.
+- A build that ran in the background replaced the files under the test server, and 30 tests failed for no reason. Rule: never build while tests read the same folder.
+- An upload was refused because it carried the workshop. `.vercelignore` now lists what the site does not need.

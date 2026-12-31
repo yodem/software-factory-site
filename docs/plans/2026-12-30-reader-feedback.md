@@ -30,3 +30,10 @@ What must stay, because they praised it: levels first, the strip under the plant
 
 ## Checks
 `pnpm typecheck`, `pnpm vitest run`, `pnpm build`, Playwright (page, doc, start, motion), then a look at every changed screen, then the same tests on the live site.
+
+## Status, 2026-12-31
+Releases A and B are live, all 13 rows. People move in every room at all three levels.
+- The start prompt was run by a fresh agent on this project: 29 questions noted, no warnings. It led to three fixes in the prompt and to `agents/options.md`.
+- Every option of all 110 decisions has a plain short name (`lib/short.json`, checked in `tests/words.test.ts`).
+- Left as it is: on the home screen at Intermediate and Advanced, the workers those levels add stand still. Their own film takes about 2.5 hours a level on the Mac.
+- Next: three to five readers. Ask what order the work goes in, what they would do first, and where they got stuck.
