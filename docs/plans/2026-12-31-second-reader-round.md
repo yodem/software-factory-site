@@ -2,8 +2,8 @@
 
 kind: feature
 size: standard
-repo: /Users/yotamfromm/dev/software-factory-site
-worktree: /Users/yotamfromm/dev/software-factory-site/.claude/worktrees/feedback-round-2
+repo: yodem/software-factory-site
+worktree: .claude/worktrees/feedback-round-2
 branch: feedback-round-2
 base sha: 4d587aa
 
