@@ -5,6 +5,7 @@ import { detailsOf, LEVELS, path } from '@/lib/levels'
 import { LISTED, titleOf } from '@/lib/rooms'
 import { clearAnswer, setAnswer, setLevel, useSaved, useTemplate } from '@/lib/store'
 import { isNow, NOW } from '@/lib/starter'
+import { WHAT } from '@/lib/seo'
 import { isDecided } from '@/lib/template'
 import { setView } from '@/lib/view'
 import { Inline } from './text'
@@ -24,6 +25,7 @@ export default function Doc({ qs }: { qs: Q[] }) {
     <nav className="toc" aria-label="Contents"><b>Contents</b><ol>{LISTED.map((r) => { const l = all.filter((q) => q.room === r.id), n = l.filter((q) => isDecided(answers[q.id])).length; return <li key={r.id}><a href={`#${r.id}`}>{r.name}</a> <span className="small" aria-label={`${n} of ${l.length} decided`}>{n}/{l.length}</span></li> })}</ol></nav>
     <article>
       <h1>Build your own software factory</h1>
+      <p className="what">{WHAT}</p>
       <p className="lead">The whole guide on one page. Read it from top to bottom, tick what fits your team, and copy your template at the end.</p>
       <p>Have a project already? <Link href="/start/">Let your agent fill in what you do today</Link></p>
       <div className="depth" role="group" aria-label="Level">{LEVELS.map((l) => <button key={l.id} aria-pressed={l.n === level} onClick={() => setLevel(l.n)}>{l.name}: {path(l.n).length} questions</button>)}</div>

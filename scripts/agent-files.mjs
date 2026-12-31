@@ -1,14 +1,16 @@
-// Writes the guide as plain files for agents: one per decision, one per room, llms.txt, sitemap.xml and robots.txt.
+// Writes the guide as plain files for agents: one per decision, one per room, llms.txt, llms-full.txt, sitemap.xml and robots.txt.
 import fs from 'node:fs'
-import { data, decisions, byRoom, topicInfo, topicStandard } from '../lib/content.ts'
+import { data, decisions, decisionById, byRoom, topicInfo, topicStandard } from '../lib/content.ts'
 import { DETAILS, leafLevel, levelId, parentOf } from '../lib/levels.ts'
 import { PLAIN } from '../lib/plain.ts'
+import { FORMAT } from '../lib/template.ts'
 import { LINKS, LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
 
 const site = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 if (!process.env.SITE_URL) console.warn('SITE_URL is not set: the sitemap and llms.txt point at localhost.')
 fs.rmSync('public/agents', { recursive: true, force: true })
 fs.mkdirSync('public/agents', { recursive: true })
+const read = (id) => fs.readFileSync(`public/agents/${id}.md`, 'utf8').trim()
 const list = (xs) => xs.map((x) => `- ${x}`).join('\n')
 const refs = (xs) => list(xs.map((s) => `${s.title}${s.url && s.url !== s.title ? ` ${s.url}` : ''}${s.supports ? ` (${s.supports})` : ''}${s.grade ? ` [${s.grade}]` : ''}`))
 const flat = (v) => (v && typeof v === 'object' ? Object.entries(v).map(([k, x]) => (k === 'example' ? x : `${k.replace(/_/g, ' ')}: ${x}`)).join(' ') : v)
@@ -30,14 +32,38 @@ for (const d of decisions) {
     `## Who does it\n\n${list(d.whoDoesIt.map((w) => `${w.who}: ${w.what} ${w.url ?? ''}`))}`, `## Sources\n\n${refs(d.sources)}`].filter(Boolean)
   fs.writeFileSync(`public/agents/${d.id}.md`, parts.join('\n\n') + '\n')
 }
-fs.writeFileSync('public/agents/options.md', ['# Every question and option, one line each', ...decisions.map((d) => `## ${d.name}\n\n- id: ${d.id}\n- question: ${PLAIN[d.id].ask}\n\n${list(d.options.map((o) => `"${o.name}": ${PLAIN[d.id].options[o.name]?.what ?? o.what}`))}`)].join('\n\n') + '\n')
-for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${titleOf(r)}: ${r.question}`, r.about, `First question: ${r.first.ask} (${site}/agents/${r.first.leaf}.md)`,
+fs.writeFileSync('public/agents/options.md', ['# Every question and option, one line each', `page: ${site}/guide/`, ...decisions.map((d) => `## ${d.name}\n\n- id: ${d.id}\n- level: ${levelId(leafLevel(d.id))}\n- question: ${PLAIN[d.id].ask}\n\n${list(d.options.map((o) => `"${o.name}": ${PLAIN[d.id].options[o.name]?.what ?? o.what}`))}`)].join('\n\n') + '\n')
+for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${titleOf(r)}: ${r.question}`, `page: ${site}/guide/${r.id}/`, r.about, `First question: ${r.first.ask} (${site}/agents/${r.first.leaf}.md)`,
   ...r.topics.map((t) => { const s = topicStandard(t); return [`## ${TOPIC_NAMES[t]}`, topicInfo(t).blurb, list(byRoom(r.id).filter((d) => d.topic === t).map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary}`)), `### Standard for this part\n\n${s.artifact}\n\nRequired fields:\n${list(s.required_fields)}\n\n${std(s)}`].join('\n\n') })].join('\n\n') + '\n')
 
-fs.writeFileSync('public/llms.txt', `# Build your own software factory
+const first = decisionById.get(ROOMS[0].first.leaf)
+const HOW = `## How an agent uses this site
+
+No browser is needed.
+
+1. Read ${site}/agents/options.md: every question, its id, its level and its options. The whole guide is in one file at ${site}/llms-full.txt.
+2. Compare the options with the project: its tools, checks, docs and agent instructions.
+3. Ask the person. Give your suggestion and why, and let them decide. Start with the beginner questions.
+4. Write their answers to factory/template.md in their project, in this shape. "choice" is the option's full name from options.md, one line each; "own" is an answer in their words; status is decided, open or skipped.
+
+\`\`\`
+# My software factory
+
+format: ${FORMAT}
+level: beginner
+
+### ${first.name}
+- id: ${first.id}
+- status: decided
+- choice: ${first.options.find((o) => o.suggested).name}
+- note: why the person chose it
+\`\`\`
+`
+const llms = `# Build your own software factory
 
 > A guide to the ${decisions.length} decisions behind a software factory: how coding agents take a change from idea to production. Eight stations and Setup, one first question in each.
 
+${HOW}
 A person makes choices on the site and exports them as factory/template.md. Before you change a decision in that file, read its file here and compare the options with what you know about the person and the project.
 Small decisions are folded into a bigger one ("detail of"). They stand at the guide's suggestion unless the person changed them.
 "Suggested" marks the guide's default, not the person's choice. Evidence is graded; "thin" means little support.
@@ -56,7 +82,16 @@ ${list(decisions.map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary
 - [Research notebook in NotebookLM](${LINKS.notebook}): the sources behind 110 of the ${decisions.length} decisions
 - [The book in Trove](${LINKS.trove}): a summary for agents with Trove; it holds 110 of the ${decisions.length} decisions (not intake.raw-idea or intake.goals)
 - [Rollout order and starting measures](${site}/guide/): for people
-`)
+`
+fs.writeFileSync('public/llms.txt', llms)
+const o = data.overview
+fs.writeFileSync('public/llms-full.txt', [llms.split('\n## Rooms')[0],
+  `## The idea\n\n${o.thesis}`, ...o.sections.slice(1).map((s) => `## ${s.heading}\n\n${s.body_md}`),
+  ...['docs', 'feedback'].map((k) => `## ${data.deep_dives[k].title}\n\n${data.deep_dives[k].intro_md}`),
+  `## The big choices, with a default\n\n${list(o.decisions.map((d) => `${d.question} ${d.default} ${d.why}`))}`,
+  `## A rollout order\n\n${list(o.phases.map((p) => `${p.name}: ${p.goal} Decisions: ${p.leaves.join(', ')}. Move on when: ${p.exit_criteria}`))}`,
+  `## Measure first\n\n${o.stage0.intro_md}\n\n${list(o.stage0.metrics.map((m) => `${m.name}: ${m.how_measured} Baseline: ${m.baseline}. Decision: ${m.leaf}`))}`,
+  ...LISTED.flatMap((r) => [read(r.id), ...byRoom(r.id).map((d) => read(d.id))])].join('\n\n') + '\n')
 const pages = ['/', '/start/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
 fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`)
 fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)

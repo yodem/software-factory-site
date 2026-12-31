@@ -6,6 +6,7 @@ import short from '../lib/short.json'
 import { shortName } from '../lib/short.ts'
 import { DETAILS, PARTS, detailsOf, leafLevel, leavesOf, parentOf, partByLeaf, partsOf, path } from '../lib/levels.ts'
 import { LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
+import { standardOf, WANTED } from '../lib/standards.ts'
 
 test('nothing from the old guide is lost', () => {
   const raw = data.component_files.flatMap((f: string) => JSON.parse(fs.readFileSync(`content/source/${f}`, 'utf8')).leaves)
@@ -77,4 +78,7 @@ test('small decisions are folded, never lost: one parent each, in the same machi
 test('a raw idea opens the walk, a goal comes in at Intermediate, and both suggestions are marked as thin', () => {
   expect(path(1)[0]).toBe('intake.raw-idea'); expect(path(1)).not.toContain('intake.goals'); expect(leafLevel('intake.goals')).toBe(2); expect(path(2)).toContain('intake.goals')
   for (const id of ['intake.raw-idea', 'intake.goals']) expect(decisionById.get(id)!.options.find((o) => o.suggested)!.thin, id).toBe(true)
+})
+test('the two questions of the first talk have a standard of their own, not the one for tickets', () => {
+  for (const id of ['intake.raw-idea', 'intake.goals']) { const s = standardOf(decisionById.get(id)!); expect(s.starter.startsWith(WANTED), id).toBe(true); expect(s.starter, id).toContain('Our own rules:'); expect(s.starter, id).not.toContain('One-line problem') }
 })

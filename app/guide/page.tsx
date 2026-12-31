@@ -5,10 +5,12 @@ import Search from '@/components/search'
 import { Inline } from '@/components/text'
 import { byRoom, data, decisionById, index } from '@/lib/content'
 import { LINKS, LISTED, ROOMS } from '@/lib/rooms'
-export const metadata: Metadata = { title: 'Full guide', description: '112 decisions with their options, evidence, examples and standards.' }
+import { Crumbs, meta, titled } from '@/lib/seo'
+export const metadata: Metadata = meta('/guide/', titled('Full guide: every decision'), 'All 112 decisions behind a software factory, with their options, evidence, examples and standards.', '/llms-full.txt')
 export default function Guide() {
   const o = data.overview
   return <main id="main" className="page">
+    <Crumbs way={[['Full guide', '/guide/']]} />
     <h1>Full guide</h1><p className="lead">Everything behind the eight stations and Setup: 112 decisions, each with its options, sources, how-to steps and measures.</p>
     <Search items={index.map((e) => ({ id: e.id, name: e.name, summary: e.summary, href: `/guide/${e.room}/${e.slug}/`, room: ROOMS.find((r) => r.id === e.room)!.name }))} />
     <h2>By room</h2>

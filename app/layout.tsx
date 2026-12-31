@@ -3,14 +3,16 @@ import { Overpass, Overpass_Mono } from 'next/font/google'
 import type { ReactNode } from 'react'
 import Factory from '@/components/factory'
 import Header from '@/components/header'
+import { SITE } from '@/lib/seo'
 import './globals.css'
 
 const sans = Overpass({ subsets: ['latin'], variable: '--sans' })
 const mono = Overpass_Mono({ subsets: ['latin'], variable: '--mono' })
+// Each page brings its own; these are left for the address that is not there.
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
-  title: { default: 'Build your own software factory', template: '%s · Software factory' },
-  description: 'Eight stations and Setup, one first question in each. Leave with a template your coding agent can install.',
+  metadataBase: new URL(SITE),
+  title: 'Page not found · Software factory',
+  description: 'The address does not match a room or a decision. Go back to the factory and pick a station.',
 }
 const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;if(location.pathname==='/'&&localStorage.getItem('view')==='doc')location.replace('/doc/')}catch(e){}`
 
