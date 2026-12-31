@@ -18,6 +18,7 @@ A reader said the site now makes a factory feel possible, and named three gaps. 
 - G2 Beginner asks how a raw idea becomes a concrete request, before the ticket question, with a machine of its own in the Intake room at all three levels.
 - G3 From Intermediate on, Intake asks what happens with a goal that is not yet a piece of work.
 - G4 The hover card never covers the title or the line under it, from 1100x600 up.
+- G6 [A1] Search engines and AI answers can find, read and cite every page, and an agent can use the whole guide without a browser.
 - G5 Saved answers and old templates still load, and no address changes.
 
 ## Decisions
@@ -28,7 +29,8 @@ A reader said the site now makes a factory feel possible, and named three gaps. 
 - Challenge: two questions, one machine and one name off the line. Alternatives: only reword Intake's text, which already promises this and did not convince the reader. Consequences: the plan is wrong if the new question feels like the ticket question again; so its options are about how the idea becomes clear, never about what the ticket says.
 
 ## Changes
-- none yet
+- A1: search engines, AI answers and agents get full access (cause: new wish)
+- Step 3 runs in its own worktree, so that Step 5 can run beside its films (cause: plan fault)
 
 ## Insights
 - none yet
@@ -117,3 +119,22 @@ Contract:
 - Push the branch and open a pull request in yodem/software-factory-site.
 - Merge it into main after the review is clean and the tests pass.
 - Deploy to https://software-factory-site.vercel.app with vercel deploy --prod, from the main checkout after the merge (only that folder is linked to the project), then run the browser tests with BASE_URL set to that address.
+
+## Addendum A1
+Reason: Yotam asked during the build that the site has SEO, GEO and is accessible to agents (2026-12-31). Measured on the live site that day: every page has a title, a description and its text without a script; robots.txt, sitemap.xml, llms.txt and 120 Markdown files are served. Missing: a canonical address, share pictures, structured data, a link from a page to its Markdown copy, one file with the whole guide, and change dates. The home page never says in its text what a software factory is. Step 4 runs after this step too. Not part of this: a domain of its own, Search Console (needs his login), links from other sites.
+
+## Step 5 [A1]: Found by search, cited by AI, usable by agents [G6]
+executor: subagent claude-sonnet-5-5
+after: 2
+files: app/layout.tsx, app/page.tsx, app/[room]/page.tsx, app/[room]/[decision]/page.tsx, app/doc/page.tsx, app/start/page.tsx, app/output/page.tsx, app/guide/page.tsx, app/guide/[room]/page.tsx, app/guide/[room]/[decision]/page.tsx, lib/seo.ts (new), scripts/agent-files.mjs, components/doc.tsx, app/globals.css, vercel.json, public/og.png (new), .gitignore, tests/seo.e2e.ts (new)
+Contract:
+- Every page: its own title of at most 60 characters and description of 70 to 160, one absolute canonical address to itself, Open Graph and Twitter data with a picture of 1200x630, and structured data that says only what the page shows: WebSite and Organization on home, BreadcrumbList and Article on the rest where true. No person is named and nothing is claimed that the page does not show.
+- A question page is titled by its plain question; its guide page by the decision's name, so the two never compete.
+- Home and the document say in their text, without a script, what a software factory is, in two sentences that stand on their own.
+- Every page links to its Markdown copy in its head (`rel="alternate" type="text/markdown"`), and llms.txt says how an agent uses the site: read, choose, write factory/template.md. `llms-full.txt` holds the whole guide.
+- The sitemap lists only pages that answer, name themselves as canonical and can be reached by links without a script; change dates come from the content, or are left out.
+- robots.txt keeps allowing everyone.
+- check: SITE_URL=http://localhost:4173 pnpm build
+- check: pnpm exec playwright test tests/seo.e2e.ts
+- check: pnpm vitest run
+- check: test -s out/llms-full.txt
