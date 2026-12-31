@@ -40,7 +40,7 @@ const read = (page: Page, request: APIRequestContext) => (cache ??= (async () =>
 
 const parts = (p: string) => p.split('/').filter(Boolean)
 const kind = (p: string) => { const [a, b, c] = parts(p); return !a ? 'home' : a === 'guide' ? (c ? 'guide-decision' : b ? 'guide-room' : 'guide') : ROOMS.some((r) => r.id === a) ? (b ? 'question' : 'room') : a }
-const EVERY = ['/', '/start/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
+const EVERY = ['/', '/start/', '/doc/', '/guide/', '/output/', '/privacy/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
 const twice = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) !== i)
 const local = (u: string, site: string) => { expect(u.startsWith(`${site}/`), `${u} is not under ${site}`).toBe(true); return u.slice(site.length) }
 

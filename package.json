@@ -9,7 +9,9 @@
     "build": "node scripts/agent-files.mjs && next build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:ga": "NEXT_PUBLIC_GA_ID=G-TEST000000 GOOGLE_SITE_VERIFICATION=test-token DIST_DIR=out-ga SITE_URL=http://localhost:4174 pnpm build",
+    "test:ga": "playwright test -c playwright.analytics.config.ts"
   },
   "dependencies": {
     "marked": "18.4.5",

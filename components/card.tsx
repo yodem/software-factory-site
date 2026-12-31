@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useRef, useState } from 'react'
+import { track } from '@/lib/analytics'
 import { detailsOf, leafLevel, leavesOf, parentOf, partByLeaf, path, type Level } from '@/lib/levels'
 import { isNow, STARTER, type Plain } from '@/lib/starter'
 import { ROOMS } from '@/lib/rooms'
@@ -52,7 +53,7 @@ export default function Card({ d, short, plain, std, back, small, parent }: { d:
   const [open, setOpen] = useState<string | null>(null), [own, setOwn] = useState(false), help = useRef<HTMLDialogElement>(null), mine = useRef<HTMLDialogElement>(null), own2 = useRef<HTMLDialogElement>(null)
   const room = ROOMS.find((r) => r.id === d.room)!, part = partByLeaf.get(d.id)!, seen = Math.max(level, leafLevel(d.id)) as Level, sibs = leavesOf(part, seen)
   const ask = room.first.leaf === d.id ? room.first.ask : plain?.ask ?? d.name
-  const pick = (name: string) => setAnswer(d.id, { skipped: false, picks: a.picks.includes(name) ? a.picks.filter((p) => p !== name) : [...a.picks, name] })
+  const pick = (name: string) => { if (!a.picks.includes(name)) track('option_picked', { question_id: d.id, option_name: name }); setAnswer(d.id, { skipped: false, picks: a.picks.includes(name) ? a.picks.filter((p) => p !== name) : [...a.picks, name] }) }
   const both = (pairs: string[][]) => pairs.find(([x, y]) => a.picks.includes(x) && a.picks.includes(y)), clash = both(d.conflicts)
   const decided = isDecided(a), todo = path(seen), here = todo.indexOf(parentOf(d.id) ?? d.id), mini = small.filter((x) => detailsOf(d.id, seen).includes(x.id))
   const next = [...todo.slice(parent ? here : here + 1), ...todo.slice(0, here)].find((id) => leafLevel(id) <= level && !isDecided(answers[id])), to = next && ROOMS.find((r) => r.id === partByLeaf.get(next)!.room)!
@@ -77,7 +78,7 @@ export default function Card({ d, short, plain, std, back, small, parent }: { d:
     {clash && <p className="hint warn" role="status"><b>These two pull against each other.</b> <Inline>{clash[2] ?? ''}</Inline></p>}
     <div className="extras">{mini.length > 0 && !a.skipped && <details className="mini"><summary><b>{mini.length} small decision{mini.length > 1 ? 's' : ''}, set for you</b></summary><ul>{mini.map((x) => { const m = answers[x.id], mineNow = isDecided(m); return <li key={x.id}><span><b>{x.name}</b><span className="small">{m?.skipped ? 'Left out' : mineNow ? `Yours: ${[...m.picks.map((p) => shortName(x.id, p)), m.own].filter(Boolean).join(', ')}` : x.suggested.map((o) => shortName(x.id, o)).join(' + ')}</span></span><Link href={`/${room.id}/${x.id.split('.')[1]}/`} aria-label={`Change: ${x.name}`}>Change</Link></li> })}</ul></details>}
     <button className="yours" onClick={() => own2.current?.showModal()} data-on={!!a.standard?.trim() || undefined}><b>Your team’s standard</b><span className="small">{a.standard?.trim() ? 'Written' : a.today?.trim() ? 'Today is noted' : 'Your agent will draft it'}</span></button>
-    <p className="links2"><button className="quiet" onClick={() => mine.current?.showModal()}>{a.note ? 'Your note ✓' : 'Add a note'}</button>{decided ? <button className="quiet" onClick={() => clearAnswer(d.id)}>Clear</button> : <button className="quiet" onClick={() => setAnswer(d.id, { skipped: true, picks: [], own: '' })}>Leave this out</button>}</p></div>
+    <p className="links2"><button className="quiet" onClick={() => mine.current?.showModal()}>{a.note ? 'Your note ✓' : 'Add a note'}</button>{decided ? <button className="quiet" onClick={() => clearAnswer(d.id)}>Clear</button> : <button className="quiet" onClick={() => { track('question_left_out', { question_id: d.id }); setAnswer(d.id, { skipped: true, picks: [], own: '' }) }}>Leave this out</button>}</p></div>
     {(!saved || a.skipped) && <p className="small" role="status">{!saved ? 'This browser does not store your answers. Copy your template before you leave.' : 'You left this out.'}</p>}
   </div>
     <div className="bar"><Link className={decided ? 'btn' : 'btn2'} href={go.href}>{go.text}</Link></div>

@@ -1,6 +1,7 @@
 node_modules
 .next
 out
+out-ga
 public/agents
 public/llms.txt
 public/llms-full.txt
