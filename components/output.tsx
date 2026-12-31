@@ -3,7 +3,7 @@ import { useView } from '@/lib/view'
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { GA_ID, track } from '@/lib/analytics'
-import { leafLevel, parentOf } from '@/lib/levels'
+import { leafLevel, levelId, parentOf } from '@/lib/levels'
 import { LINKS, LISTED, ROOMS } from '@/lib/rooms'
 import { setTemplate, useTemplate } from '@/lib/store'
 import { isDecided, parseTemplate, renderPrompt, renderTemplate, weakLinks } from '@/lib/template'
@@ -22,12 +22,12 @@ export default function Output({ index }: { index: IndexEntry[] }) {
   const total = mine.filter(set).length, small = index.filter((e) => parentOf(e.id) && set(e)).length, higher = index.filter((e) => !parentOf(e.id) && leafLevel(e.id) > level && set(e)).length, out = mine.filter((e) => t.answers[e.id]?.skipped).length, busy = Object.keys(t.answers).length > 0 || !!t.extra, w = weak[0], room = w && ROOMS.find((r) => r.id === w.room)!
 
   const copy = async () => {
-    try { await navigator.clipboard.writeText(prompt); track('template_copied'); setSaid('Copied. Paste it into your coding agent, in your project folder.') }
+    try { await navigator.clipboard.writeText(prompt); track('template_copied', { level: levelId(level) }); setSaid('Copied. Paste it into your coding agent, in your project folder.') }
     catch { const el = document.getElementById('prompt') as HTMLTextAreaElement; (el.closest('details') as HTMLDetailsElement).open = true; el.focus(); el.select(); setSaid('The browser blocked copying. The text is selected below: copy it by hand.') }
   }
   const download = () => {
     const url = URL.createObjectURL(new Blob([renderTemplate(t, index, env.site, env.date)], { type: 'text/markdown' }))
-    const a = Object.assign(document.createElement('a'), { href: url, download: 'template.md' }); a.click(); track('template_downloaded'); setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const a = Object.assign(document.createElement('a'), { href: url, download: 'template.md' }); a.click(); track('template_downloaded', { level: levelId(level) }); setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const bring = () => {
     if (!/^\s*format:/m.test(paste)) { const s = readStart(paste, index, t); if (s.problem === undefined) { setTemplate(s.template); setPaste(''); setResult([`Noted what you do today for ${s.today} questions. Nothing of yours was replaced.`, ...s.warnings]); return } }

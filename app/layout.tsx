@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { Overpass, Overpass_Mono } from 'next/font/google'
 import type { ReactNode } from 'react'
-import Consent from '@/components/analytics'
+import Consent, { Foot } from '@/components/analytics'
 import Factory from '@/components/factory'
 import Header from '@/components/header'
 import { SITE } from '@/lib/seo'
@@ -22,6 +22,6 @@ const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentEle
 export default function Layout({ children }: { children: ReactNode }) {
   return <html lang="en" className={`${sans.variable} ${mono.variable}`} suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: theme }} /></head>
-    <body><a className="skip" href="#main">Skip to content</a><Header /><Consent /><Factory />{children}</body>
+    <body><a className="skip" href="#main">Skip to content</a><Header /><Consent /><Factory />{children}<Foot /></body>
   </html>
 }

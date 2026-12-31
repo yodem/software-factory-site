@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { GA_ID, track } from '@/lib/analytics'
+import { levelId } from '@/lib/levels'
 import { readStart, renderStart, startQuestions, type Read } from '@/lib/start'
 import { setTemplate, useSaved, useTemplate } from '@/lib/store'
 import type { IndexEntry } from '@/lib/types'
@@ -16,7 +17,7 @@ export default function Start({ index }: { index: IndexEntry[] }) {
   useEffect(() => { setSite(process.env.NEXT_PUBLIC_SITE_URL || location.origin) }, [])
   const prompt = useMemo(() => renderStart(startQuestions(index), site), [index, site])
   const copy = async () => {
-    try { await navigator.clipboard.writeText(prompt); track('start_prompt_copied'); setSaid('Copied. Your agent only reads. It changes nothing.') }
+    try { await navigator.clipboard.writeText(prompt); track('start_prompt_copied', { level: levelId(t.level ?? 1) }); setSaid('Copied. Your agent only reads. It changes nothing.') }
     catch { const el = document.getElementById('ask') as HTMLTextAreaElement; (el.closest('details') as HTMLDetailsElement).open = true; el.focus(); el.select(); setSaid('The browser blocked copying. The text is selected below: copy it by hand.') }
   }
   const load = () => {
@@ -41,7 +42,7 @@ export default function Start({ index }: { index: IndexEntry[] }) {
       {got && got.problem === undefined && <>
         {got.warnings.length > 0 && <details><summary><b>{some(got.warnings.length, 'line', 'lines')} to check</b></summary><ul>{got.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul></details>}
         <p className="row"><Link className="btn2" href={doc ? '/doc/' : '/'}>{doc ? 'Go to the document' : 'Go to the factory'}</Link><Link className="btn2" href="/output/">See your template</Link></p></>}
-      <p className="small">{GA_ID ? <>What you paste stays in this browser. It is not sent anywhere. <Link href="/privacy/">Privacy</Link></> : 'Your answers stay in this browser. This site does not send them anywhere.'}</p>
+      <p className="small">{GA_ID ? <>What you paste is read in this browser and not sent anywhere. <Link href="/privacy/">Privacy</Link></> : 'Your answers stay in this browser. This site does not send them anywhere.'}</p>
     </section>
   </main>
 }

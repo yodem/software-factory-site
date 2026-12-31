@@ -11,11 +11,11 @@ export const TEXT_VERSION = 1
 /** Every event the site sends, and what goes with it. Names from the guide only: never a word the visitor typed. */
 export type Events = {
   level_chosen: { level: string }
-  option_picked: { question_id: string; option_name: string }
-  question_left_out: { question_id: string }
-  template_copied: Record<string, never>
-  template_downloaded: Record<string, never>
-  start_prompt_copied: Record<string, never>
+  option_picked: { question_id: string; option_name: string; level: string }
+  question_left_out: { question_id: string; level: string }
+  template_copied: { level: string }
+  template_downloaded: { level: string }
+  start_prompt_copied: { level: string }
   view_changed: { view: 'factory' | 'doc' }
 }
 
@@ -29,7 +29,7 @@ const subs = new Set<() => void>()
 function read(): Choice | null {
   try {
     const v = JSON.parse(localStorage.getItem(CONSENT_KEY) ?? 'null')
-    return v && v.version === TEXT_VERSION && (v.answer === 'yes' || v.answer === 'no') ? v : null
+    return v && v.version === TEXT_VERSION && (v.answer === 'yes' || v.answer === 'no') && typeof v.date === 'string' && !Number.isNaN(Date.parse(v.date)) ? v : null
   } catch { return null }
 }
 const internal = () => { try { return localStorage.getItem(INTERNAL_KEY) === '1' } catch { return false } }
@@ -89,8 +89,8 @@ export const subscribe = (f: () => void) => { subs.add(f); return () => { subs.d
 export const current = () => choice
 
 /** Sends nothing without a yes in this page. */
-export function track<K extends keyof Events>(name: K, ...[params]: Events[K] extends Record<string, never> ? [] : [Events[K]]) {
+export function track<K extends keyof Events>(name: K, params: Events[K]) {
   if (typeof window === 'undefined' || !GA_ID || choice?.answer !== 'yes') return
-  w().gtag?.('event', name, { ...params })
+  w().gtag?.('event', name, params)
 }
 export const levelChosen = (n: Level, was?: Level) => { if (n !== was) track('level_chosen', { level: levelId(n) }) }

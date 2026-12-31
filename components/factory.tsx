@@ -39,7 +39,7 @@ export default function Factory() {
     <Stage level={Math.max(level, need) as 1 | 2 | 3} answers={answers} room={room?.id ?? null} part={part} hot={hot} setHot={setHot} covered={room && !narrow ? covered : 0} calm={calm} narrow={narrow} />
     <nav aria-label="Rooms" className="strip"><ol>{LISTED.map((r) => { const l = partsOf(r.id, level1).flatMap((p) => leavesOf(p, level1)), n = l.filter((id) => isDecided(answers[id])).length; return <li key={r.id} className={r.n ? undefined : 'apart'}>
       <Link href={`/${r.id}/`} aria-current={room?.id === r.id ? 'page' : undefined} data-hot={hot === r.id || undefined} data-done={n === l.length || undefined}
-        onPointerEnter={() => setHot(r.id)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(r.id)} onBlur={() => setHot(null)}>{(n === l.length || r.n) && <span className="n">{n === l.length ? '✓' : r.n}</span>} {r.name}{!r.n && <> <span className="under">under every station</span></>}</Link></li> })}</ol><Link className="privacy" href="/privacy/">Privacy</Link></nav>
+        onPointerEnter={() => setHot(r.id)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(r.id)} onBlur={() => setHot(null)}>{(n === l.length || r.n) && <span className="n">{n === l.length ? '✓' : r.n}</span>} {r.name}{!r.n && <> <span className="under">under every station</span></>}</Link></li> })}</ol></nav>
     <LevelSwitch />
     {!room && <Levels />}
   </div>

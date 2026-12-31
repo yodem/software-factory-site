@@ -71,6 +71,30 @@ test('a changed question text is asked again, and nothing runs meanwhile', async
   await page.goto('/output/'); await expect(card(page)).toBeVisible(); expect(out).toEqual([])
 })
 
+for (const [what, date] of [['no date', undefined], ['a date that is none', 'soon'], ['a number for a date', 1]] as const) test(`a stored choice with ${what} counts as unanswered`, async ({ page, context }) => {
+  const out = await watch(context), broken: string[] = []; page.on('pageerror', (e) => broken.push(e.message))
+  await store(page, { ...template(), [KEY]: { answer: 'yes', version: 1, date } })
+  await page.goto('/privacy/'); await expect(page.locator('.choice [role="status"]')).toHaveText('You have not chosen yet, so nothing is counted.')
+  await page.goto('/output/'); await expect(card(page)).toBeVisible()
+  expect(out).toEqual([]); expect(broken).toEqual([])
+})
+
+// one of every kind of page
+const KINDS = ['/', '/plan/', '/plan/validation-first/', '/doc/', '/output/', '/start/', '/privacy/', '/guide/', '/guide/plan/', '/guide/plan/validation-first/', '/nothing-here/']
+for (const [width, height] of [[390, 844], [1440, 900]]) test(`after a yes every page shows a way to the privacy page at ${width}x${height}`, async ({ page, context }) => {
+  await watch(context); await page.setViewportSize({ width, height }); await page.emulateMedia({ reducedMotion: 'reduce' }); await store(page, { [KEY]: yes, ...template() })
+  for (const u of KINDS) {
+    await page.goto(u); await page.evaluate(() => document.fonts.ready)
+    const link = page.locator('a[href="/privacy/"]:is(.top a, .foot a)'); await expect(link, u).toHaveCount(1)
+    await link.scrollIntoViewIfNeeded(); await expect(link, u).toBeInViewport({ ratio: 1 })
+    // nothing lies on it, and it lies on nothing of the header
+    expect(await link.evaluate((a) => { const b = a.getBoundingClientRect(), hit = [b.left + 1, b.left + b.width / 2, b.right - 1].every((x) => document.elementFromPoint(x, b.top + b.height / 2) === a)
+      const others = [...document.querySelectorAll('.top .brand, .top nav')].filter((e) => { const r = e.getBoundingClientRect(); return b.left < r.right && b.right > r.left && b.top < r.bottom && b.bottom > r.top })
+      return { hit, on: others.length, wide: document.documentElement.scrollWidth - innerWidth } }), u).toEqual({ hit: true, on: 0, wide: 0 })
+  }
+  await page.goto('/plan/validation-first/'); await page.locator('.top .privacy').click(); await expect(page).toHaveURL(/\/privacy\/$/)
+})
+
 test('each event fires once, with its fields', async ({ page, context }) => {
   await watch(context); await context.grantPermissions(['clipboard-read', 'clipboard-write']); await store(page, { [KEY]: yes })
   await page.goto('/'); await page.locator('dialog.levels button').nth(1).click()
@@ -79,7 +103,7 @@ test('each event fires once, with its fields', async ({ page, context }) => {
   await page.goto('/plan/validation-first/'); await pick(page); await pick(page) // picked, then taken back: one event
   await page.getByRole('button', { name: 'Leave this out' }).click()
   await page.getByRole('button', { name: 'Advanced' }).click(); await page.getByRole('button', { name: 'Advanced' }).click()
-  expect(await events(page)).toEqual([['option_picked', { question_id: Q, option_name: first }], ['question_left_out', { question_id: Q }], ['level_chosen', { level: 'advanced' }]])
+  expect(await events(page)).toEqual([['option_picked', { question_id: Q, option_name: first, level: 'intermediate' }], ['question_left_out', { question_id: Q, level: 'intermediate' }], ['level_chosen', { level: 'advanced' }]])
 
   await page.goto('/plan/'); await page.getByRole('button', { name: 'Beginner' }).click(); await page.getByRole('button', { name: /^Show \d+ more/ }).click()
   expect(await events(page)).toEqual([['level_chosen', { level: 'beginner' }], ['level_chosen', { level: 'intermediate' }]])
@@ -90,17 +114,17 @@ test('each event fires once, with its fields', async ({ page, context }) => {
   const select = page.locator('.set select').first(), small = (await select.getAttribute('id'))!, option = decisionById.get(small)!.options[0].name
   await select.selectOption(option); await select.selectOption('-')
   await page.getByRole('link', { name: 'See the factory' }).click()
-  expect(await events(page)).toEqual([['level_chosen', { level: 'beginner' }], ['option_picked', { question_id: Q, option_name: second }], ['level_chosen', { level: 'intermediate' }],
-    ['option_picked', { question_id: small, option_name: option }], ['question_left_out', { question_id: small }], ['view_changed', { view: 'factory' }]])
+  expect(await events(page)).toEqual([['level_chosen', { level: 'beginner' }], ['option_picked', { question_id: Q, option_name: second, level: 'beginner' }], ['level_chosen', { level: 'intermediate' }],
+    ['option_picked', { question_id: small, option_name: option, level: 'intermediate' }], ['question_left_out', { question_id: small, level: 'intermediate' }], ['view_changed', { view: 'factory' }]])
 
   await page.goto('/output/'); await page.getByRole('combobox', { name: 'Level' }).selectOption('3')
   await page.getByRole('button', { name: 'Copy the prompt' }).click(); await expect(page.getByText('Copied.')).toBeVisible()
   const file = page.waitForEvent('download'); await page.getByRole('button', { name: 'Download only the template' }).click(); await file
   await page.getByRole('link', { name: 'Read as a document' }).click()
-  expect(await events(page)).toEqual([['level_chosen', { level: 'advanced' }], ['template_copied', {}], ['template_downloaded', {}], ['view_changed', { view: 'doc' }]])
+  expect(await events(page)).toEqual([['level_chosen', { level: 'advanced' }], ['template_copied', { level: 'advanced' }], ['template_downloaded', { level: 'advanced' }], ['view_changed', { view: 'doc' }]])
 
   await page.goto('/start/'); await page.getByRole('button', { name: 'Copy the prompt' }).click(); await expect(page.getByText('Copied.')).toBeVisible()
-  expect(await events(page)).toEqual([['start_prompt_copied', {}]])
+  expect(await events(page)).toEqual([['start_prompt_copied', { level: 'advanced' }]])
 })
 
 test('saved answers, a loaded template and a pasted project report fire nothing', async ({ page, context }) => {
