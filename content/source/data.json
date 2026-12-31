@@ -1,14 +1,14 @@
 {
  "meta": {
   "title": "Software Factory Builder",
-  "subtitle": "How to generate your own software factory: 110 decisions across 25 components, from deciding what to build and measuring what exists to letting proven work merge on its own.",
+  "subtitle": "How to generate your own software factory: 112 decisions across 25 components, from deciding what to build and measuring what exists to letting proven work merge on its own.",
   "lens": "generic",
   "date": "2026-12-17",
   "handoff_plan": "Plan the rollout one station at a time, starting with the Stage 0 baselines.",
   "share_url": "https://claude.ai/artifact/GN3z49jKU6J7R4aBRE3JqV"
  },
  "overview": {
-  "thesis": "A **software factory** is a production line for changes: an idea is judged worth building, then planned, built by agents, proved by checks, reviewed, shipped and learned from. Each station hands the next a durable artifact (bet, ticket, spec, plan, diff, evidence, findings), and **humans stand at a few chosen gates instead of reading every line**.\n\nThe one idea that matters most: **the bottleneck moves**. Automate writing code and review becomes the bottleneck; automate review and verification does; automate verification and deciding what to build does. Every choice in this guide is a choice about where you want the bottleneck to sit and what you accept as proof.\n\nThis guide is a generator, not a blueprint. It lists 110 decisions in 25 components, and every recommendation is a proposal for your team to accept or reject. Measure first, decide what to build, build the planning station well, invest in proof before autonomy, and let the factory improve itself from its own records. Vendor numbers are directional throughout.",
+  "thesis": "A **software factory** is a production line for changes: an idea is judged worth building, then planned, built by agents, proved by checks, reviewed, shipped and learned from. Each station hands the next a durable artifact (bet, ticket, spec, plan, diff, evidence, findings), and **humans stand at a few chosen gates instead of reading every line**.\n\nThe one idea that matters most: **the bottleneck moves**. Automate writing code and review becomes the bottleneck; automate review and verification does; automate verification and deciding what to build does. Every choice in this guide is a choice about where you want the bottleneck to sit and what you accept as proof.\n\nThis guide is a generator, not a blueprint. It lists 112 decisions in 25 components, and every recommendation is a proposal for your team to accept or reject. Measure first, decide what to build, build the planning station well, invest in proof before autonomy, and let the factory improve itself from its own records. Vendor numbers are directional throughout.",
   "sections": [
    {
     "heading": "How to use this generator",
@@ -40,7 +40,7 @@
    },
    {
     "heading": "Standards per workcell",
-    "body_md": "A **decision** picks how a step works. A **standard** is the spec of the artifact a decision produces: its required fields in order, how deep it goes, when it is done, who makes it and what it rests on. 34 of the 110 decisions produce an artifact and carry a **Standard** tab; the rest are pure decisions.\n\nEach standard here is a generic **starting standard** from published practice. The standards are your team's: write your own in each Standard tab (it is saved with your answers and goes into Export JSON). Start with a few, use the factory on small work, and add standards as you learn what you need.\n\nThe 156 research proposals from the studies are not picks: 27 sit as notes on a decision's options, 117 inside a standard's fields and 12 stay open on their workcell page."
+    "body_md": "A **decision** picks how a step works. A **standard** is the spec of the artifact a decision produces: its required fields in order, how deep it goes, when it is done, who makes it and what it rests on. 34 of the 112 decisions produce an artifact and carry a **Standard** tab; the rest are pure decisions.\n\nEach standard here is a generic **starting standard** from published practice. The standards are your team's: write your own in each Standard tab (it is saved with your answers and goes into Export JSON). Start with a few, use the factory on small work, and add standards as you learn what you need.\n\nThe 156 research proposals from the studies are not picks: 27 sit as notes on a decision's options, 117 inside a standard's fields and 12 stay open on their workcell page."
    }
   ],
   "phases": [
@@ -79,6 +79,8 @@
     "name": "Plan well",
     "goal": "Work enters one queue, gets sized, and leaves planning as a decisions-first plan with checks. Planning is the most important phase.",
     "leaves": [
+     "intake.raw-idea",
+     "intake.goals",
      "intake.ticket-template",
      "intake.source-connectors",
      "triage.size-classifier",

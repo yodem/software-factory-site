@@ -36,7 +36,7 @@ for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${titleO
 
 fs.writeFileSync('public/llms.txt', `# Build your own software factory
 
-> A guide to the 110 decisions behind a software factory: how coding agents take a change from idea to production. Eight stations and Setup, one first question in each.
+> A guide to the ${decisions.length} decisions behind a software factory: how coding agents take a change from idea to production. Eight stations and Setup, one first question in each.
 
 A person makes choices on the site and exports them as factory/template.md. Before you change a decision in that file, read its file here and compare the options with what you know about the person and the project.
 Small decisions are folded into a bigger one ("detail of"). They stand at the guide's suggestion unless the person changed them.
@@ -53,8 +53,8 @@ ${list(decisions.map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary
 
 ## More
 
-- [Research notebook in NotebookLM](${LINKS.notebook}): the sources behind the guide
-- [The book in Trove](${LINKS.trove}): the same decisions, summarised, for agents with Trove
+- [Research notebook in NotebookLM](${LINKS.notebook}): the sources behind 110 of the ${decisions.length} decisions
+- [The book in Trove](${LINKS.trove}): a summary for agents with Trove; it holds 110 of the ${decisions.length} decisions (not intake.raw-idea or intake.goals)
 - [Rollout order and starting measures](${site}/guide/): for people
 `)
 const pages = ['/', '/start/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]

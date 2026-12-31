@@ -14,7 +14,7 @@ test('start from your project: copy, paste, everything found is filled in and no
   await box.fill(prompt); await go.click(); await expect(page.getByText('This is the prompt itself')).toBeVisible()
   await box.fill(back); await go.click()
   await expect(page.getByText('Noted what you do today for 2 questions.')).toBeVisible()
-  await expect(page.locator('.count')).toContainText('1/15')
+  await expect(page.locator('.count')).toContainText('1/16')
   await page.getByRole('link', { name: 'See your template' }).click(); await expect(page).toHaveURL(/\/output\/$/)
   const out = await page.locator('#prompt').inputValue(); expect(out).not.toContain('- choice:'); expect(out).toContain('Now: Unit tests as gate'); expect(out).toContain('- own: Ours'); expect(out).toContain('One script. Seen in scripts/check.sh.')
   await page.getByRole('link', { name: 'Let your agent fill in what you do today' }).click(); await expect(page).toHaveURL(/\/start\/$/)

@@ -10,6 +10,8 @@ const ASK: Record<string, string> = {
   'product.design-system': 'How should agents learn what your product must look like?',
   'product.decision-flow': 'How should product decisions be made while agents keep working?',
 
+  'intake.raw-idea': 'How should a raw idea become a clear request?',
+  'intake.goals': 'What should happen with a goal, such as better SEO?',
   'intake.ticket-template': 'What should every request say?',
   'intake.source-connectors': 'How should requests from different places reach one queue?',
   'triage.size-classifier': 'Who or what should decide how big a task is?',
@@ -143,8 +145,8 @@ const WRITTEN: Partial<Record<string, Omit<Plain, 'ask'>>> = {
     options: {
       'Single backlog plus weekly proposal pass': { what: 'You keep one list of tickets. Once a week a job reads the alerts and failed runs and proposes new tickets. A person says yes or no.', fits: 'work comes from several places and you want one list.',
         sample: 'Proposed this week (3)\n1. Nightly import failed twice   yes / no\n2. Search slow since Tuesday     yes / no\n3. Same as 88, add a comment     yes / no' },
-      'Chat-first gateway': { what: 'People write in a chat channel. An agent asks them what is missing and opens the ticket.', fits: 'your team already lives in a shared channel, for example in Slack.',
-        sample: 'Dana   Can we export the grades?\nAgent  For one class or the whole school?\nDana   One class\nAgent  Opened ticket 214' },
+      'Chat-first gateway': { what: 'People write in a chat channel. An agent puts each request into the queue as it was said.', fits: 'your team already lives in a shared channel, for example in Slack.',
+        sample: 'Dana   Can we export the grades?\nAgent  Saved to the queue as 214\nQueue  214  Export grades  (raw)' },
       'Signal-driven auto-tickets': { what: 'Errors and alerts are scored, and the ones that matter become tickets without a person.', fits: 'you run a live service that sends real error signals.',
         sample: 'Error   Export fails for large classes\nSeen    31 times today, 9 teachers\nScore   8 of 10, limit is 6\nResult  Ticket 215 opened' },
       'Issue-to-PR trigger': { what: 'Someone mentions the agent or adds a label on an issue, and a run starts at once in a sandbox.', fits: 'your factory already works safely without someone watching.',
@@ -241,6 +243,16 @@ const WRITTEN: Partial<Record<string, Omit<Plain, 'ask'>>> = {
         sample: '# Made by a script, do not edit\nsrc/grades   14 files, changed today\nsrc/export   3 files, new this week\nsrc/login    9 files' },
       'No map file': { what: 'You write nothing for agents. The agent finds its own way with the README, the docs and search.', fits: 'the docs are excellent and there is one obvious test command.',
         sample: 'agent   opens README.md\nagent   searches for "export"\nagent   opens 6 files, 2 of them useful\nagent   starts to build' },
+    } },
+  'intake.raw-idea': {
+    lead: 'Save the raw line at once. Make it clear when you pick it up, and ask nothing about design.',
+    options: {
+      'The agent drafts, you correct': { what: 'The agent writes what it thinks you mean, marks its guesses and asks at most three questions. You confirm the problem.', fits: 'the idea is small and you know who it is for.',
+        sample: 'You      search on the site\nProblem  Pages are hard to find (guess)\nIdea     A search box\nAsks     Who looks, and for what?\nYou      Teachers, for old lesson plans' },
+      'The agent interviews you': { what: 'The agent asks and you answer until you both mean the same. This is also known as grilling. It ends in one short ticket.', fits: 'the idea is big or vague.',
+        sample: 'Agent  What happened the last time?\nYou    I searched for a plan for an hour\nAgent  Is it one problem or two?\nYou    Two: finding it, and old copies\nAgent  Then I will write two tickets' },
+      'You write it yourself': { what: 'You write the problem, how much time it is worth, a rough answer and what is left out.', fits: 'the bet is large, or naming the problem is the hard part.',
+        sample: 'Problem  Lesson plans are hard to find\nWorth    One week, not six\nRough    Search by class and subject\nNot      Search inside the files' },
     } },
   'intake.ticket-template': {
     lead: 'A request can come from anywhere. Decide what it must say before an agent picks it up.',

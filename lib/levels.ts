@@ -16,6 +16,7 @@ const p = (room: string, id: string, name: string, does: string, b: string, i = 
   return { id, room, name, does, layers: [split(b), split(i), split(a)] }
 }
 export const PARTS: Part[] = [
+  p('intake', 'first-talk', 'The first talk', 'Talks a raw idea or a goal through until it is a clear request.', 'intake.raw-idea', 'intake.goals'),
   p('intake', 'queue', 'The queue', 'Turns every request into a ticket of one shape, in one place.', 'intake.ticket-template intake.source-connectors'),
   p('intake', 'sizing', 'Sizing', 'Sorts work by size, so that small things stay small.', '', 'triage.size-classifier'),
   p('intake', 'triage', 'The daily sort', 'Goes over the queue on a schedule and proposes what is next.', '', '', 'triage.scheduled-triage-loop'),

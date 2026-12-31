@@ -2,7 +2,7 @@
 
 A site for planning a software factory: pick a level, walk through eight stations and Setup, choose, and leave with one prompt for your agent.
 
-- `content/source/`: the guide (110 decisions, their options, sources and standards)
+- `content/source/`: the guide (112 decisions, their options, sources and standards)
 - `lib/levels.ts`: what each level shows, and which small decisions sit under a bigger question
 - `lib/template.ts`: the template and the prompt people take away, and reading a template back in
 - `scripts/agent-files.mjs`: plain files for agents (`/llms.txt`, `/agents/*.md`, the sitemap)

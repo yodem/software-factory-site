@@ -5,11 +5,11 @@ import Search from '@/components/search'
 import { Inline } from '@/components/text'
 import { byRoom, data, decisionById, index } from '@/lib/content'
 import { LINKS, LISTED, ROOMS } from '@/lib/rooms'
-export const metadata: Metadata = { title: 'Full guide', description: '110 decisions with their options, evidence, examples and standards.' }
+export const metadata: Metadata = { title: 'Full guide', description: '112 decisions with their options, evidence, examples and standards.' }
 export default function Guide() {
   const o = data.overview
   return <main id="main" className="page">
-    <h1>Full guide</h1><p className="lead">Everything behind the eight stations and Setup: 110 decisions, each with its options, sources, how-to steps and measures.</p>
+    <h1>Full guide</h1><p className="lead">Everything behind the eight stations and Setup: 112 decisions, each with its options, sources, how-to steps and measures.</p>
     <Search items={index.map((e) => ({ id: e.id, name: e.name, summary: e.summary, href: `/guide/${e.room}/${e.slug}/`, room: ROOMS.find((r) => r.id === e.room)!.name }))} />
     <h2>By room</h2>
     <ol className="nine">{LISTED.map((r) => <li key={r.id}><Link href={`/guide/${r.id}/`}><b>{r.n && <span className="n">{r.n}</span>} {r.name}</b><span className="small">{byRoom(r.id).length} decisions</span></Link></li>)}</ol>

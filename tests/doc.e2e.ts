@@ -17,7 +17,7 @@ test('the document: everything written out on one page, with no pictures, film o
 })
 test('the document and the factory share one set of answers, and the choice of view is remembered', async ({ page }) => {
   await page.goto('/'); await page.locator('dialog.levels').getByRole('link', { name: /plain document/ }).click(); await expect(page).toHaveURL(/\/doc\/$/)
-  const q = page.locator('#validation-first'); await q.getByRole('checkbox').first().check(); await expect(page.locator('.mine .count')).toContainText('1/15')
+  const q = page.locator('#validation-first'); await q.getByRole('checkbox').first().check(); await expect(page.locator('.mine .count')).toContainText('1/16')
   await page.goto('/'); await expect(page).toHaveURL(/\/doc\/$/); await expect(q.getByRole('checkbox').first()).toBeChecked()
   await page.locator('.mine').click(); await expect(page).toHaveURL(/\/output\/$/); await expect(page.locator('.nine a').first()).toHaveAttribute('href', '/doc/#groundwork')
   await page.goto('/doc/'); await page.locator('.top nav a').first().click(); await expect(page).toHaveURL(/localhost:\d+\/$|vercel\.app\/$/); await expect(page.locator('.stage')).toBeVisible()

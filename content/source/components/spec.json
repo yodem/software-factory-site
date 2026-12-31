@@ -4,7 +4,7 @@
    "id": "spec.clarifying-questions",
    "component": "spec",
    "name": "Clarifying questions",
-   "summary": "The agent asks its open questions, each with three ranked answers plus free text.",
+   "summary": "After the bet, the agent asks how the thing should behave, each question with three ranked answers plus free text.",
    "prerequisites": [
     "intake.ticket-template"
    ],
@@ -15,7 +15,7 @@
    "phase": "Plan well",
    "current_state": "Most teams start with the agent building from a short ticket, with the gaps surfacing in review. How to capture it: read the last five specs or plans and mark every decision the agent made silently (names, scope, behavior at the edges, data rules). Ask the people who reviewed the result whether it matched what they imagined. Typically, the agent starts building from a short ticket and the gaps appear in review.",
    "maturity": "none",
-   "explanation": "Clarifying questions close the gaps in a ticket before planning. The agent first reads the repos and does a gap analysis against current state, so it never asks something the code already answers.\n\nThen it asks the rest. The working format is three candidate answers, the first the most probable, plus a free-text option. This saves a lot of time and the questions can be sharp. If all three are wrong, the free text lets the person correct the anchor.\n\nAsk only when the answer changes the outcome, the architecture or authority, or when a wrong guess is costly. Prefer one sharp question over a large form. Keep planning while waiting and record safe defaults as assumptions.\n\nBound the asking in code. Anything touching access, data, spend or an irreversible action must be asked, never defaulted. An unparseable reply is not consent: re-ask. Silent agent decisions are the main finding after build.",
+   "explanation": "Clarifying questions come after the bet, when the request is clear and someone has said it is worth building. They ask how it should behave and close the gaps in a ticket before planning. The agent first reads the repos and does a gap analysis against current state, so it never asks something the code already answers.\n\nThen it asks the rest. The working format is three candidate answers, the first the most probable, plus a free-text option. This saves a lot of time and the questions can be sharp. If all three are wrong, the free text lets the person correct the anchor.\n\nAsk only when the answer changes the outcome, the architecture or authority, or when a wrong guess is costly. Prefer one sharp question over a large form. Keep planning while waiting and record safe defaults as assumptions.\n\nBound the asking in code. Anything touching access, data, spend or an irreversible action must be asked, never defaulted. An unparseable reply is not consent: re-ask. Silent agent decisions are the main finding after build.",
    "diagram": {
     "title": "Ask what code cannot answer, in a fixed format",
     "nodes": [

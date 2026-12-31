@@ -1,17 +1,513 @@
 {
   "leaves": [
     {
+      "id": "intake.raw-idea",
+      "component": "intake",
+      "name": "Raw ideas",
+      "summary": "A raw idea is saved at once and made into a clear request when you pick it up.",
+      "prerequisites": [],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with ideas that stay one line long, in chat, in notes or in someone's head, until somebody starts building from that line. How to capture it: take the last five ideas that turned into work and, for each, note the first words anyone wrote, who made them clear and how long that took. Count the ones where the problem was first stated in review.",
+      "maturity": "none",
+      "explanation": "A raw idea is a line said in passing: \"semantic search on the site\". It is not yet a request, because it does not say what hurts, for whom, or whether it is one thing or several.\n\nSave the raw line at once, in the same queue, marked as raw. Capture must never wait for thinking. Make it clear later, when you pick it up. Shape Up's default answer to a new idea is \"Interesting. Maybe some day.\" Nothing raw is sized or planned.\n\nMaking it clear answers a few questions about your situation: what do you want, who is it for, what goes wrong today, is it one thing. The result is a short ticket, or a decision to park or drop the idea. A quick look at the project may show that it already exists.\n\nNever ask about design here. A question whose answer is a choice of how to build belongs to planning. How the thing should behave, its edge cases and limits, is asked after the bet, when someone has said it is worth building.\n\nThere are three ways to do it: the agent drafts its reading and you correct it, the agent interviews you (also known as grilling), or you write it yourself. They combine. Start with the draft and move to the interview when the problem line cannot be written.",
+      "diagram": {
+        "title": "A raw line becomes a request before anyone weighs it",
+        "nodes": [
+          {
+            "id": "p",
+            "label": "person with a one-line idea",
+            "kind": "actor"
+          },
+          {
+            "id": "r",
+            "label": "raw line, saved at once",
+            "kind": "store"
+          },
+          {
+            "id": "a",
+            "label": "agent drafts or asks",
+            "kind": "step"
+          },
+          {
+            "id": "g",
+            "label": "you confirm the problem",
+            "kind": "gate"
+          },
+          {
+            "id": "t",
+            "label": "ticket: Problem, Idea, Direction",
+            "kind": "artifact"
+          }
+        ],
+        "edges": [
+          [
+            "p",
+            "r",
+            "says it"
+          ],
+          [
+            "r",
+            "a",
+            "picked up"
+          ],
+          [
+            "a",
+            "g"
+          ],
+          [
+            "g",
+            "t",
+            "confirmed"
+          ],
+          [
+            "g",
+            "a",
+            "not yet"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "The agent drafts, you correct (recommended)",
+          "what": "The agent writes Problem, Idea and Direction from your line, marks its guesses and asks at most three questions. You edit and confirm.",
+          "pros": [
+            "One round",
+            "You react to text instead of writing from nothing",
+            "The result already has the ticket shape"
+          ],
+          "cons": [
+            "You may approve a fluent wrong reading",
+            "A made-up problem can look real"
+          ],
+          "fits_when": "Most small ideas, when you know the people they are for.",
+          "recommended": true,
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "In a controlled test with 34 people, help from a language model made them worse at spotting flaws in written requirements (a preprint; it tested checking, not drafting).",
+              "source": "https://arxiv.org/abs/2608.21298"
+            },
+            {
+              "claim": "A review of spec tools saw one of them turn a small bug into 4 user stories with 16 acceptance criteria.",
+              "source": "https://martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html"
+            }
+          ],
+          "sources": [
+            {
+              "title": "GitHub Spec Kit: the specify command (vendor)",
+              "url_or_ref": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md",
+              "type": "vendor-docs"
+            }
+          ]
+        },
+        {
+          "name": "The agent interviews you",
+          "what": "The agent asks and you answer, round by round, until you both state the same request. Then it writes the ticket.",
+          "pros": [
+            "Finds what you had not thought about",
+            "You give the answers before the agent has a text"
+          ],
+          "cons": [
+            "Needs you there",
+            "Can run long"
+          ],
+          "fits_when": "A big or vague idea, when you cannot yet say what hurts.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Claude Code best practices: let Claude interview you (vendor)",
+              "url_or_ref": "https://code.claude.com/docs/en/best-practices",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Matt Pocock: the grilling skill",
+              "url_or_ref": "https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "You write it yourself",
+          "what": "You write the problem, how much time it is worth, a rough solution and what is left out.",
+          "pros": [
+            "The thinking stays yours",
+            "A person sets the worth and the limits"
+          ],
+          "cons": [
+            "The slowest way",
+            "Easy to skip when you are busy"
+          ],
+          "fits_when": "A large bet, or work where framing the problem is the hard part.",
+          "recommended": false,
+          "sources": [
+            {
+              "title": "Basecamp, Shape Up: principles of shaping",
+              "url_or_ref": "https://basecamp.com/shapeup/1.1-chapter-02",
+              "type": "book"
+            },
+            {
+              "title": "Basecamp, Shape Up: set boundaries",
+              "url_or_ref": "https://basecamp.com/shapeup/1.2-chapter-03",
+              "type": "book"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Save every raw line at once. When you pick one up, let the agent draft its reading as Problem, Idea and Direction, mark each guess and ask at most three questions, and confirm the problem line yourself. Switch to an interview when the agent cannot write that line or you reject the draft. No study we found compares drafting with interviewing, so treat this order as a sensible start, not as proven.",
+      "example": "You write \"semantic search on the site\" and leave it. Two days later you pick it up. The agent sees that the site has plain title search and drafts: Problem, readers do not find a page unless they know its name (guess). Idea, search by meaning. Direction, the guide pages. It asks: who looks, and what did they type last? You answer, and correct the problem line: readers describe their trouble, not the page's name. Nobody has asked which search library to use.",
+      "pitfalls": [
+        "A raw line that is planned or built as it stands.",
+        "Asking how to build it.",
+        "Approving a draft without reading the problem line.",
+        "Capture that needs a form, so ideas never get saved.",
+        "A raw pile that only grows because nothing is ever dropped."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One shortcut saves the raw line. When you pick it up, ask the agent for a draft and correct it."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Raw lines go to the shared queue with the name of who said it; that person confirms the problem line."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "A named owner per area makes raw requests clear, and the reporter is told when one is parked or dropped."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Raw ideas made clear",
+          "what_it_tells": "Whether ideas move or only pile up",
+          "how_measured": "Raw lines that became a ticket, were parked or were dropped, divided by all raw lines, last 30 days",
+          "baseline": "unknown (capture it)",
+          "target": "most of them"
+        },
+        {
+          "name": "Problem rewritten after work began",
+          "what_it_tells": "Whether the request was clear enough",
+          "how_measured": "Tickets whose problem line changed after work started, divided by all tickets",
+          "baseline": "unknown",
+          "target": "rare"
+        }
+      ],
+      "sources": [
+        {
+          "title": "GitHub Spec Kit: the specify command (vendor)",
+          "ref": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md"
+        },
+        {
+          "title": "Claude Code best practices: let Claude interview you (vendor)",
+          "ref": "https://code.claude.com/docs/en/best-practices"
+        },
+        {
+          "title": "Basecamp, Shape Up: set boundaries",
+          "ref": "https://basecamp.com/shapeup/1.2-chapter-03"
+        }
+      ],
+      "why": "A one-line idea cannot be weighed: the bet needs a problem, and the ticket refuses to exist without one. Correcting a draft asks the least of you, and the interview is there for the fuzzy cases. Saving first keeps capture cheap. Keeping design out of these questions leaves the how to the planner, who can read the project. The evidence for this order is thin.",
+      "who_does_it": [
+        {
+          "who": "GitHub Spec Kit",
+          "what": "Drafts a feature spec from a short description, records its assumptions and marks at most three points that need an answer.",
+          "url": "https://github.com/github/spec-kit/blob/main/templates/commands/specify.md"
+        },
+        {
+          "who": "Anthropic Claude Code",
+          "what": "Its docs suggest asking Claude to interview you when you do not know exactly what you want yet.",
+          "url": "https://code.claude.com/docs/en/best-practices"
+        },
+        {
+          "who": "Matt Pocock's skills",
+          "what": "The triage skill questions a request that needs fleshing out before it is marked ready for an agent.",
+          "url": "https://github.com/mattpocock/skills/blob/main/skills/engineering/triage/SKILL.md"
+        },
+        {
+          "who": "Basecamp (Shape Up)",
+          "what": "Raw ideas get limits and a narrower problem before anyone bets on them.",
+          "url": "https://basecamp.com/shapeup/1.2-chapter-03"
+        }
+      ],
+      "combines": [
+        [
+          "The agent drafts, you correct (recommended)",
+          "The agent interviews you",
+          "Start with the draft and switch to the interview when the problem line cannot be written."
+        ]
+      ],
+      "conflicts": []
+    },
+    {
+      "id": "intake.goals",
+      "component": "intake",
+      "name": "Goals",
+      "summary": "A goal such as better SEO is not yet a piece of work, and some of the work it needs may not be code.",
+      "prerequisites": [
+        "intake.raw-idea"
+      ],
+      "depends_on": [],
+      "deep_dive": null,
+      "phase": "Plan well",
+      "current_state": "Most teams start with goals said in meetings or written in a plan, such as better SEO or more sales, with no measure, no value for today and no link to the queue. How to capture it: list the goals people mentioned in the last three months and for each note its measure, the value today and the tickets that served it. Count the ones with no ticket.",
+      "maturity": "none",
+      "explanation": "\"Improve SEO\" or \"drive more sales\" is a goal. It is not a piece of work: nobody can say when it is done, and many different changes might move it.\n\nTurning a goal into work means naming a measure, reading its value today, listing a few problems that could move it with one or two ideas for each, and letting a person choose. Each chosen idea then goes the way of any raw idea.\n\nCheck first whether the work is code at all. Pricing, outreach and writing move sales and search too. The factory should say so instead of inventing features.\n\nWork \"improve SEO\" through. Measure: clicks from search per month, leaving out searches for your own name. Today: unknown, so the first ticket reads it from Google Search Console, which shows clicks, impressions and the queries people typed. Candidates: pages that search does not list, titles that do not say what a page is about, questions that no page answers. You pick one. Google says a change may take from a few hours to several months to show, so look again later, not the next morning.\n\nThe agent's list is a set of guesses. Each candidate says what supports it, and \"nothing yet\" is an honest answer.",
+      "diagram": {
+        "title": "A goal turns into choices, and a person picks",
+        "nodes": [
+          {
+            "id": "g",
+            "label": "goal: better SEO",
+            "kind": "artifact"
+          },
+          {
+            "id": "m",
+            "label": "measure and value today",
+            "kind": "step"
+          },
+          {
+            "id": "c",
+            "label": "a few problems and ideas",
+            "kind": "artifact"
+          },
+          {
+            "id": "p",
+            "label": "you pick",
+            "kind": "gate"
+          },
+          {
+            "id": "r",
+            "label": "raw idea, made clear",
+            "kind": "step"
+          },
+          {
+            "id": "o",
+            "label": "work that is not code",
+            "kind": "store"
+          }
+        ],
+        "edges": [
+          [
+            "g",
+            "m"
+          ],
+          [
+            "m",
+            "c"
+          ],
+          [
+            "c",
+            "p"
+          ],
+          [
+            "p",
+            "r",
+            "code"
+          ],
+          [
+            "p",
+            "o",
+            "not code"
+          ]
+        ]
+      },
+      "options": [
+        {
+          "name": "The agent proposes, you pick (recommended)",
+          "what": "The agent names a measure, reads or asks for today's value and lists a few problems with one or two ideas each. You pick.",
+          "pros": [
+            "A goal becomes work you can choose",
+            "Several options side by side",
+            "Forces a measure"
+          ],
+          "cons": [
+            "The candidates are guesses until something supports them",
+            "A narrow measure can be gamed"
+          ],
+          "fits_when": "A small product whose users you know.",
+          "recommended": true,
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "Teresa Torres warns against making up customer needs: she fills her tree from customer interviews and means it as team work.",
+              "source": "https://www.producttalk.org/opportunity-solution-trees/"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Teresa Torres: opportunity solution trees (the author also sells training)",
+              "url_or_ref": "https://www.producttalk.org/opportunity-solution-trees/",
+              "type": "personal-blog"
+            },
+            {
+              "title": "Gojko Adzic: drawing impact maps",
+              "url_or_ref": "https://www.impactmapping.org/drawing.html",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "A short list of goals",
+          "what": "Keep one to three goals in a file or the tracker, each with a measure and today's value. Ideas point at a goal, and work is proposed from the list.",
+          "pros": [
+            "The goal outlives one ticket",
+            "Shows when an idea serves no goal"
+          ],
+          "cons": [
+            "One more list to keep true",
+            "Goals go stale"
+          ],
+          "fits_when": "Goals that last months, such as search traffic or sales.",
+          "recommended": false,
+          "thin_evidence": true,
+          "against": [
+            {
+              "claim": "Shape Up argues against central backlogs that pile up and need grooming. It speaks of backlogs, not of goal lists.",
+              "source": "https://basecamp.com/shapeup/2.1-chapter-07"
+            }
+          ],
+          "sources": [
+            {
+              "title": "Linear docs: initiatives (vendor)",
+              "url_or_ref": "https://linear.app/docs/initiatives",
+              "type": "vendor-docs"
+            },
+            {
+              "title": "Gojko Adzic: drawing impact maps",
+              "url_or_ref": "https://www.impactmapping.org/drawing.html",
+              "type": "personal-blog"
+            }
+          ]
+        },
+        {
+          "name": "Send it back with one question",
+          "what": "Intake answers a goal with one question, such as which problem and for whom, and queues nothing until there is an answer.",
+          "pros": [
+            "Nothing to build",
+            "The queue holds only problems and ideas"
+          ],
+          "cons": [
+            "The goal can get lost",
+            "The hardest step stays with the person"
+          ],
+          "fits_when": "Teams where someone already owns the goals outside the factory.",
+          "recommended": false,
+          "thin_evidence": true,
+          "sources": [
+            {
+              "title": "Linear docs: triage (vendor)",
+              "url_or_ref": "https://linear.app/docs/triage",
+              "type": "vendor-docs"
+            }
+          ]
+        }
+      ],
+      "recommendation": "Have the agent propose a measure, today's value and a few problems with ideas, and pick one yourself. Keep the goal in a short file, at most three lines, each with its measure and value, so it does not end with the first ticket. If you cannot measure it yet, the first ticket is to measure it. This rests on product methods written for human teams; no source we found shows an agent doing it well.",
+      "example": "You write \"improve SEO\". The agent answers: measure, clicks from search per month without your own name; today, unknown, so I propose reading it in Search Console first. Three candidates: some pages are not listed (check the report), many titles are alike (seen in the pages), nobody answers the question readers ask most (no evidence yet). You pick the titles. That pick is now a raw idea: it is made clear, becomes a ticket and goes to the bet. Writing a new article is marked as work that is not code.",
+      "pitfalls": [
+        "Turning a goal straight into features.",
+        "A measure with no value for today.",
+        "Treating the agent's guesses as findings.",
+        "Inventing code for a goal that needs writing, pricing or outreach.",
+        "A goals file nobody opens."
+      ],
+      "specifics": [
+        {
+          "scope": "Solo",
+          "note": "One goals file, at most three lines, each a measure and today's value."
+        },
+        {
+          "scope": "Small team (3-10)",
+          "note": "Each goal has one owner who picks from the agent's candidates."
+        },
+        {
+          "scope": "Org (50+)",
+          "note": "Goals live in the tracker above projects, with an owner, a status and a target date."
+        }
+      ],
+      "metrics": [
+        {
+          "name": "Goals with a measure",
+          "what_it_tells": "Whether a goal can be checked",
+          "how_measured": "Goals with a measure and a current value divided by all goals",
+          "baseline": "unknown (capture it)",
+          "target": "all"
+        },
+        {
+          "name": "Work tied to a goal",
+          "what_it_tells": "Whether goals steer the queue",
+          "how_measured": "Tickets that name a goal divided by all tickets, last 30 days",
+          "baseline": "unknown",
+          "target": "set your own"
+        }
+      ],
+      "sources": [
+        {
+          "title": "Teresa Torres and Hope Gurion: defining product outcomes",
+          "ref": "https://www.producttalk.org/defining-product-outcomes/"
+        },
+        {
+          "title": "Gojko Adzic: drawing impact maps",
+          "ref": "https://www.impactmapping.org/drawing.html"
+        },
+        {
+          "title": "Google: the Search Console performance report (vendor)",
+          "ref": "https://support.google.com/webmasters/answer/7576553"
+        },
+        {
+          "title": "Google: SEO starter guide (vendor)",
+          "ref": "https://developers.google.com/search/docs/fundamentals/seo-starter-guide"
+        }
+      ],
+      "why": "A goal sent straight to building lets the agent choose what you meant. A measure and a few named problems make the choice yours and make it possible to see whether it worked. Torres notes that teams rarely move a business result such as revenue directly, and need to translate it into behaviour in the product. Sending the goal back keeps the queue clean but leaves the hardest step with you. The evidence is thin.",
+      "who_does_it": [
+        {
+          "who": "Teresa Torres",
+          "what": "Puts the outcome at the root of a tree, then customer needs, then more than one solution.",
+          "url": "https://www.producttalk.org/opportunity-solution-trees/"
+        },
+        {
+          "who": "Gojko Adzic (impact mapping)",
+          "what": "Goes from a goal to the people who can move it, to how their behaviour should change, to what to build.",
+          "url": "https://www.impactmapping.org/drawing.html"
+        },
+        {
+          "who": "Linear",
+          "what": "Initiatives hold goals above projects, with an owner and a target date.",
+          "url": "https://linear.app/docs/initiatives"
+        }
+      ],
+      "combines": [
+        [
+          "The agent proposes, you pick (recommended)",
+          "A short list of goals",
+          "The first is how you work on a goal; the second is where the goal lives."
+        ]
+      ],
+      "conflicts": [
+        [
+          "The agent proposes, you pick (recommended)",
+          "Send it back with one question",
+          "One breaks the goal down; the other waits until you have done it."
+        ]
+      ]
+    },
+    {
       "id": "intake.ticket-template",
       "component": "intake",
       "name": "Ticket template",
       "summary": "Every ticket states the problem, an idea and a direction, and nothing more.",
-      "prerequisites": [],
+      "prerequisites": [
+        "intake.raw-idea"
+      ],
       "depends_on": [],
       "deep_dive": null,
       "phase": "Plan well",
       "current_state": "Most teams start with requests that arrive in several places as free-form text, with no fixed shape and often a solution already written in. How to capture it: open your last 20 finished tasks and note where each began (tracker, chat, meeting, your own head) and what the first written description looked like. Count how many state a problem, how many state a constraint and how many already prescribe code. Typically, requests arrive in several places in free-form text.",
       "maturity": "none",
-      "explanation": "A ticket is the unit of work. It states a problem, an idea and a direction, and nothing more. It never says how to build the thing.\n\nThe reason is simple. The ticket is written early, when the writer knows the least about the code. If the ticket prescribes an implementation, the planning agent anchors on it and never explores better designs. The how is produced later, in a planning session that can read the repo.\n\nKeep three headings. Problem: what hurts, in a paragraph. Idea: the rough fix. Direction: constraints and where to look. Add acceptance criteria only as a short count of two to five checkable lines when stakes allow. Match rigor to risk: a small fix needs very little, while access control, data isolation and spend are always spelled out.\n\nFail closed. If the problem cannot be stated honestly, no ticket is created, because a weak ticket makes every downstream agent work from a bad premise.",
+      "explanation": "A ticket is the unit of work. It states a problem, an idea and a direction, and nothing more. It never says how to build the thing.\n\nThe reason is simple. The ticket is written early, when the writer knows the least about the code. If the ticket prescribes an implementation, the planning agent anchors on it and never explores better designs. The how is produced later, in a planning session that can read the repo.\n\nKeep three headings. Problem: what hurts, in a paragraph. Idea: the rough fix. Direction: constraints and where to look. Add acceptance criteria only as a short count of two to five checkable lines when stakes allow. Match rigor to risk: a small fix needs very little, while access control, data isolation and spend are always spelled out.\n\nFail closed. If the problem cannot be stated honestly, no ticket is created, because a weak ticket makes every downstream agent work from a bad premise. A raw idea is made clear first (see Raw ideas).",
       "diagram": {
         "title": "A ticket is a short, fixed-shape intent",
         "nodes": [
@@ -341,7 +837,7 @@
         },
         {
           "name": "Chat-first gateway",
-          "what": "A Slack-like agent interviews the requester and opens the ticket.",
+          "what": "People post requests in a chat, and an agent puts each one into the one queue as it was said. Making it clear comes after.",
           "pros": [
             "Low friction"
           ],
@@ -407,7 +903,7 @@
         }
       ],
       "recommendation": "Keep one tracker as the single backlog and have a weekly pass turn alerts and failed-job logs into proposed tickets through the standard template, each with a person's yes. Reason: Augment's factory adds agents where work piles up, and the evidence for automatic triggers rests on sandboxed, reviewed runs. Do not add trigger-based intake until runs are unattended and sandboxed, and run untrusted text through a summariser first.",
-      "example": "A support person posts 'the export page shows a blank screen' in a public channel. The intake bot replies in the thread, asks which account and browser, writes a ticket in the template (Problem, Idea left blank, Direction: export module) and links it. Separately, an error tracker alert with a repeating stack trace is turned into a ticket only if it has fired more than 20 times in a day. A public example: one large engineering org describes engineers invoking a coding agent from chat to gather requirements into a structured prompt before the background run.",
+      "example": "A support person posts 'the export page shows a blank screen' in a public channel. The intake bot saves the message in the queue with a link to the thread and marks it as raw. Separately, an error tracker alert with a repeating stack trace is turned into a ticket only if it has fired more than 20 times in a day. A public example: one large engineering org describes engineers invoking a coding agent from chat to gather requirements into a structured prompt before the background run.",
       "pitfalls": [
         "Spawning agents on every alert without a threshold.",
         "Private DM intake that loses context.",
@@ -417,11 +913,11 @@
       "specifics": [
         {
           "scope": "Solo",
-          "note": "One chat or capture shortcut that appends a ticket; no automation beyond that."
+          "note": "One chat or capture shortcut that adds a raw line to the queue; no automation beyond that."
         },
         {
           "scope": "Small team (3-10)",
-          "note": "One chat-to-ticket bot, one alert source, and a daily look at proposals before they enter the backlog."
+          "note": "One chat-to-queue bot, one alert source, and a daily look at proposals before they enter the backlog."
         },
         {
           "scope": "Org (50+)",

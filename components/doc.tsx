@@ -51,7 +51,7 @@ export default function Doc({ qs }: { qs: Q[] }) {
           </div> })}
       </section>)}
       <section><h2>Take it with you</h2><p>{ids.filter((id) => isDecided(answers[id])).length} of {ids.length} questions answered. The template works with open questions too: your agent asks about them.</p><p><Link className="btn" href="/output/">Get your template</Link></p>
-        <p>For more depth, the <Link href="/guide/">full guide</Link> has all 110 decisions, and agents can read <a href="/llms.txt">plain files</a>.</p></section>
+        <p>For more depth, the <Link href="/guide/">full guide</Link> has all 112 decisions, and agents can read <a href="/llms.txt">plain files</a>.</p></section>
     </article>
   </main>
 }

@@ -7,8 +7,8 @@ export type RoomDef = {
 // Every first question is the same as the one in plain.ts, and asks about the factory you want.
 export const ROOMS: RoomDef[] = [
   { id: 'intake', n: 1, name: 'Intake', question: 'How should work get in?',
-    about: 'An idea, a bug, a customer’s request: everything gets in here, also when it is still vague. This room makes it concrete: a ticket of one shape, in one queue, with a size and a priority. Only then does anyone ask whether it is worth building.',
-    topics: ['intake', 'triage'], first: { leaf: 'intake.ticket-template', ask: 'What should every request say?' } },
+    about: 'An idea, a bug, a customer’s request: everything gets in here, also as one raw line. This room first makes it clear, then files it as a ticket of one shape, in one queue, with a size and a priority. Only then does anyone ask whether it is worth building.',
+    topics: ['intake', 'triage'], first: { leaf: 'intake.raw-idea', ask: 'How should a raw idea become a clear request?' } },
   { id: 'product', n: 2, name: 'Product', question: 'Is it worth building?',
     about: 'Agents make building cheap, so choosing what to build becomes the hard part. This room settles whether an idea goes on the line, who says yes, and what would make you stop.',
     topics: ['product'], first: { leaf: 'product.should-we-build', ask: 'How should you decide that something is worth building?' } },

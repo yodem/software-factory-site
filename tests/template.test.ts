@@ -40,6 +40,11 @@ test('the template lists Setup first, without a number', () => {
   const md = renderTemplate(empty, index, site, 'd')
   expect(md.match(/^## .*/gm)!.slice(0, 2)).toEqual(['## Setup', '## 1. Intake']); expect(md).not.toMatch(/\d\. Setup/)
 })
+test('answers saved before the two new questions still load, and leave them open', () => {
+  const old: Template = { level: 2, extra: '', answers: { 'intake.ticket-template': { picks: ['Problem / Idea / Direction'] }, 'intake.source-connectors': { picks: ['Chat-first gateway'] } } }
+  const r = parseTemplate(renderTemplate(old, index, site, 'd'), index)
+  expect(r.warnings).toEqual([]); expect(r.template).toEqual(old)
+})
 test('text that is not a template gives nothing', () => expect(parseTemplate('hello', index).found).toBe(0))
 test('a note without a choice stays open', () => {
   const t = { level: 3 as const, answers: { 'spec.validation-first': { picks: [], note: 'ask Dana' } }, extra: '' }
