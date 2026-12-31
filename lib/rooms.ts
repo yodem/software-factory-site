@@ -1,9 +1,9 @@
 export type RoomDef = {
-  id: string; n: number; name: string; question: string; about: string; topics: string[]
+  id: string; n?: number; name: string; question: string; about: string; topics: string[]
   first: { leaf: string; ask: string }
 }
 
-// The nine rooms, in the order work moves through them. Setup (id `groundwork`) comes before all of them.
+// The eight stations, in the order work moves through them, then Setup (id `groundwork`). Setup has no number: it is under every station.
 // Every first question is the same as the one in plain.ts, and asks about the factory you want.
 export const ROOMS: RoomDef[] = [
   { id: 'intake', n: 1, name: 'Intake', question: 'How should work get in?',
@@ -30,10 +30,13 @@ export const ROOMS: RoomDef[] = [
   { id: 'learn', n: 8, name: 'Learn', question: 'What did this run teach us?',
     about: 'Every correction you make is a fault in the factory. This room records each run, turns corrections into fixes, and sends what it learned back to the start of the line.',
     topics: ['run_records', 'learning', 'metrics', 'evals', 'product_learn'], first: { leaf: 'learning.intervention-as-bug', ask: 'What should happen each time you have to step in?' } },
-  { id: 'groundwork', n: 9, name: 'Setup', question: 'What should every other room be able to count on?',
+  { id: 'groundwork', name: 'Setup', question: 'What should every other room be able to count on?',
     about: 'Every other room depends on this one. It settles what agents know about your code, where they run, what they must never touch, when they need a person, and the numbers you start from.',
     topics: ['context', 'environment', 'security', 'human_roles', 'baseline'], first: { leaf: 'context.map-file', ask: 'What should the file that every agent reads first look like?' } },
 ]
+/** The order of every list of rooms: Setup first, then 1 to 8. */
+export const LISTED = [...ROOMS].sort((a, b) => (a.n ?? 0) - (b.n ?? 0))
+export const titleOf = (r: RoomDef) => (r.n ? `${r.n}. ${r.name}` : r.name)
 
 export const TOPIC_NAMES: Record<string, string> = {
   product: 'Should we build it', intake: 'Collecting work', triage: 'Sizing and priority', spec: 'Spec and requirements',

@@ -5,7 +5,7 @@ import { PLAIN } from '../lib/plain.ts'
 import short from '../lib/short.json'
 import { shortName } from '../lib/short.ts'
 import { DETAILS, PARTS, detailsOf, leafLevel, leavesOf, parentOf, partByLeaf, partsOf, path } from '../lib/levels.ts'
-import { ROOMS, TOPIC_NAMES } from '../lib/rooms.ts'
+import { LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
 
 test('nothing from the old guide is lost', () => {
   const raw = data.component_files.flatMap((f: string) => JSON.parse(fs.readFileSync(`content/source/${f}`, 'utf8')).leaves)
@@ -19,8 +19,11 @@ test('every component sits in exactly one room, with a name', () => {
   expect([...topics].sort()).toEqual(data.components.map((c: any) => c.id).sort())
   expect(topics.every((t) => TOPIC_NAMES[t])).toBe(true)
 })
-test('nine rooms, each with a first question of its own', () => {
+test('eight stations and Setup, each with a first question of its own', () => {
   expect(ROOMS).toHaveLength(9)
+  expect(ROOMS.filter((r) => r.n).map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  expect(LISTED.map(titleOf)).toEqual(['Setup', '1. Intake', '2. Product', '3. Plan', '4. Build', '5. Verify', '6. Review', '7. Ship', '8. Learn'])
+  expect(ROOMS.at(-1)!.id).toBe('groundwork') // the walk still ends there
   for (const r of ROOMS) expect(decisionById.get(r.first.leaf)?.room).toBe(r.id)
 })
 test('addresses and option names are unique, and links between decisions resolve', () => {

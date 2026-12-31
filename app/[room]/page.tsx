@@ -17,7 +17,7 @@ export default async function Room({ params }: Props) {
   const prev = ROOMS[(i + 8) % 9], next = ROOMS[(i + 1) % 9]
   return <Panel key={id}><div className="scrolls">
     <p className="trail"><Link href="/">← The factory</Link></p>
-    <h1><span className="n">{r.n}</span> {r.name}</h1><p className="ask">{r.question}</p>
+    <h1>{r.n && <><span className="n">{r.n}</span> </>}{r.name}</h1><p className="ask">{r.question}</p>
     <p className="about">{r.about} <Link href={`/guide/${id}/`}>Read everything</Link></p>
     <RoomList room={id} />
   </div><nav className="bar near" aria-label="Next rooms"><Link href={`/${prev.id}/`}>← {prev.name}</Link><Link href={`/${next.id}/`}>{next.name} →</Link></nav></Panel>

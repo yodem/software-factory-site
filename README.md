@@ -1,6 +1,6 @@
 # Software Factory Builder
 
-A site for planning a software factory: pick a level, walk through nine stations, choose, and leave with one prompt for your agent.
+A site for planning a software factory: pick a level, walk through eight stations and Setup, choose, and leave with one prompt for your agent.
 
 - `content/source/`: the guide (110 decisions, their options, sources and standards)
 - `lib/levels.ts`: what each level shows, and which small decisions sit under a bigger question

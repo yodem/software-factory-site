@@ -10,7 +10,7 @@ const mono = Overpass_Mono({ subsets: ['latin'], variable: '--mono' })
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.SITE_URL || 'http://localhost:3000'),
   title: { default: 'Build your own software factory', template: '%s · Software factory' },
-  description: 'Nine rooms, one first question in each. Leave with a template your coding agent can install.',
+  description: 'Eight stations and Setup, one first question in each. Leave with a template your coding agent can install.',
 }
 const theme = `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t;if(location.pathname==='/'&&localStorage.getItem('view')==='doc')location.replace('/doc/')}catch(e){}`
 

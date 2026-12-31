@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import { data, decisions, byRoom, topicInfo, topicStandard } from '../lib/content.ts'
 import { DETAILS, leafLevel, levelId, parentOf } from '../lib/levels.ts'
 import { PLAIN } from '../lib/plain.ts'
-import { LINKS, ROOMS, TOPIC_NAMES } from '../lib/rooms.ts'
+import { LINKS, LISTED, ROOMS, TOPIC_NAMES, titleOf } from '../lib/rooms.ts'
 
 const site = (process.env.SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 if (!process.env.SITE_URL) console.warn('SITE_URL is not set: the sitemap and llms.txt point at localhost.')
@@ -31,12 +31,12 @@ for (const d of decisions) {
   fs.writeFileSync(`public/agents/${d.id}.md`, parts.join('\n\n') + '\n')
 }
 fs.writeFileSync('public/agents/options.md', ['# Every question and option, one line each', ...decisions.map((d) => `## ${d.name}\n\n- id: ${d.id}\n- question: ${PLAIN[d.id].ask}\n\n${list(d.options.map((o) => `"${o.name}": ${PLAIN[d.id].options[o.name]?.what ?? o.what}`))}`)].join('\n\n') + '\n')
-for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${r.n}. ${r.name}: ${r.question}`, r.about, `First question: ${r.first.ask} (${site}/agents/${r.first.leaf}.md)`,
+for (const r of ROOMS) fs.writeFileSync(`public/agents/${r.id}.md`, [`# ${titleOf(r)}: ${r.question}`, r.about, `First question: ${r.first.ask} (${site}/agents/${r.first.leaf}.md)`,
   ...r.topics.map((t) => { const s = topicStandard(t); return [`## ${TOPIC_NAMES[t]}`, topicInfo(t).blurb, list(byRoom(r.id).filter((d) => d.topic === t).map((d) => `[${d.name}](${site}/agents/${d.id}.md): ${d.summary}`)), `### Standard for this part\n\n${s.artifact}\n\nRequired fields:\n${list(s.required_fields)}\n\n${std(s)}`].join('\n\n') })].join('\n\n') + '\n')
 
 fs.writeFileSync('public/llms.txt', `# Build your own software factory
 
-> A guide to the 110 decisions behind a software factory: how coding agents take a change from idea to production. Nine rooms, one first question in each.
+> A guide to the 110 decisions behind a software factory: how coding agents take a change from idea to production. Eight stations and Setup, one first question in each.
 
 A person makes choices on the site and exports them as factory/template.md. Before you change a decision in that file, read its file here and compare the options with what you know about the person and the project.
 Small decisions are folded into a bigger one ("detail of"). They stand at the guide's suggestion unless the person changed them.
@@ -44,7 +44,7 @@ Small decisions are folded into a bigger one ("detail of"). They stand at the gu
 
 ## Rooms
 
-${list(ROOMS.map((r) => `[${r.name}](${site}/agents/${r.id}.md): ${r.question}`))}
+${list(LISTED.map((r) => `[${r.name}](${site}/agents/${r.id}.md): ${r.question}`))}
 
 ## Decisions
 

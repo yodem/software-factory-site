@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { partByLeaf, partsOf, leavesOf } from '@/lib/levels'
-import { ROOMS } from '@/lib/rooms'
+import { LISTED, ROOMS } from '@/lib/rooms'
 import { useTemplate } from '@/lib/store'
 import { isDecided } from '@/lib/template'
 import LevelSwitch from './level-switch'
@@ -22,7 +22,7 @@ export const useNight = () => {
   return set ? set === 'dark' : os
 }
 
-/** The factory, and the strip of nine rooms under it. The strip is plain links, so it also works without scripts. */
+/** The factory, and the strip under it: Setup, set apart, then the eight stations. The strip is plain links, so it also works without scripts. */
 export default function Factory() {
   const at = usePathname().split('/').filter(Boolean)
   const { answers, level: chosen } = useTemplate()
@@ -37,9 +37,9 @@ export default function Factory() {
   const need = part ? ([1, 2, 3] as const).find((l) => partsOf(room!.id, l).some((p) => p.id === part))! : 1
   return <div className="factory" data-mode={part ? 'part' : room ? 'room' : 'home'}>
     <Stage level={Math.max(level, need) as 1 | 2 | 3} answers={answers} room={room?.id ?? null} part={part} hot={hot} setHot={setHot} covered={room && !narrow ? covered : 0} calm={calm} narrow={narrow} />
-    <nav aria-label="Rooms" className="strip"><ol>{ROOMS.map((r) => { const l = partsOf(r.id, level1).flatMap((p) => leavesOf(p, level1)), n = l.filter((id) => isDecided(answers[id])).length; return <li key={r.id}>
+    <nav aria-label="Rooms" className="strip"><ol>{LISTED.map((r) => { const l = partsOf(r.id, level1).flatMap((p) => leavesOf(p, level1)), n = l.filter((id) => isDecided(answers[id])).length; return <li key={r.id} className={r.n ? undefined : 'apart'}>
       <Link href={`/${r.id}/`} aria-current={room?.id === r.id ? 'page' : undefined} data-hot={hot === r.id || undefined} data-done={n === l.length || undefined}
-        onPointerEnter={() => setHot(r.id)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(r.id)} onBlur={() => setHot(null)}><span className="n">{n === l.length ? '✓' : r.n}</span> {r.name}</Link></li> })}</ol></nav>
+        onPointerEnter={() => setHot(r.id)} onPointerLeave={() => setHot(null)} onFocus={() => setHot(r.id)} onBlur={() => setHot(null)}>{(n === l.length || r.n) && <span className="n">{n === l.length ? '✓' : r.n}</span>} {r.name}{!r.n && <> <span className="under">under every station</span></>}</Link></li> })}</ol></nav>
     <LevelSwitch />
     {!room && <Levels />}
   </div>

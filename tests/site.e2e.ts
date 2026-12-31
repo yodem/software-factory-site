@@ -57,8 +57,8 @@ test('little text until you ask: at most 80 words on a question, more on demand'
 })
 test('every station has a sign and a text; every machine in every room has its own outline, at each level', async ({ page }) => {
   test.skip(!wide(page)); test.setTimeout(120_000); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1)
-  await page.goto('/'); await settled(page); await expect(page.locator('.sign')).toHaveCount(9)
-  for (const r of ROOMS) { await page.locator(`.sign[href="/${r.id}/"]`).hover(); await expect(page.locator('.tip b')).toHaveText(r.name) }
+  await page.goto('/'); await settled(page); await expect(page.locator('.sign')).toHaveCount(8); await expect(page.locator('.plant a')).toHaveCount(8)
+  for (const r of ROOMS.filter((x) => x.n)) { await page.locator(`.sign[href="/${r.id}/"]`).hover(); await expect(page.locator('.tip b')).toHaveText(r.name) }
   for (const r of ROOMS) { await page.goto(`/${r.id}/`); await settled(page)
     for (const [level, name] of [[1, 'Beginner'], [2, 'Intermediate'], [3, 'Advanced']] as const) {
       await page.getByRole('group', { name: 'Level' }).getByRole('button', { name }).click(); await page.waitForTimeout(80)
@@ -72,10 +72,19 @@ test('every station has a sign and a text; every machine in every room has its o
 })
 test('the stations stand in the order of the work, from left to right, and a line joins them', async ({ page }) => {
   test.skip(!wide(page)); await page.emulateMedia({ reducedMotion: 'reduce' }); await start(page, 1); await page.goto('/'); await settled(page)
-  const line = ROOMS.filter((r) => r.id !== 'groundwork'), at: number[] = []
+  const line = ROOMS.filter((r) => r.n), at: number[] = []
   for (const r of line) { const b = (await page.locator(`.sign[href="/${r.id}/"]`).boundingBox())!; at.push(b.x + b.width / 2) }
-  expect(at).toEqual([...at].sort((a, b) => a - b)); const y = async (id: string) => (await page.locator(`.sign[href="/${id}/"]`).boundingBox())!.y; expect(await y('learn'), 'Learn is upstairs').toBeLessThan(await y('ship') - 40); expect(await y('groundwork'), 'Setup hangs from its own deck').toBeLessThan(await y('plan') - 40); expect(line.map((r) => r.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+  expect(at).toEqual([...at].sort((a, b) => a - b)); const y = async (id: string) => (await page.locator(`.sign[href="/${id}/"]`).boundingBox())!.y; expect(await y('learn'), 'Learn is upstairs').toBeLessThan(await y('ship') - 40); await expect(page.locator('[href="/groundwork/"].sign, .plant [data-room="groundwork"]')).toHaveCount(0)
   const d = (await page.locator('.route path').getAttribute('d'))!; expect(d.match(/C/g)).toHaveLength(7)
+})
+test('Setup stands apart, first in the strip, with no number in any list', async ({ page }) => {
+  await start(page, 1); const bad = watch(page); await page.goto('/')
+  const first = page.locator('.strip li').first(), link = first.getByRole('link'); await expect(link).toHaveText('Setup under every station'); await expect(first).toHaveClass('apart')
+  await link.hover(); await link.focus(); await expect(page.locator('.tip')).toHaveCount(0); await page.keyboard.press('Enter'); await expect(page).toHaveURL(/\/groundwork\/$/)
+  await expect(page.locator('.panel h1')).toHaveText('Setup')
+  for (const p of ['/guide/', '/guide/groundwork/', '/doc/', '/output/']) { await page.goto(p); expect(await page.locator('body').innerText(), p).not.toMatch(/\d\.? +Setup/) }
+  expect(await (await page.request.get('/agents/groundwork.md')).text()).toMatch(/^# Setup:/)
+  expect(bad).toEqual([])
 })
 test('a station opens its room, a machine opens its question, Back returns', async ({ page }) => {
   test.skip(!wide(page)); await start(page, 1); await page.goto('/'); await settled(page)

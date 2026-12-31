@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> { c
 export default async function Page({ params }: Props) {
   const { room } = await params, r = ROOMS.find((x) => x.id === room)!
   return <main id="main" className="page"><p className="trail"><Link href="/guide/">← Full guide</Link><Link href={`/${room}/`}>See this room in the factory</Link></p>
-    <h1><span className="n">{r.n}</span> {r.name}</h1><p className="lead">{r.about}</p>
+    <h1>{r.n && <><span className="n">{r.n}</span> </>}{r.name}</h1><p className="lead">{r.about}</p>
     {r.topics.map((t) => { const s = topicStandard(t), extra = topicChoices(t); return <section key={t}><h2 id={t}>{TOPIC_NAMES[t]}</h2><p>{topicInfo(t).blurb}</p>
       <ul className="leaves">{byRoom(room).filter((d) => d.topic === t).map((d) => <li key={d.id}><Link href={`/guide/${room}/${d.slug}/`}>{d.name}</Link><span className="small"><Inline>{d.summary}</Inline></span></li>)}</ul>
       <details><summary><b>The standard for this part</b><span className="small">A starting point for your team</span></summary><p><Inline>{s.artifact}</Inline></p><h3>Required fields</h3><Items items={s.required_fields} /><StandardBody s={s} /><h3>Sources</h3><Refs list={s.sources} /></details>

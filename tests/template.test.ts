@@ -36,6 +36,10 @@ test('edits by an agent are kept: a new choice, an unknown entry', () => {
   expect(r.template.extra).toContain('runs at 2')
   expect(r.warnings).toHaveLength(2)
 })
+test('the template lists Setup first, without a number', () => {
+  const md = renderTemplate(empty, index, site, 'd')
+  expect(md.match(/^## .*/gm)!.slice(0, 2)).toEqual(['## Setup', '## 1. Intake']); expect(md).not.toMatch(/\d\. Setup/)
+})
 test('text that is not a template gives nothing', () => expect(parseTemplate('hello', index).found).toBe(0))
 test('a note without a choice stays open', () => {
   const t = { level: 3 as const, answers: { 'spec.validation-first': { picks: [], note: 'ask Dana' } }, extra: '' }

@@ -1,5 +1,5 @@
 import { path } from './levels.ts'
-import { ROOMS } from './rooms.ts'
+import { LISTED, ROOMS, titleOf } from './rooms.ts'
 import { NOW } from './starter.ts'
 import { CLOSE, OPEN, isDecided, parseTemplate } from './template.ts'
 import type { Answer, IndexEntry, Template } from './types.ts'
@@ -10,7 +10,7 @@ const EXAMPLES = [
   { id: 'merge_gates.unattended-merge-graduation', today: 'Example: some small changes merge without a review, with no written rule. Seen in the git history.' },
 ]
 const flat = (s?: string) => (s ?? '').replace(/\s+/g, ' ').trim()
-const heading = (id: string) => { const r = ROOMS.find((x) => x.id === id)!; return `## ${r.n}. ${r.name}` }
+const heading = (id: string) => { const r = ROOMS.find((x) => x.id === id)!; return `## ${titleOf(r)}` }
 
 /** The questions the agent is asked about: every one that is a question of its own. Small details follow the question they belong to. */
 export const startQuestions = (index: IndexEntry[]) => { const ids = new Set(path(3)); return index.filter((e) => ids.has(e.id)) }
@@ -18,7 +18,7 @@ export const startQuestions = (index: IndexEntry[]) => { const ids = new Set(pat
 /** The prompt that lets an agent describe a project in the template's own format. */
 export function renderStart(index: IndexEntry[], site: string): string {
   const example = EXAMPLES.flatMap((x) => { const e = index.find((y) => y.id === x.id); return e ? [[heading(e.room), `### ${e.name}`, `- id: ${e.id}`, ...(x.option ? [`- choice: ${x.option}`] : []), `- today: ${x.today}`].join('\n')] : [] }).join('\n\n')
-  const list = ROOMS.flatMap((r) => { const l = index.filter((e) => e.room === r.id); return l.length ? [[heading(r.id), ...l.map((e) => `- \`${e.id}\` ${e.name}\n  Options: ${e.options.map((o) => `"${o.name}"`).join(', ')}`)].join('\n')] : [] }).join('\n\n')
+  const list = LISTED.flatMap((r) => { const l = index.filter((e) => e.room === r.id); return l.length ? [[heading(r.id), ...l.map((e) => `- \`${e.id}\` ${e.name}\n  Options: ${e.options.map((o) => `"${o.name}"`).join(', ')}`)].join('\n')] : [] }).join('\n\n')
   return `${FIRST} I will paste your answer into ${site}/start/, a guide for setting up a software factory: the way coding agents take a change from an idea to production.
 
 Only read. Do not create, change or delete anything, do not install anything, and do not run anything that could change something.

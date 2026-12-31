@@ -2,7 +2,7 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { detailsOf, LEVELS, path } from '@/lib/levels'
-import { ROOMS } from '@/lib/rooms'
+import { LISTED, titleOf } from '@/lib/rooms'
 import { clearAnswer, setAnswer, setLevel, useSaved, useTemplate } from '@/lib/store'
 import { isNow, NOW } from '@/lib/starter'
 import { isDecided } from '@/lib/template'
@@ -21,15 +21,15 @@ export default function Doc({ qs }: { qs: Q[] }) {
   const { answers, level = 1 } = useTemplate(), saved = useSaved(), ids = path(level), all = qs.filter((q) => ids.includes(q.id))
   useEffect(() => { setView('doc') }, [])
   return <main id="main" className="doc">
-    <nav className="toc" aria-label="Contents"><b>Contents</b><ol>{ROOMS.map((r) => { const l = all.filter((q) => q.room === r.id), n = l.filter((q) => isDecided(answers[q.id])).length; return <li key={r.id}><a href={`#${r.id}`}>{r.name}</a> <span className="small" aria-label={`${n} of ${l.length} decided`}>{n}/{l.length}</span></li> })}</ol></nav>
+    <nav className="toc" aria-label="Contents"><b>Contents</b><ol>{LISTED.map((r) => { const l = all.filter((q) => q.room === r.id), n = l.filter((q) => isDecided(answers[q.id])).length; return <li key={r.id}><a href={`#${r.id}`}>{r.name}</a> <span className="small" aria-label={`${n} of ${l.length} decided`}>{n}/{l.length}</span></li> })}</ol></nav>
     <article>
       <h1>Build your own software factory</h1>
       <p className="lead">The whole guide on one page. Read it from top to bottom, tick what fits your team, and copy your template at the end.</p>
       <p>Have a project already? <Link href="/start/">Let your agent fill in what you do today</Link></p>
       <div className="depth" role="group" aria-label="Level">{LEVELS.map((l) => <button key={l.id} aria-pressed={l.n === level} onClick={() => setLevel(l.n)}>{l.name}: {path(l.n).length} questions</button>)}</div>
       {!saved && <p role="status">This browser does not store your answers. Copy your template before you leave.</p>}
-      {ROOMS.map((r) => <section key={r.id} id={r.id} aria-labelledby={`${r.id}-h`}>
-        <h2 id={`${r.id}-h`}>{r.n}. {r.name}: {r.question}</h2><p>{r.about}</p>
+      {LISTED.map((r) => <section key={r.id} id={r.id} aria-labelledby={`${r.id}-h`}>
+        <h2 id={`${r.id}-h`}>{titleOf(r)}: {r.question}</h2><p>{r.about}</p>
         {all.filter((q) => q.room === r.id).map((q) => { const a = answers[q.id] ?? { picks: [] }, small = q.small.filter((x) => detailsOf(q.id, level).includes(x.id))
           const pick = (name: string) => setAnswer(q.id, { skipped: false, picks: a.picks.includes(name) ? a.picks.filter((p) => p !== name) : [...a.picks, name] })
           return <div className="q" key={q.id} id={q.slug} role="group" aria-labelledby={`${q.slug}-h`}>
