@@ -1,0 +1,28 @@
+node_modules
+.next
+out
+public/agents
+public/llms.txt
+public/sitemap.xml
+public/robots.txt
+test-results
+playwright-report
+*.tsbuildinfo
+next-env.d.ts
+.DS_Store
+.env*
+
+# rendering tools and downloaded models
+render/.venv
+render/assets
+render/out
+.vercel
+__pycache__/
+.claude/worktrees/
+test-results/
+
+# not needed to build the site
+.claude
+render
+docs
+tests
