@@ -196,7 +196,7 @@ for (const theme of ['light', 'dark'] as const) test(`accessible and inside the 
   await page.goto('/'); await page.waitForTimeout(300)
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `levels ${v.id}: ${v.nodes[0].html.slice(0, 130)}`)).toEqual([])
   await page.keyboard.press('Escape')
-  for (const path of ['/', '/plan/', '/plan/validation-first/', '/spare/', '/output/', '/guide/', '/guide/review/', '/guide/review/findings-as-data/']) {
+  for (const path of ['/', '/plan/', '/plan/validation-first/', '/spare/', '/output/', '/privacy/', '/guide/', '/guide/review/', '/guide/review/findings-as-data/']) {
     await page.goto(path); await page.waitForTimeout(300)
     if (path === '/plan/validation-first/') { await page.locator('.moreb').first().click(); await page.locator('.pick').first().click() }
     const r = await new AxeBuilder({ page }).analyze()

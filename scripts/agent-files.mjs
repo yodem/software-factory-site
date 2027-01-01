@@ -114,8 +114,8 @@ copy('guide', 'Full guide', '/guide/', [`Everything behind the eight stations an
   `## Where it comes from\n\nThe [research notebook](${LINKS.notebook}) holds the sources, and the [book in Trove](${LINKS.trove}) holds the summary. Agents can start at ${site}/llms.txt.`])
 copy('start', 'Start from your project', '/start/', ['This is optional. Your coding agent looks at your project and fills in what you do today. How you want to work from now on stays your choice.',
   '## 1. Copy this into your coding agent, in your project folder', `\`\`\`\n${renderStart(startQuestions(index), site)}\`\`\``,
-  `## 2. Paste what it gives back\n\nPaste it at ${site}/start/. Nothing is decided for you, and your answers stay in your browser.`])
-const pages = ['/', '/start/', '/doc/', '/guide/', '/output/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
+  `## 2. Paste what it gives back\n\nPaste it at ${site}/start/. Nothing is decided for you, and ${process.env.NEXT_PUBLIC_GA_ID ? 'what you paste is not sent anywhere' : 'your answers stay in your browser'}.`])
+const pages = ['/', '/start/', '/doc/', '/guide/', '/output/', '/privacy/', ...ROOMS.flatMap((r) => [`/${r.id}/`, `/guide/${r.id}/`]), ...decisions.flatMap((d) => [`/${d.room}/${d.slug}/`, `/guide/${d.room}/${d.slug}/`])]
 fs.writeFileSync('public/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${pages.map((p) => `<url><loc>${site}${p}</loc></url>`).join('\n')}\n</urlset>\n`)
 fs.writeFileSync('public/robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}/sitemap.xml\n`)
 console.log(`${decisions.length} decision files, ${ROOMS.length} room files, ${pages.length} pages in the sitemap (${data.meta.date} content)`)

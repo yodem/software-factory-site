@@ -141,3 +141,27 @@ body:has(.doc) .top { background: var(--bg) } .doc h1 { margin-top: 0 } .doc sec
 /* the start page */
 .start section { margin-top: 2.5rem } .start h2 { margin-top: 0 } .start h2 label { font: inherit; margin: 0 } .start #back { margin-top: 12px }
 .ors { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 36px; margin-top: 22px } .levels .ors p { margin: 0; font-size: 1.0625rem }
+
+/* the question about counting visits: a small card. It never lies on anything: whatever stood there makes room. --ask is its height */
+.consent, .choice { max-width: 30rem; background: var(--paper); border-radius: var(--r-lg); padding: 12px 18px 14px; font-size: .9375rem; line-height: 1.4 } .consent p, .choice p { margin: 0 } .consent .row, .choice .row { gap: 8px; margin-top: 10px; flex-wrap: nowrap } .consent .btn2, .choice .btn2 { flex: 1; min-height: 44px; padding-inline: 8px } .choice [aria-pressed='true'] { background: var(--chosen); color: var(--chosen-ink); box-shadow: none }
+.consent { margin: calc(var(--head) + 16px) auto 0; width: calc(100% - 32px) } body:has(> .consent:not([data-over])) :is(.page, .doc) { padding-top: 24px }
+.consent[data-over] { position: fixed; z-index: 6; margin: 0; right: 16px; width: min(444px, 40vw) }
+.top .privacy { margin: 0 auto 0 14px; padding: 6px 4px 4px; font-size: .8125rem; color: var(--soft) } @media (max-width: 800px) { .top .privacy { margin-left: 4px } }
+.foot { max-width: 860px; margin: -56px auto 0; padding: 0 24px 24px; font-size: .875rem } .foot a { display: inline-block; padding: 6px 0; color: var(--soft) }
+@media print { .foot { display: none } }
+@media (min-width: 801px) {
+  .consent[data-over='home'] { top: calc(var(--head) + 78px) }
+  .consent[data-over='room'] { bottom: 74px } body:has(> .consent[data-over='room']) .panel { max-height: calc(100dvh - var(--head) - 98px - var(--ask, 0px)) }
+}
+@media (max-width: 800px) {
+  .consent[data-over] { left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none }
+  body:has(> .consent[data-over]) .factory[data-mode='home'] { bottom: calc(var(--ask, 0px) + 16px) } body:has(> .consent[data-over]) .panel.panel { bottom: calc(var(--ask, 0px) + 16px); border-radius: var(--r-lg) }
+}
+/* a narrower desktop: the words on home keep left of the card */
+@media (min-width: 801px) and (max-width: 1099px) { body:has(> .consent[data-over='home']) .hero { max-width: calc(100vw - min(444px, 40vw) - 80px) } }
+/* a short phone: home has no height to give, so it moves down whole and the page scrolls to the strip */
+@media (max-width: 800px) and (max-height: 750px) {
+  .consent[data-over='home'] { position: absolute; top: calc(var(--head) + 8px); bottom: auto }
+  body:has(> .consent[data-over='home']) .factory[data-mode='home'] { top: calc(var(--head) + var(--ask, 0px) + 16px); bottom: auto; height: calc(100svh - var(--head)) }
+  body:has(> .consent[data-over='home']) .hero { position: absolute; top: calc(var(--head) + var(--ask, 0px) + 96px) }
+}

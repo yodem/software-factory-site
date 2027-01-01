@@ -2,7 +2,7 @@
 import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
-const root = path.resolve('out'), port = Number(process.env.PORT ?? 4173)
+const root = path.resolve(process.env.ROOT ?? 'out'), port = Number(process.env.PORT ?? 4173)
 const type = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.mp4': 'video/mp4', '.webp': 'image/webp' }
 http.createServer((req, res) => {
   let f = path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname))
